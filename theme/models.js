@@ -14,11 +14,8 @@
   }
   // 07 系列。所有尺寸皆為模型空間，前方 +X，輪軸沿 Z。
   const SHELL = {
-    b1: {name:'小旋風', num:'07', nose:.565, rear:-.06, span:.60, height:.391, flare:1},
-    b2: {name:'赤兔', num:'12', nose:.594, rear:-.13, span:.53, height:.36, flare:.85, fin:true},
-    b3: {name:'鐵犀牛', num:'33', nose:.514, rear:.012, span:.71, height:.426, flare:1.19, wide:true},
-    b4: {name:'銀燕', num:'04', nose:.55, rear:.035, span:.56, height:.33, flare:.77, swept:true},
-    b5: {name:'黑潮', num:'95', nose:.562, rear:-.09, span:.75, height:.433, flare:1.05, fin:true}
+    b1: {name:'小旋風', num:'07'}, b2: {name:'赤兔', num:'12'}, b3: {name:'鐵犀牛', num:'33'},
+    b4: {name:'銀燕', num:'04'}, b5: {name:'黑潮', num:'95', fin:true}
   };
 
   function graphic(w,h,draw) {
@@ -86,113 +83,53 @@
     ctx.save();ctx.resetTransform();ctx.fillStyle=ctx.createPattern(flakes,'repeat');
     ctx.fillRect(0,0,ctx.canvas.width,ctx.canvas.height);ctx.restore();
   }
-  // 以展開圖繪製車貼。貼花跟著曲面彎折，不疊第二層幾何。
-  function livery(L,S,kind,scale) {
-    return graphic(512*scale,256*scale,(ctx,w,h)=>{
-      const gold='#efb64e', dark='#121721';
-      ctx.fillStyle=L.color;ctx.fillRect(0,0,w,h);
-      ctx.scale(scale,scale);
-      function poly(fill,points,stroke,line=3) {
-        ctx.beginPath();
-        points.forEach(([x,y],i)=>i ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
-        ctx.closePath();ctx.fillStyle=fill;ctx.fill();
-        if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=line;ctx.stroke();}
+  // 車身貼紙由 SHELL07 照原圖描繪，尾翼另外一張。
+  function livery(L,id,num,kind,size) {
+    if(kind==='body')return graphic(size,size/2,(c,w,h)=>{
+      const k=w/SHELL07.CW;c.save();c.scale(k,h/SHELL07.CH);c.translate(0,SHELL07.CH/2);
+      SHELL07.paint(c,L,id,num,k);c.restore();if(size>=2048)pearl(c);
+    });
+    return graphic(size/4,size/2,(c,w,h)=>{ // 橫向是前後，縱向是左右
+      c.scale(w/100,h/360);c.fillStyle=L.color;c.fillRect(0,0,100,360);
+      const [a,b]=id==='b2'||id==='b5'?[L.accent,L.stripe]:[L.stripe,L.accent];
+      const shape=(fill,p)=>{c.beginPath();p.forEach(([x,y],i)=>c[i?'lineTo':'moveTo'](x,y));c.closePath();c.fillStyle=fill;c.fill();c.strokeStyle='#d9a441';c.lineWidth=1.8;c.stroke();};
+      for(const s of [-1,1]){
+        c.save();c.translate(0,180);c.scale(1,s);
+        shape(a,[[67,10],[68,45],[70,80],[60,91],[42,111],[6,148],[6,119],[30,99],[48,78],[58,56],[64,36]]);
+        shape(b,[[68,92],[62,115],[52,143],[44,165],[6,171],[6,152],[42,116]]);
+        c.restore();
       }
-      if(kind==='pod'){
-        poly(L.stripe,[[0,106],[190,51],[340,66],[515,18],[515,238],[340,190],[190,205],[0,150]],gold,4);
-        for(const s of [-1,1]){
-          ctx.save();ctx.translate(0,128);ctx.scale(1,s);
-          poly(L.accent,[[65,69],[272,84],[364,74],[212,118]],gold);
-          poly(gold,[[405,55],[492,0],[426,49],[397,54]]);
-          ctx.restore();
-        }
-        if(S===SHELL.b1){
-          poly(L.stripe,[[340,66],[505,70],[512,128],[505,186],[340,190]]);
-          poly(gold,[[421,58],[465,128],[421,198],[473,128]]);
-          poly('#12041842',[[0,128],[512,128],[512,196],[340,186],[194,202],[0,149]]);
-        }
-        ctx.save();ctx.translate(389,128);ctx.rotate(-Math.PI/2);
-        ctx.font='italic 900 64px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
-        ctx.strokeStyle='rgba(10,12,22,.55)';ctx.lineWidth=4;ctx.strokeText(S.num,0,0);
-        ctx.fillStyle=lin(L.stripe).getHSL({}).l>.64?dark:'#ffffff';ctx.fillText(S.num,0,0);ctx.restore();
-      } else if(kind==='arch' && S===SHELL.b1){
-        poly(L.stripe,[[0,90],[148,93],[249,112],[347,100],[510,149],[302,128],[212,147],[137,121]],gold,3);
-        poly(L.accent,[[0,53],[166,76],[252,105],[337,95],[201,88],[144,64]],gold,2);
-        poly(L.accent,[[154,135],[219,154],[316,133],[506,159],[337,147],[206,184]],gold,2);
-        poly('#fcfaf5',[[355,120],[466,143],[456,135]]);
-        poly('#828594',[[225,63],[333,34],[395,72],[321,64],[242,82]]);
-        poly('#11121a',[[230,63],[333,37],[384,69],[321,61],[242,79]]);
-        for(let i=0;i<5;i++)poly('#363944',[[255+i*15,61-i*3],[260+i*15,60-i*3],[266+i*15,71-i*3],[261+i*15,72-i*3]]);
-      } else if(kind==='arch'){
-        poly(L.accent,[[5,105],[192,59],[142,103],[348,85],[468,130],[218,122],[74,147]],gold,4);
-        poly(L.stripe,[[39,143],[200,94],[169,132],[352,105],[498,151],[353,139],[116,188],[158,140]],gold,4);
-        poly(dark,[[315,32],[406,38],[446,89],[348,72]]);
-        for(let i=0;i<3;i++) poly('#333b48',[[346+i*22,42],[353+i*22,42],[370+i*22,73],[363+i*22,71]]);
-      } else {
-        for (const s of [-1,1]){
-          ctx.save();ctx.translate(0,128);ctx.scale(1,s);
-          poly(L.stripe,[[20,128],[195,128],[390,25],[139,94]],gold);
-          poly(L.accent,[[181,128],[405,128],[460,49],[366,81]],gold);
-          ctx.restore();
-        }
-        ctx.save();ctx.translate(256,128);ctx.rotate(Math.PI/2);ctx.scale(.78,3.5);
-        ctx.font='italic 900 39px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
-        ctx.fillStyle=lin(L.color).getHSL({}).l>.32?dark:'#ffffff';
-        ctx.fillText(S.num,0,0);ctx.restore();
-      }
-      if(kind!=='wing'){
-        const shade=ctx.createLinearGradient(0,0,0,256);
-        for(const [p,color] of [[0,'#11152a8c'],[.26,'#15203900'],[.52,'#fff7ea0a'],[.73,'#14192b00'],[1,'#0b0a1b73']])shade.addColorStop(p,color);
-        ctx.fillStyle=shade;ctx.fillRect(0,0,512,256);
-        if(scale===2)pearl(ctx);
-      }
+      if(size>=2048)pearl(c);
     });
   }
 
-  // 每一列控制 x、高、半寬、離中心的距離。Hermite 插值讓輪拱和車鼻連續。
-  function panel(rows,base,m,side=1,round=.62,steps=4,M=16,section) {
-    const p=[],uv=[],idx=[],N=(rows.length-1)*steps;
-    for(let i=0;i<=N;i++){
-      const k=Math.min(rows.length-2,Math.floor(i/steps)),t=i/steps-k;
-      const [x,h,w,z]=[0,1,2,3].map(j=>{
-        const a=rows[k][j]||0,b=rows[k+1][j]||0;
-        const prev=rows[Math.max(0,k-1)][j]||0,next=rows[Math.min(rows.length-1,k+2)][j]||0;
-        return a+(b-a)*t+.5*t*(1-t)*((2*a-b-prev)*(1-t)+(2*b-a-next)*t);
-      });
-      for(let j=0;j<=M;j++){
-        const a=j/M*Math.PI, u=-Math.cos(a);
-        const [offset,elevation,v]=section?section[j]:[Math.sign(u)*Math.pow(Math.abs(u),round),Math.pow(Math.sin(a),round),j/M];
-        p.push(x,base+(h-base)*elevation,side*(z+w*offset));
-        uv.push((x-rows[0][0])/(rows[rows.length-1][0]-rows[0][0]),1-v);
-        if(i&&j){
-          const d=i*(M+1)+j,b=d-M-1;
-          idx.push(b-1,b,d-1,b,d,d-1);
-        }
-      }
-    }
-    if(side<0)idx.reverse();
-    const g=new T3.BufferGeometry();
-    g.setAttribute('position',new T3.Float32BufferAttribute(p,3));
-    g.setAttribute('uv',new T3.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
-    return mesh(g,m);
+  // 鯊魚鰭用：每一列控制 x、高、半寬、離中心的距離。
+  function panel(rows,base,m,side=1) {
+    const p=[],idx=[],n=rows.length;
+    for(const [x,h,w,z] of rows)for(const k of [-1,0,1])p.push(x,k?base:h,side*z+(k||0)*w);
+    for(let i=1;i<n;i++)for(const j of [0,1]){const d=i*3+j,b=d-3;idx.push(b,b+1,d,d,b+1,d+1);}
+    const g=new T3.BufferGeometry();g.setAttribute('position',new T3.Float32BufferAttribute(p,3));
+    g.setIndex(idx);g.computeVertexNormals();return mesh(g,m);
   }
-  // 07：橫截面依次為半寬比例、高度比例、貼紙位置。輪眉外側回折，露出胎面。
-  const bonnet=[[-1,0,0],[-.96,.42,.06],[-.87,.7,.14],[-.78,.76,.18],[-.72,.77,.21],
-    [-.41,.91,.34],[-.035,1,.49],[.035,1,.51],[.41,.91,.66],[.72,.77,.79],
-    [.78,.76,.82],[.87,.7,.86],[.96,.42,.94],[1,0,1]];
-  const fairing=[[-1,0,0],[-.98,.51,.04],[-.85,.76,.11],[-.73,.84,.16],[-.59,.87,.22],
-    [-.32,.971,.34],[-.26,.981,.37],[.09,1,.52],[.53,.94,.71],[.83,.835,.85],
-    [.98,.715,.94],[1,.682,.96],[1,.61,1],[.87,.64,1]];
+  // 碳纖維板：圓角、真的有孔，紋理用實際尺寸鋪，不會拉長。
+  function slab(points,holes,t,m,x,y,z){
+    const sh=new T3.Shape(points.map(p=>new T3.Vector2(...p)));
+    for(const [a,b,r] of holes){const h=new T3.Path();h.absarc(a,b,r,0,Math.PI*2,true);sh.holes.push(h);}
+    const g=new T3.ExtrudeGeometry(sh,{depth:t,bevelEnabled:false,curveSegments:8});
+    g.rotateX(Math.PI/2);return mesh(g,m,x,y+t/2,z);
+  }
+  const capsule=(w,l,n=6)=>{ // 兩端圓角的長條：w 半寬、l 半長
+    const p=[];for(const e of [0,1])for(let i=0;i<=n;i++){const a=Math.PI*(e+i/n);p.push([w*Math.cos(a),(e?-1:1)*(l-w)+w*Math.sin(a)]);}
+    return p;
+  };
   function car(look,detail='race') {
-    const hi=detail==='garage',far=detail==='far',steps=hi?6:far?1:3;
-    const smooth=(rows,base,m,s,round)=>add(panel(rows,base,m,s,round,steps,hi?24:far?8:10));
-    const sculpt=(rows,base,m,s,section)=>add(panel(rows,base,m,s,1,steps,section.length-1,section));
+    const hi=detail==='garage',far=detail==='far';
     const L={body:'b1',tire:'t4',roller:'r3',color:'#f6f6f2',stripe:'#c20e28',accent:'#1649a7',...look};
     const S=SHELL[L.body]||SHELL.b1, g=new T3.Group(), fixed=new T3.Group();
     g.name=S.name+' / '+S.num;
     const lacquer={roughness:.265,metalness:.22,clearcoat:far?0:1,clearcoatRoughness:.105,envMapIntensity:1.32};
-    const coat=kind=>mat('#ffffff',{...lacquer,map:livery(L,S,kind,hi?2:far?.5:1)});
-    const white=mat(L.color,lacquer), stripe=mat(L.stripe,{...lacquer,metalness:.36}), arch=coat('arch');
+    const id=SHELL[L.body]?L.body:'b1',coat=kind=>mat('#ffffff',{...lacquer,map:livery(L,id,S.num,kind,hi?2048:far?512:1024)});
+    const white=mat(L.color,lacquer), stripe=mat(L.stripe,{...lacquer,metalness:.36});
     const tint=mat('#101625',{roughness:.095,metalness:.48,clearcoat:far?0:1,clearcoatRoughness:.08,envMapIntensity:1.65});
     const gold=mat('#ffba39',{metalness:.72,roughness:.21,envMapIntensity:1.85}), steel=mat('#e0e5ed',{metalness:.78,roughness:.19,envMapIntensity:1.6});
     const dark=mat('#10121b',{roughness:.55}), rubber=mat(L.tire==='t2'?'#393942':'#212127',{roughness:L.tire==='t2'?.98:.77});
@@ -208,16 +145,15 @@
       });
       rubber.map=grain;rubber.bumpMap=grain;rubber.bumpScale=.00048;
     }
-    const carbon=graphic(256,64,c=>{
-      for(let i=0;i<64;i++) for(let j=0;j<16;j++){
-        const warp=(i+j)%4<2;
-        c.fillStyle=warp?'#34353c':'#101217';
-        c.fillRect(i*4,j*4,4,4);
-        c.fillStyle=warp?'#51535c':'#25262d';
-        c.fillRect(i*4,j*4,warp?4:1,warp?1:4);
+    // 兩種深淺的方格，帶斜向纖維
+    const carbon=graphic(128,128,c=>{
+      for(let i=0;i<4;i++)for(let j=0;j<4;j++){
+        const odd=(i+j)%2;c.fillStyle=odd?'#4b4e57':'#15171d';c.fillRect(i*32,j*32,32,32);
+        c.fillStyle=odd?'#5d606a':'#22252c';for(let k=0;k<32;k+=4)odd?c.fillRect(i*32+k,j*32,1.6,32):c.fillRect(i*32,j*32+k,32,1.6);
       }
     });
-    const plate=mat('#ffffff',{map:carbon,roughness:.43,metalness:.24});
+    carbon.wrapS=carbon.wrapT=T3.RepeatWrapping;carbon.repeat.set(19,19);
+    const plate=mat('#ffffff',{map:carbon,roughness:.3,metalness:.3,clearcoat:far?0:.7,clearcoatRoughness:.2});
     const R=({t1:.138,t2:.138,t3:.164,t4:.127})[L.tire]||.138;
     const y=R-.127;
     const add=(...objects)=>fixed.add(...objects);
@@ -277,16 +213,14 @@
     }
     for(const sign of [-1,1]){
       const x=sign*.584, level=(sign>0?.075:.111)+y, top=level+.105;
-      add(box(.073,.021,.814,plate,x,level,0),box(.194,.023,.257,plate,x*.87,level,0));
+      const pierce=far?[]:[.1,.15,.2,.25,.3].flatMap(v=>[[0,v,.0105],[0,-v,.0105]]).concat([[0,0,.0105]]);
+      add(slab(capsule(.038,.438),pierce,.02,plate,x,level,0),box(.15,.016,.2,dark,x*.88,level-.012,0));
+      if(!far)for(const s of [-1,1])add(box(.12,.02,.026,dark,x*.87,level-.01,s*.15).rotateY(s*sign*.5));
       for(const side of [-1,1]){
         const z=side*.401;
-        add(cyl(.037,.021,plate,x,level,z,16),cyl(.017,.149,steel,x,level+.052,z,12));
+        add(cyl(.017,.149,steel,x,level+.052,z,12));
         if(!far)add(cyl(.028,.012,roller,x,level+.017,z,16),cyl(.022,.012,dark,x,level+.027,z,16));
-        for(const o of [.102,.191,.361])bolt(x,level+.015,o*side);
-        if(!far)for(const o of [.233,.272,.311]){
-          add(cyl(.011,.002,dark,x,level+.011,o*side,10));
-          if(hi)add(ring(.011,.0015,plate,x,level+.012,o*side));
-        }
+        bolt(x,level+.015,.352*side);
         const rollerAt=(h,r)=>{
           if(far){
             add(cyl(r,.023,roller,x,h,z,14),cyl(.023,.036,steel,x,h,z,8));return;
@@ -311,75 +245,57 @@
         }
       }
       const z=sign*.303;
-      add(box(.213,.018,.153,plate,0,.076+y,sign*.262));
+      add(slab(capsule(.027,.155).map(([a,b])=>[b,a]),far?[]:[[.05,0,.009],[-.05,0,.009],[.082,0,.009],[-.082,0,.009]],.016,plate,0,.082+y,sign*.303),box(.1,.02,.1,dark,0,.07+y,sign*.25));
+      for(const q of [-.122,.122])bolt(q,.095+y,z);
       if(!L.extra||L.extra==='x2'||L.extra==='x3'){
         add(turned([[.013,-.039],[.038,-.039],[.043,-.033],[.043,.028],[.04,.033],[.035,.033],[.035,.039],[.04,.041],[.04,.046],[.036,.05],[.012,.05]],hi?40:16,gold,0,.126+y,z),cyl(.014,.05,steel,0,.189+y,z,12));
         bolt(0,.215+y,z);
       }else bolt(0,.09+y,z);
     }
 
-    const rear=S.rear,H=S.height+y,F=R*2+.043;
-    const base=.124+y, W=S.wide?.09:.009;
-    const seven=S===SHELL.b1;
-    if(seven){
-      add(box(.077,.073,.292,dark,-.468,base+.028,0),box(.028,.014,.286,stripe,-.499,base+.057,0));
-      if(!far)for(let i=-4;i<=4;i++)add(box(.028,.046,.006,frame,-.503,base+.022,i*.031).rotateZ(-.24));
-      sculpt([[-.514,base+.048,.019],[-.392,H-.079,.092],[-.245,H-.074,.124],
-        [-.068,H-.1,.14],[.15,H-.113,.143],[.29,base+.137,.121],[.414,base+.101,.087],
-        [.51,base+.048,.047],[.565,base+.005,.006]],base,coat('pod'),1,bonnet);
-      const glass=[[-.286,H-.083,.014],[-.24,H-.024,.065],[-.161,H+.011,.097],
-        [-.048,H+.014,.104],[.065,H-.013,.092],[.159,H-.065,.064],[.225,H-.12,.006]];
-      smooth(glass,base+.074,tint,1,.81);
-      smooth(glass.map(([x,h,w])=>[x*1.065,h-.032,w+.01]),base+.033,stripe,1,.94);
-    }else{
-      smooth([[-.525,base+.025,.028],[-.40,H*.68,.079],[-.249,H*.79,.129],
-        [0,H*.795,.144],[.23,H*.71,.121],[.392,H*.55,.075+W*.4],[S.nose,base+.012,W]],base,coat('pod'));
-      smooth([[rear-.25,base+.048,.01],[rear-.178,H*.86,.077],[rear-.066,H,.104],
-        [rear+.065,H*.97,.10],[rear+.172,H*.852,.078],[rear+.271,H*.64,.01]],base,tint,1,.87);
+    const K=SHELL07,st=K.STYLE[id],body=K.shell(st.holes,hi?5:far?17:9);
+    body.translate(0,y,0);add(mesh(body,coat('body')));
+    const ds=hi?[26,44]:far?[6,10]:[12,20],glass=(rise,grow,m)=>{const q=K.dome(rise,grow,...ds);q.translate(0,y,0);add(mesh(q,m));};
+    glass(st.rise,0,tint);
+    if(!far)glass(.2,5,mat(L.stripe,{...lacquer,metalness:.4}));
+    const on=(px,py,up=0)=>{const p=K.at(px,py);p[1]+=y+up;return p;};
+    // 引擎蓋：兩段折面，後端收窄
+    const hood=(a,b,w0,w1,h0,h1,m)=>{
+      const p=[],A=on(a,467),B=on(b,467),q=[[A,w0,h0],[B,w1,h1]];
+      for(const [c,w,h] of q)for(const [u,v] of [[-1,-.012],[-.55,h],[.55,h],[1,-.012]])p.push(c[0],c[1]+v,w*u);
+      const g=new T3.BufferGeometry();g.setAttribute('position',new T3.Float32BufferAttribute(p,3));
+      g.setIndex([0,1,4,4,1,5,1,2,5,5,2,6,2,3,6,6,3,7,4,5,7,5,6,7,0,3,1,1,3,2]);
+      const flat=g.toNonIndexed();flat.computeVertexNormals();add(mesh(flat,m));
+    };
+    hood(893,962,.046,.04,.004,.026,stripe);hood(962,1030,.04,.026,.026,.016,stripe);
+    if(!far){
+      // 開孔底下看得到的黑色內構：電池蓋、馬達座與網格導風片
+      add(box(.46,.05,.17,dark,.02,.15+y,0),box(.12,.07,.2,dark,-.4,.16+y,0));
+      for(const s of [-1,1]){
+        for(const [a,b,w,d] of [[640,615,.09,.06],[745,628,.07,.06],[845,560,.1,.04],[515,562,.15,.05]]){const p=on(a,b);add(box(w,.012,d,dark,p[0],p[1]-.06,s*Math.abs(p[2])));}
+        if(hi)for(const [a,b] of [[640,615],[745,628]]){const p=on(a,b);for(let i=-3;i<=3;i++)add(box(.005,.014,.056,frame,p[0]+i*.012,p[1]-.05,s*Math.abs(p[2])));}
+      }
     }
+    // 尾翼：中央高、兩端略低的弧形翼面，兩根前傾支柱，外側立板。
+    const big=id==='b5'?1.06:id==='b4'?.86:1,wingY=.362+y+(id==='b5'?.02:0),span=.276*big,cx=-.578;
+    {
+      const p=[],uv=[],idx=[],N=far?6:16,M=far?2:6,curve=(u,v)=>wingY+.012-.02*u*u+.03*(v-.5)-.014*Math.sin(v*Math.PI);
+      for(const top of [1,0])for(let i=0;i<=N;i++)for(let j=0;j<=M;j++){
+        const u=i/N*2-1,v=j/M,x=cx+.064-v*.128-.014*(1-u*u);
+        p.push(x,curve(u,v)-(top?0:.003+.011*Math.sin(Math.min(1,v*1.5+.12)*Math.PI*.8)),u*span);uv.push(v,i/N);
+        if(i&&j){const o=top?0:(N+1)*(M+1),d=o+i*(M+1)+j,b=d-M-1;idx.push(...(top?[b-1,d-1,b,b,d-1,d]:[b-1,b,d-1,b,d,d-1]));}
+      }
+      const g=new T3.BufferGeometry();g.setAttribute('position',new T3.Float32BufferAttribute(p,3));
+      g.setAttribute('uv',new T3.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();add(mesh(g,coat('wing')));
+    }
+    const blade=(pts,t,m,z)=>{const g=new T3.ExtrudeGeometry(new T3.Shape(pts.map(q=>new T3.Vector2(...q))),{depth:t,bevelEnabled:false});g.translate(0,0,z-t/2);add(mesh(g,m));};
+    const foot=K.at(985,560)[1]+y-.03;
     for(const s of [-1,1]){
-      const Z=.218, w=.082*S.flare;
-      for(const x of [-.331,.331]){
-        if(seven){
-          sculpt([[x-.185,F-.073,.018,.18],[x-.125,F-.037,.065,.202],
-            [x-.06,F+.005,.089,.214],[x+.015,F+.013,.097,.219],
-            [x+.09,F-.012,.083,.227],[x+.153,F-.072,.062,.236],
-            [x+.18,F-.094,.039,.246]],F-.105,arch,s,fairing);
-          // 前後輪拱內側的通風槽、肩線與散熱柵。
-          add(panel([[x-.164,base+.045,.004,.138],[x-.084,F-.032,.043,.14],
-            [x+.034,F-.056,.034,.144],[x+.16,base+.018,.016,.18]],base,dark,s,.62,hi?4:far?1:2,hi?12:6));
-          smooth([[x-.194,base+.058,.009,.108],[x-.07,F-.015,.019,.109],
-            [x+.04,F-.038,.016,.113],[x+.153,base+.046,.017,.144],
-            [x+.186,base+.018,.003,.176]],base,white,s,.48);
-          if(hi)for(let i=0;i<4;i++)add(box(.006,.009,.028,steel,x-.042+i*.018,F-.039-.004*i,s*.134).rotateZ(-.25));
-        }else smooth([[x-.205,base+.024,.009,Z-.046],[x-.106,F-.012,w*.76,Z],
-          [x-.028,F+.01,w,Z+.019],[x+.076,F,w*.93,Z+.022],[x+.152,base+.086,w*.65,Z],[x+.201,base+.013,.004,Z-.028]],base,arch,s);
-      }
-      if(seven){
-        sculpt([[-.41,F-.062,.011,.127],[-.254,F+.019,.042,.155],[-.165,F+.011,.06,.17],
-          [-.027,F-.038,.056,.182],[.067,F-.06,.048,.183],[.17,F-.078,.012,.183]],base+.05,arch,s,fairing);
-        smooth([[-.242,base+.049,.008,.182],[-.126,F-.058,.052,.195],
-          [.032,F-.099,.044,.201],[.153,base+.009,.006,.188]],base,dark,s,.59);
-        smooth([[-.26,base+.037,.01,.17],[-.12,base+.067,.055,.21],
-          [.093,base+.039,.039,.208],[.249,base+.012,.006,.181]],base,white,s,.43);
-        if(!far)for(let j=0;j<3;j++)add(box(.014,.053,.012,stripe,-.1+j*.033,base+.074,s*.242).rotateZ(-.39));
-      }else{
-        smooth([[-.432,base+.017,.013,.133],[-.245,F-.027,.041,.146],[-.033,F-.054,.073,.18],
-          [.146,F-.035,.049,.155],[.32,base+.059,.032,.125],[.433,base+.009,.005,.101]],base,white,s);
-        smooth([[-.27,base+.05,.002,.173],[-.081,base+.099,.028,.208],[.064,base+.08,.037,.204],[.151,base+.043,.003,.181]],base,dark,s);
-      }
-      if(S.fin) smooth([[-.505,base+.035,.008,.138],[-.44,H+.03,.009,.138],[-.32,H*.77,.006,.138],[-.198,base+.12,.003,.14]],base,stripe,s);
-      const wingH=H+.025;
-      add(box(.05,wingH-base,.022,white,-.452,(base+wingH)/2,s*.115).rotateZ(.23));
-      if(!far){
-        add(box(.097,.022,.038,white,-.48,wingH-.019,s*.115).rotateZ(-.14));
-        if(s===1&&!S.swept)add(box(.01,.009,S.span,stripe,-.559,wingH+.018,0));
-        if(hi)bolt(-.49,wingH+.014,s*.115);
-      }
-      add(box(.163,.085,.011,stripe,-.498,wingH+.007,s*S.span/2).rotateZ(-.18));
+      blade([[-.395,foot],[-.47,foot-.01],[-.585,wingY-.008],[-.525,wingY+.004]],.017,white,s*.098);
+      blade([[cx+.096,wingY+.028],[cx-.062,wingY+.066],[cx-.092,wingY+.052],[cx-.088,wingY-.03],[cx+.05,wingY-.052],[cx+.082,wingY-.036]],.011,stripe,s*(span+.004));
+      if(hi)bolt(-.45,foot+.012,s*.135);
     }
-    const wing=box(S.swept?.088:.141,.018,S.span,coat('wing'),-.495,H+.025,0);
-    wing.rotation.z=-.14;add(wing);
+    if(S.fin)add(panel([[-.06,.37+y,.004,0],[-.2,.43+y,.005,0],[-.36,.44+y,.005,0],[-.42,.31+y,.004,0]],.27+y,stripe));
     const ao=graphic(256,256,c=>{
       const patch=(x,y,w,h)=>{
         c.save();c.translate(x,y);c.scale(w,h);

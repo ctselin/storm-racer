@@ -300,12 +300,11 @@
         else{g.fillRect(23,35,40,92);g.fillRect(68,35,8,92);g.fillRect(147,52,105,17);g.fillStyle='#96a2b2';g.fillRect(95,138,155,9);}
       }
       if(showroom&&i!==3){
-        // 高窄的兩條反光板讓車漆、煙燻座艙及金屬輪緣有不同寬度的高光。
-        g.fillStyle='#060811';g.fillRect(0,155,256,45);
-        g.fillStyle='#fff5e4';g.fillRect(170,38,18,151);
-        g.fillStyle='#adc6ec';g.fillRect(194,38,4,151);
-        g.fillStyle='#ffffff';g.fillRect(3,110,95,8);
-        if(i===2)g.fillRect(65,82,17,159);
+        g.fillStyle='#090c13';g.fillRect(0,0,256,256);
+        g.fillStyle='#aab9ce';g.fillRect(0,156,256,7);
+        g.fillStyle='#fff6e5';g.fillRect(34,24,18,154);
+        g.fillStyle='#dceaff';g.fillRect(183,14,7,114);
+        if(i===2){g.fillStyle='#ffffff';g.fillRect(12,38,231,34);}
       }
       return c;
     });
@@ -313,15 +312,45 @@
     return ()=>env.dispose();
   }
 
+  // 用首頁四個導輪、輪心與車鼻校正展示鏡頭。固定拍攝距離，依畫布比例調焦距，
+  // 讓手機與桌機的前後輪透視一致。View 的相機也供比賽使用，每幀畫完還原。
+  function displayLens(sc){
+    const saved=new T3.PerspectiveCamera(),distance=7.5,angle=.458;
+    sc.fog=new T3.Fog(lin('#11151c'),distance+.83,distance+3.25);
+    let active=false,model,clearance=1.065;
+    sc.onBeforeRender=(_renderer,_scene,cam)=>{
+      if(!cam.isPerspectiveCamera||document.body.dataset.screen!=='garage')return;
+      saved.copy(cam,false);active=true;
+      const car=sc.children.find(o=>o.wheels);
+      if(car&&car!==model){
+        model=car;
+        // 換裝後才量一次。高尾翼轉到畫面遠端時，多留垂直空間。
+        const top=new T3.Box3().setFromObject(car).max.y;
+        clearance=1.065+Math.max(0,top-.395)*2.35;
+      }
+      const height=Math.max(clearance,1.615/cam.aspect);
+      cam.fov=Math.atan(height/(2*distance))*360/Math.PI;
+      cam.zoom=1;
+      const pitch=car?.userData.studioPitch??angle;
+      cam.position.set(0,.147+distance*Math.sin(pitch),distance*Math.cos(pitch));
+      cam.lookAt(0,.147,0);
+      cam.updateProjectionMatrix();cam.updateMatrixWorld(true);
+    };
+    sc.onAfterRender=(_renderer,_scene,cam)=>{
+      if(active){cam.copy(saved,false);active=false;}
+    };
+  }
+
   function garage() {
     const sc=new T3.Scene(), dispose=studio(sc,true);
-    sc.background=lin('#11151c');sc.fog=new T3.Fog(lin('#11151c'),3.65,6.6);
-    const sun=lights(sc,{sun:'#fff5e9',ground:'#798299',hemi:.32,sunI:.71});
-    sun.position.set(2.1,4,1.4);sun.shadow.normalBias=.003;sun.shadow.bias=-.00025;
+    displayLens(sc);
+    sc.background=lin('#11151c');
+    const sun=lights(sc,{sun:'#fff9f4',ground:'#687691',hemi:.23,sunI:.86});
+    sun.position.set(-2.6,4,2.1);sun.shadow.normalBias=.002;sun.shadow.bias=-.00018;
     Object.assign(sun.shadow.camera,{left:-1.22,right:1.22,bottom:-1.22,top:1.22,far:10});
     sun.shadow.camera.updateProjectionMatrix();
-    const rim=new T3.DirectionalLight(lin('#cfdeff'),.64);rim.position.set(-2,1.3,-3);sc.add(rim);
-    const strip=new T3.DirectionalLight(lin('#fff4dd'),.32);strip.position.set(-1,.45,3);sc.add(strip);
+    const rim=new T3.DirectionalLight(lin('#cfdeff'),.81);rim.position.set(2,1.1,-3);sc.add(rim);
+    const strip=new T3.DirectionalLight(lin('#fff4dd'),.29);strip.position.set(3,.45,1);sc.add(strip);
     const grid=MODELS.graphic(1024,1024,g=>{
       g.fillStyle='#202530';g.fillRect(0,0,1024,1024);
       for(let i=0;i<1024;i+=64){
@@ -335,7 +364,7 @@
       for(let i=0;i<70000;i++){g.fillStyle=random()>.45?'#ffffff0b':'#00000033';g.fillRect(random()*1024,random()*1024,1,1);}
     });
     grid.wrapS=grid.wrapT=T3.RepeatWrapping;grid.repeat.set(8,8);
-    const floor=mesh(new T3.PlaneGeometry(16,16),mat('#d3d6e1',{map:grid,roughness:.86,envMapIntensity:.27}),0,-.001,0);
+    const floor=mesh(new T3.PlaneGeometry(16,16),mat('#929bad',{map:grid,roughness:.91,envMapIntensity:.025}),0,-.001,0);
     floor.rotation.x=-Math.PI/2;floor.castShadow=false;sc.add(floor);
     const marks=MODELS.graphic(1024,1024,g=>{
       g.translate(512,512);g.lineWidth=1;
@@ -349,7 +378,20 @@
     });
     const dial=mesh(new T3.PlaneGeometry(2.2,2.2),new T3.MeshBasicMaterial({map:marks,transparent:true,depthWrite:false}),0,0,0);
     dial.rotation.x=-Math.PI/2;dial.castShadow=false;sc.add(dial);
-    return {scene:sc,sun,dispose};
+    // 每次進入車庫先展示主視覺的斜前角度，再平滑接回原有轉速。
+    // 沿用 View 傳來的角度變化，因此減少動態效果時仍保持靜止。
+    let last,pose=-2.073;
+    const update=t=>{
+      const car=sc.children.find(o=>o.wheels);
+      if(!car)return;
+      const input=car.rotation.y;
+      if(last!==undefined){
+        const delta=input-last;
+        pose+=delta*(Math.abs(delta)>.04?1:T3.MathUtils.smoothstep(t,2.4,3.5));
+      }
+      last=input;car.rotation.y=pose+(car.userData.studioYaw||0);
+    };
+    return {scene:sc,sun,dispose,update};
   }
   window.ART = Object.assign(window.ART || {}, { stage, garage, loop });
 })();

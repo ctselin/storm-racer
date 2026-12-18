@@ -65,20 +65,43 @@
   function garage() {
     closeRace(); const b = STORE.buildOf(open), car = STORE.myCar(open), now = stats(car), full = st().customs.length >= 3, poor = !open && st().money < STORE.WIND_COST;
     view.garage(STORE.lookOf(car));
+    const face = p => STORE.lookOf(STORE.cleanCar({ build: { ...car.build, body: p.id }, paint: st().paints[p.id] })); // 上蓋卡片直接用 3D 車當圖
     const part = p => {
       const on = b[tab] === p.id, own = open || p.custom || STORE.owns(p.id);
       const btn = on ? '<button type="button" disabled>使用中</button>' : own ? B('equip', '裝上', '', p.id) : B('buy', `買並裝上<small>${yuan(p.price)}</small>`, 'buy', p.id, off(st().money < p.price));
-      return `<article data-part="${esc(p.id)}" class="part ${on ? 'on' : ''}"><h3>${p.name}</h3><p>${p.note}${p.rpm ? `，轉速 ${p.rpm}、扭力 ${p.tq}` : ''}</p><p class="diff">${on ? '現在裝的' : diff(car, now, tab, p)}</p>${btn}</article>${p.custom && !on ? B('drop', '丟掉上面這顆馬達', '', p.id) : ''}`;
+      return `<article data-part="${esc(p.id)}" class="part ${on ? 'on' : ''}${tab === 'body' ? ' face' : ''}"><h3>${p.name}</h3><p>${p.note}${p.rpm ? `，轉速 ${p.rpm}、扭力 ${p.tq}` : ''}</p><p class="diff">${on ? '現在裝的' : diff(car, now, tab, p)}</p>${btn}</article>${p.custom && !on ? B('drop', '丟掉上面這顆馬達', '', p.id) : ''}`;
     };
     const list = tab === 'paint'
-      ? `<div class="card stack"><h2>烤漆</h2><div class="paint">${[['color', '車身'], ['stripe', '線條'], ['accent', '點綴']].map(a => `<label><input type="color" id="c-${a[0]}" data-paint="${a[0]}" value="${st().paint[a[0]]}">${a[1]}</label>`).join('')}</div><p>換顏色不用錢，朋友也看得到。</p></div>`
-      : S.PARTS[tab].items.concat(tab === 'motor' ? st().customs : []).map(part).join('');
+      ? `<div class="card stack"><h2>烤漆</h2><div class="paint">${[['color', '車身'], ['stripe', '線條'], ['accent', '點綴']].map(a => `<label><input type="color" id="c-${a[0]}" data-paint="${a[0]}" value="${car.paint[a[0]]}">${a[1]}</label>`).join('')}</div><p>換顏色不用錢，朋友也看得到。每款上蓋各記一組顏色。</p>${B('unpaint', '換回原廠配色')}</div>`
+      : S.PARTS[tab].items.concat(tab === 'motor' ? st().customs : tab === 'body' ? VAULT.cars() : []).map(part).join('') + (tab === 'body' ? vaultCard() : '');
     const wind = tab === 'motor' ? `<div class="card blue stack"><h2>自己繞馬達</h2><p>圈數少轉得快，圈數多力氣大。繞得越整齊，馬達越強。最多留三顆。</p>${B('wind', full ? '已經有三顆了，先丟掉一顆' : open ? '開始繞線' : `開始繞線，${yuan(STORE.WIND_COST)}`, 'pri', null, off(full || poor))}</div>` : '';
     const rookie = !open && !st().customs.length && st().owned.length <= Object.keys(S.START).length;
     const hint = rookie ? `<div class="hint"><p>第一次改車：你有 ${yuan(st().money)}，可以換 250 元的標準齒，或花 200 元自己繞一顆馬達。</p><div class="row">${B('tab', '看齒輪', '', 'gear')}${B('wind', '繞馬達')}</div></div>` : '';
     draw('garage', `<header class="bar">${B('leaveGarage', { lobby: '回房間', map: '回選關', title: '回首頁' }[back])}<h1>${open ? '對戰用車' : '我的車庫'}</h1><span class="money">${open ? '零件全部免費' : '獎金 ' + yuan(st().money)}</span>${back === 'lobby' ? '' : B('test', '試跑', 'pri')}</header>
       <section class="garage" aria-label="零件"><div class="tabs">${Object.entries(S.PARTS).map(([k, v]) => B('tab', v.name, '', k, `aria-pressed="${tab === k}"`)).join('')}${B('tab', '烤漆', '', 'paint', `aria-pressed="${tab === 'paint'}"`)}</div>${hint}${wind}${list}</section>
       <section class="stats" aria-label="性能">${STATS.map((s, i) => `<div class="stat"><span>${s[0]}</span><span class="meter"><i style="width:${Math.max(4, Math.min(100, (now[i] - s[2]) / (s[3] - s[2]) * 100)).toFixed(0)}%"></i></span><b>${now[i].toFixed(s[4])}</b></div>`).join('')}</section>`);
+    if (tab === 'body') faces(S.PARTS.body.items.concat(VAULT.cars()).map(p => [p.id, face(p)]));
+  }
+  // 私人車庫：金鑰只存在這台裝置
+  function vaultCard() {
+    const n = VAULT.cars().length;
+    return `<div class="card stack vault"><h2>私人車庫</h2>${VAULT.key ? `<p>${VAULT.state === 'on' ? `已連上，多了 ${n} 台車。` : esc(VAULT.msg || '連線中…')}</p><div class="row">${VAULT.state === 'on' ? '' : B('vaultRetry', '再試一次', 'pri')}${B('vaultOut', '這台裝置登出')}</div>`
+      : `<p>${n ? `本機開發模式，已載入 ${n} 台車。` : '有金鑰匙的人可以多拿到一些車。金鑰只會存在這台裝置。'}</p><label>金鑰匙<input id="v-key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="200"></label><p class="red" id="v-msg" role="alert"></p>${B('vaultIn', '連線', 'pri')}`}</div>`;
+  }
+  async function vaultIn() {
+    const key = $('#v-key').value.trim(), b = ui.querySelector('[data-act=vaultIn]'); if (!key) { $('#v-msg').textContent = '先貼上金鑰匙'; return; }
+    b.disabled = true; $('#v-msg').textContent = '連線中…';
+    try { await VAULT.connect(key); SOUND.good(); } catch (e) { if ($('#v-msg')) { $('#v-msg').textContent = e.message; b.disabled = false; } }
+  }
+  VAULT.onchange = () => { view.thumbs.clear(); if (screen === 'garage') garage(); else if (screen === 'lobby' && room) lobby(); };
+  // 一格畫一張，車多也不會卡住畫面；畫過的有快取
+  let faceRun = 0;
+  function faces(list) {
+    const run = ++faceRun, next = () => {
+      if (run !== faceRun || screen !== 'garage') return; let slow = false;
+      while (list.length && !slow) { const [id, look] = list.shift(), el = ui.querySelector(`[data-part="${id}"]`); if (!el) return; slow = !view.thumbs.has(JSON.stringify(look) + 240); el.style.setProperty('--sheet', `url(${view.thumb(look, 240)})`); }
+      if (list.length) requestAnimationFrame(next);
+    }; next();
   }
   function windUI() {
     let wire = 1, turns = 35, pos = 0, run = false, raf = 0; const got = [], d = document.createElement('dialog'), e = s => d.querySelector(s), avg = () => got.reduce((a, b) => a + b, 0) / got.length;
@@ -239,7 +262,7 @@
     title, map, garage() { open = false; back = screen === 'title' ? 'title' : 'map'; garage(); }, sound() { st().sound = !st().sound; STORE.save(); title(); },
     netGarage() { back = 'lobby'; open = room.room.mode === 'open'; room.setReady(false); garage(); },
     leaveGarage() { if (back === 'lobby' && room) { room.setCar(STORE.myCar(open)); lobby(); } else if (back === 'map') map(); else title(); },
-    tab(a) { tab = a; garage(); $('.garage').scrollTop = 0; }, equip(a) { STORE.equip(tab, a, open); garage(); }, buy(a) { if (STORE.buy(tab, a)) { STORE.equip(tab, a); SOUND.good(); } garage(); }, drop(a) { STORE.dropMotor(a); garage(); }, wind: windUI,
+    tab(a) { tab = a; garage(); $('.garage').scrollTop = 0; }, equip(a) { STORE.equip(tab, a, open); garage(); }, buy(a) { if (STORE.buy(tab, a)) { STORE.equip(tab, a); SOUND.good(); } garage(); }, drop(a) { STORE.dropMotor(a); garage(); }, unpaint() { STORE.unpaint(open); garage(); }, vaultIn, vaultRetry: () => VAULT.start(), vaultOut() { if (!confirm('這台裝置要登出私人車庫嗎？車子不會被刪，重新輸入金鑰就能拿回來。')) return; VAULT.logout(); STORE.dropGuest(); garage(); }, wind: windUI,
     test() { soloStart(curTrack, true); }, solo(a) { soloStart(+a || 0); }, join: () => joinUI(), enter: () => connect(false), host: () => connect(true),
     quit() { const r = room; room = null; if (r) r.leave(); joinUI(); }, lobby() { if (room) lobby(); else joinUI(); }, bot: () => room.addBot(), unbot: a => room.removeBot(a), start: () => room.start(), ready: () => room.setReady(!room.self.ready), mode: () => room.set('mode', room.room.mode === 'open' ? 'own' : 'open'), nextTrack: () => room.nextTrack(),
     async invite() { const u = new URL(location.href); u.search = u.hash = ''; u.searchParams.set('room', room.room.code); if (q.get('net')) u.searchParams.set('net', q.get('net')); try { await navigator.clipboard.writeText(u.href); toast('連結複製好了，貼給朋友就行'); } catch (e) { toast('自己複製這個連結：' + u.href); } },
@@ -248,10 +271,11 @@
     giveup() { if (kind === 'net') act.quit(); else if (kind === 'test') garage(); else map(); }
   };
   ui.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b || b.disabled || !act[b.dataset.act]) return; if (b.dataset.act !== 'buy') SOUND.click(); act[b.dataset.act](b.dataset.arg, b); });
-  ui.addEventListener('input', e => { const k = e.target.dataset.paint; if (k) { st().paint[k] = e.target.value; STORE.save(); view.garage(STORE.lookOf(STORE.myCar(open))); } });
-  ui.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'j-code') connect(false); });
+  ui.addEventListener('input', e => { const k = e.target.dataset.paint; if (k) { STORE.paint(open, k, e.target.value); view.garage(STORE.lookOf(STORE.myCar(open))); } });
+  ui.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'j-code') connect(false); if (e.key === 'Enter' && e.target.id === 'v-key') vaultIn(); });
   addEventListener('keydown', e => { if (!race) return; if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) down(); } if (e.code === 'KeyC' && !e.repeat) { const b = ui.querySelector('[data-act=cam]'); if (b) act.cam('', b); } });
   addEventListener('keyup', e => { if (e.code === 'Space' && race) { e.preventDefault(); up(); } }); addEventListener('blur', up);
+  if (VAULT.key) VAULT.start(); else if (!VAULT.cars().length) STORE.dropGuest();
   if (q.get('room')) joinUI(); else title();
   requestAnimationFrame(frame);
   window.GAME = { get race() { return race; }, get room() { return room; }, get screen() { return screen; } }; // 測試與除錯用

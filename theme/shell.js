@@ -2,7 +2,7 @@
    所以座標直接用那張圖的像素（px 往車尾、py 往右側），最後才換成模型尺寸。
    車殼是一整片薄殼：高度由剖面決定，邊緣往下折出厚度，開孔是真的洞。 */
 (function () {
-  const T3 = THREE, KX = .001371, KZ = .00151, RIM = .02;
+  const T3 = THREE, KX = .001371, KZ = .001365, HK = .92, RIM = .018;
   const axis = px => Math.max(467, 495 - (px - 290) * .062); // 原圖車身略斜，這是它的中線
   const X = px => .331 - (px - 457) * KX, Z = o => -o * KZ;
 
@@ -42,11 +42,39 @@
     const a = list[i], b = list[i + 1], t = (v - a[0]) / (b[0] - a[0]), l = a[1] + (b[1] - a[1]) * t;
     return l + soft * (cub(a[1], b[1], (list[i - 1] || a)[1], (list[i + 2] || b)[1], t) - l);
   }
-  function height(px, o) {
+  function height07(px, o) {
     const py = o + axis(px), at = i => row(SECTIONS[Math.max(0, Math.min(SECTIONS.length - 1, i))][1], py, .55);
     let i = 0; while (i < SECTIONS.length - 2 && SECTIONS[i + 1][0] < px) i++;
     const a = SECTIONS[i][0], b = SECTIONS[i + 1][0], t = Math.max(0, Math.min(1, (px - a) / (b - a)));
-    return cub(at(i), at(i + 1), at(i - 1), at(i + 2), t);
+    const crown=cub(at(i), at(i + 1), at(i - 1), at(i + 2), t);
+    // 依斜前照重建前唇弧面。車鼻兩側向上拱起，兩端落回導流片，下面是開放的風道。
+    const smooth=T3.MathUtils.smoothstep;
+    const arch=Math.sqrt(Math.max(0,1-((o-76)/47)**2));
+    const mouth=.103+.093*arch+.00048*(px-350);
+    const mask=smooth(o,21,42)*(1-smooth(o,104,129))*(1-smooth(px,369,467));
+    const front=crown-.015*(1-smooth(px,295,408));
+    const lip=Math.max(front,mouth);
+    const rearVent=smooth(px,573,622)*(1-smooth(px,628,664))*smooth(o,79,147);
+    const flare=smooth(o,132,183)*smooth(px,341,405)*(1-smooth(px,518,580));
+    const rim=.151+Math.sqrt(Math.max(0,.155**2-((px-457)*.001371)**2));
+    return front+(lip-front)*mask+.033*rearVent+flare*Math.max(0,rim-front);
+  }
+  // 其他車：底面加上幾條稜線。每條是 [[縱向, 離中心, 高度, 半寬]…]，p 越小越尖
+  const hump = (pts, px, o, base, p) => {
+    const at = k => row(pts.map(v => [v[0], v[k]]), px, .8), h = at(2) - base; if (h <= 0 || px < pts[0][0] || px > pts[pts.length - 1][0]) return base;
+    return base + h * Math.max(0, 1 - Math.pow(Math.abs(o - at(1)) / at(3), p));
+  };
+  function heightOf(D) {
+    if (D.h) return (px, o) => D.h(px, o) * HK;
+    return (px, o) => {
+      o = Math.abs(o); const e = D.soft || .016; let h = D.base || .11;
+      for (const m of D.ridges) { const v = hump(m.pts, px, o, D.base || .11, m.p || 1.6); h = .5 * (h + v + Math.sqrt((h - v) * (h - v) + e * e)) - e * .25; }
+      h *= HK;
+      if (D.cover) for (const a of [457, 941]) { // 蓋住輪胎的車殼，保證不會被輪胎穿過去
+        const dx = (px - a) * KX, t = Math.max(0, Math.min(1, (o - 172) / 18)); if (Math.abs(dx) < .139) { const c = .126 + Math.sqrt(.139 * .139 - dx * dx) + .016; h = Math.max(h, h + (c - h) * t * t * (3 - 2 * t)); }
+      }
+      return h;
+    };
   }
   const round = (p, n) => { while (n--) p = p.flatMap((a, i) => { const b = p[(i + 1) % p.length]; return [[a[0] * .8 + b[0] * .2, a[1] * .8 + b[1] * .2], [a[0] * .2 + b[0] * .8, a[1] * .2 + b[1] * .8]]; }); return p; };
   function dist(poly, x, y) { // 到邊界的距離，裡面為正
@@ -60,14 +88,15 @@
   const CW = 780, CH = 470; // 貼圖涵蓋的範圍（像素）
   const uv = (px, o) => [(px - 280) / CW, .5 - o / CH];
 
-  const cache = new Map();
+  function make(D, id) {
+  const height = heightOf(D), GLASS = D.glass, cache = new Map();
   // holes：要開哪些洞；step：格子大小（像素）
   function shell(holes, step) {
     const key = holes + step; if (cache.has(key)) return cache.get(key).clone();
-    const rel = p => p.map(([x, y]) => [x, y - axis(x)]), out = round(rel(OUT), step > 12 ? 0 : 1), cut = [...holes].map(k => round(rel(HOLES[k]), step > 12 ? 1 : 2));
+    const out = round(D.out, step > 12 ? 0 : D.curve || 1), cut = [...holes].map(k => round(D.holes[k], step > 12 ? 1 : 2));
     const field = (x, o) => { let d = dist(out, x, o); for (const h of cut) d = Math.min(d, -dist(h, x, o)); return d; };
-    const pos = [], nor = [], tex = [], idx = [], nx = Math.ceil(770 / step), ny = Math.ceil(226 / step), D = [];
-    for (let i = 0; i <= nx; i++) for (let j = 0; j <= ny; j++) D.push(field(285 + i * step, j * step));
+    const pos = [], nor = [], tex = [], idx = [], nx = Math.ceil(770 / step), ny = Math.ceil(258 / step), DD = [];
+    for (let i = 0; i <= nx; i++) for (let j = 0; j <= ny; j++) DD.push(field(285 + i * step, j * step));
     const put = (x, o, s, drop, n) => {
       const e = 2, hx = (height(x + e, o) - height(x - e, o)) / (2 * e) / -KX, hz = o < 2 ? 0 : (height(x, o + e) - height(x, o - e)) / (2 * e) / -KZ, l = Math.hypot(hx, 1, hz);
       pos.push(X(x), height(x, o) - drop, s * Z(o)); if (n) nor.push(n[0], 0, s * n[1]); else nor.push(-hx / l, 1 / l, -s * hz / l); tex.push(...uv(x, s * o)); return pos.length / 3 - 1;
@@ -77,7 +106,7 @@
       const d = (u[1] * w[2] - u[2] * w[1]) * nor[a * 3] + (u[2] * w[0] - u[0] * w[2]) * nor[a * 3 + 1] + (u[0] * w[1] - u[1] * w[0]) * nor[a * 3 + 2]; idx.push(a, ...(d < 0 ? [c, b] : [b, c]));
     };
     for (const s of [1, -1]) for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
-      const c = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([a, b]) => [285 + a * step, b * step, D[a * (ny + 1) + b]]); if (c.every(p => p[2] <= 0)) continue;
+      const c = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([a, b]) => [285 + a * step, b * step, DD[a * (ny + 1) + b]]); if (c.every(p => p[2] <= 0)) continue;
       const poly = [], edge = [];
       for (let k = 0; k < 4; k++) {
         const a = c[k], b = c[(k + 1) % 4]; if (a[2] > 0) poly.push([a[0], a[1]]);
@@ -101,6 +130,29 @@
     const g = new T3.BufferGeometry(); g.setAttribute('position', new T3.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T3.Float32BufferAttribute(tex, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
   }
 
+  function paint(c, L, num, scale) { // c 已縮放成：1 單位 = 原圖 1 像素，原點在 (280, 中線)
+    if (D.art) return D.art(c, L, num, scale); // 整張自己畫
+    const col = k => k === 'r' ? L.stripe : k === 'b' ? L.accent : k === 'c' ? L.color : k, line = D.line || '#d9a441';
+    const path = (p, s) => { c.beginPath(); p.forEach(([x, y], i) => c[i ? 'lineTo' : 'moveTo'](x - 280, s * y)); c.closePath(); };
+    c.fillStyle = L.color; c.fillRect(0, -CH / 2, CW, CH); c.lineJoin = 'round';
+    for (const s of [-1, 1]) {
+      for (const [k, p, how] of D.decals) {
+        path(round(p, how === 'sharp' ? 0 : 1), s); c.fillStyle = col(k); c.fill();
+        if (how === 'nose') { const g = c.createLinearGradient(0, 0, 0, s * 95); g.addColorStop(0, 'rgba(30,0,6,.22)'); g.addColorStop(.3, 'rgba(20,0,4,.5)'); g.addColorStop(1, 'rgba(0,0,0,.08)'); c.fillStyle = g; c.fill(); }
+        c.strokeStyle = line; c.lineWidth = how === 'nose' ? 1.5 : 2.2; c.stroke();
+      }
+      c.strokeStyle = line; c.lineWidth = 1.8; for (const l of D.lines || []) { c.beginPath(); l.forEach(([x, y], i) => c[i ? 'lineTo' : 'moveTo'](x - 280, s * y)); c.stroke(); }
+      if (scale > .9) { // 邊緣受光與開孔陰影，讓薄殼的邊看得清楚
+        c.strokeStyle = 'rgba(255,255,255,.4)'; c.lineWidth = 3; path(round(D.out, D.curve || 1), s); c.stroke();
+        for (const h in D.holes) { path(round(D.holes[h], 2), s); c.strokeStyle = 'rgba(30,34,52,.16)'; c.lineWidth = 13; c.stroke(); c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 3.4; c.stroke(); }
+      }
+    }
+    const N = D.num || { px: 482, size: 62, on: 'r' }; c.save(); c.translate(N.px - 280, 0); c.rotate(Math.PI / 2); c.scale(1.04, 1); c.font = `italic 900 ${N.size}px Arial`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    const h = col(N.on), lum = (parseInt(h.slice(1, 3), 16) * 3 + parseInt(h.slice(3, 5), 16) * 6 + parseInt(h.slice(5, 7), 16)) / 2550;
+    c.fillStyle = lum > .55 ? '#161b26' : '#fbfbf8'; for (const x of N.side ? [-N.side, N.side] : [0]) c.fillText(num, x, 2, N.size * 1.07); c.restore();
+  }
+  return { id, D, shell: step => shell(Object.keys(D.holes).join(''), step), dome, paint, height, at: (px, o) => [X(px), height(px, o), -Z(o)] };
+  }
   // ---- 貼紙：照原圖描的色塊。r 紅（stripe）、b 藍（accent） ----
   const DECALS = {
     nose: [['r', [[280, 470], [280, 497], [303, 503], [350, 513], [420, 519], [500, 523], [560, 530], [600, 537], [650, 547], [700, 556], [750, 562], [790, 564], [832, 562], [802, 553], [860, 520], [886, 505], [930, 501], [960, 491], [985, 493], [1040, 489], [1040, 455]]]],
@@ -111,36 +163,31 @@
       ['r', [[797, 591], [822, 598], [850, 605], [880, 601], [930, 593], [990, 585], [1052, 580], [1052, 588], [1010, 590], [985, 598], [950, 603], [900, 612], [875, 622], [855, 635], [834, 657], [800, 658], [815, 640], [828, 620], [833, 610], [815, 600]]]],
     sill: [['b', [[700, 658], [750, 664], [800, 660], [832, 655], [800, 668], [750, 670]]]]
   };
-  // 五款車殼共用模具，用開孔、貼紙配色和座艙高度區分
-  const STYLE = {
-    b1: { holes: 'ABCDEF', rise: .8, parts: { nose: 'rb', side: 'rb', fender: 'rb', haunch: 'rb', sill: 'rb' } },
-    b2: { holes: 'ABDEF', rise: .72, parts: { nose: 'rb', side: 'br', haunch: 'br', sill: 'br' }, tip: 'r' },
-    b3: { holes: 'ADE', rise: .92, parts: { nose: 'br', fender: 'br', haunch: 'rb' }, tip: 0 },
-    b4: { holes: 'ABCDEF', rise: .68, parts: { side: 'rb', fender: 'rb', sill: 'rb' }, spine: 'r' },
-    b5: { holes: 'ABCDEF', rise: .78, parts: { nose: 'br', side: 'rb', haunch: 'br', sill: 'rb' }, tip: 'b' }
-  };
-  function paint(c, L, id, num, scale) { // c 已縮放成：1 單位 = 原圖 1 像素，原點在 (280, 中線)
-    const st = STYLE[id] || STYLE.b1, gold = '#d9a441', col = k => k === 'r' ? L.stripe : L.accent;
-    const path = (p, s) => { c.beginPath(); p.forEach(([x, y], i) => c[i ? 'lineTo' : 'moveTo'](x - 280, s * (y - axis(x)))); c.closePath(); };
-    c.fillStyle = L.color; c.fillRect(0, -CH / 2, CW, CH); c.lineJoin = 'round';
-    for (const s of [-1, 1]) {
-      if (st.tip) { c.fillStyle = col(st.tip); path([[300, 590], [420, 590], [520, 596], [632, 620], [632, 690], [440, 690], [300, 690]], s); c.fill(); c.strokeStyle = gold; c.lineWidth = 2.4; c.stroke(); }
-      for (const k in st.parts) for (const [w, p] of DECALS[k]) {
-        path(round(p, 1), s); c.fillStyle = col(st.parts[k] === 'rb' ? w : w === 'r' ? 'b' : 'r'); c.fill();
-        if (k === 'nose') { const g = c.createLinearGradient(0, 0, 0, s * 95); g.addColorStop(0, 'rgba(30,0,6,.22)'); g.addColorStop(.3, 'rgba(20,0,4,.5)'); g.addColorStop(1, 'rgba(0,0,0,.08)'); c.fillStyle = g; c.fill(); }
-        c.strokeStyle = gold; c.lineWidth = k === 'nose' ? 1.5 : 2.2; c.stroke();
-      }
-      if (st.spine) { c.fillStyle = col(st.spine); path([[280, 490], [400, 492], [524, 492], [524, 470], [280, 470]], s); c.fill(); path([[900, 470], [900, 485], [1040, 480], [1040, 470]], s); c.fill(); }
-      c.strokeStyle = gold; c.lineWidth = 1.8; // 車鼻金色箭線
-      for (const line of [[[300, 494], [386, 489], [414, 508], [444, 514]], [[386, 489], [424, 486]], [[402, 488], [428, 506], [446, 512]]]) { c.beginPath(); line.forEach(([x, y], i) => c[i ? 'lineTo' : 'moveTo'](x - 280, s * (y - axis(x)))); c.stroke(); }
-      if (scale > .9) { // 邊緣受光與開孔陰影，讓薄殼的邊看得清楚
-        c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 3; path(round(OUT, 1), s); c.stroke();
-        for (const h of st.holes) { path(round(HOLES[h], 2), s); c.strokeStyle = 'rgba(30,34,52,.16)'; c.lineWidth = 13; c.stroke(); c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 3.4; c.stroke(); }
-      }
-    }
-    c.save(); c.translate(482 - 280, 0); c.rotate(Math.PI / 2); c.scale(1.04, 1); c.font = 'italic 900 62px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    const t = document.createElement('canvas').getContext('2d'); t.fillStyle = st.parts.nose ? col(st.parts.nose === 'rb' ? 'r' : 'b') : st.spine ? col(st.spine) : L.color; const h = t.fillStyle, lum = (parseInt(h.slice(1, 3), 16) * 3 + parseInt(h.slice(3, 5), 16) * 6 + parseInt(h.slice(5, 7), 16)) / 2550;
-    c.fillStyle = lum > .62 ? '#161b26' : '#fbfbf8'; c.fillText(num, 0, 2, 66); c.restore();
-  }
-  window.SHELL07 = { shell, dome, paint, height, axis, X, Z, KX, KZ, CW, CH, STYLE, at: (px, py) => [X(px), height(px, py - axis(px)), Z(py - axis(px))] };
+  const rel = p => p.map(([x, y]) => [x, y - axis(x)]), all = o => Object.fromEntries(Object.entries(o).map(([k, p]) => [k, rel(p)]));
+  // 斜前照可見的尖鼻、拱口和輪前小翼，接回俯視圖的車側輪廓。
+  const shoulder07=[[275,-22],[275,1],[307,15],[343,36],[359,45],[361,58],
+    [357,86],[347,101],[318,115],[310,118],[307,154],[316,156],[350,148],
+    [381,154],[412,183],[433,210],[461,215],[498,211],[528,194],
+    ...rel(OUT).slice(21).map(([x,o])=>{
+    const extra=x<620?12:x<820?2:24;
+    const limit=x>615&&x<820?201:194;
+    return [x,Math.min(limit,o+extra*T3.MathUtils.smoothstep(o,88,126))];
+  })];
+  const paint07=(area,p)=>rel(p).map(([x,o])=>{
+    if(area==='fender')o+=30*T3.MathUtils.smoothstep(x,335,426)*(1-T3.MathUtils.smoothstep(x,512,609));
+    if(area==='haunch')o+=12*T3.MathUtils.smoothstep(x,830,925);
+    return [x,o];
+  });
+  const ducts07={...all(HOLES),
+    A:[[400,58],[419,64],[440,95],[406,89]],
+    D:[[588,108],[615,101],[643,117],[653,158],[650,178],[627,187],[618,151],[607,130]],
+    E:[[711,134],[729,121],[753,128],[764,170],[732,178],[724,151]],
+    F:[[790,84],[821,71],[879,85],[858,104],[814,98]]};
+  const FLEET = { b1: { h: height07, out: shoulder07, holes: ducts07, glass: GLASS.map(g => [g[0]-12,g[1]*1.06,g[2]*.76]),
+    num:{px:480,size:54,on:'r'},
+    wing:{x:-.535,h:.304,arch:0,sweep:0,rake:.009,strut:.096,plate:1},
+    decals: Object.entries(DECALS).flatMap(([k, a]) => a.map(([c, p]) => [c, paint07(k,p), k === 'nose' ? 'nose' : ''])),
+    lines: [[[300, 494], [386, 489], [414, 508], [444, 514]], [[386, 489], [424, 486]], [[402, 488], [428, 506], [446, 512]]].map(rel) } };
+  const made = {};
+  window.SHELL07 = { FLEET, of: id => { const k = FLEET[id] ? id : 'b1'; return made[k] || (made[k] = make(FLEET[k], k)); }, CW, CH };
 })();

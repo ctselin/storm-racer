@@ -75,16 +75,12 @@ circle.loop{stroke:var(--gold);fill:#0c111b;filter:drop-shadow(0 0 1px #090d16)}
 .part.on{border-color:#c64551;box-shadow:inset 3px 0 #ef243e;background:linear-gradient(114deg,#361d27,#1f202a)}
 .part.on .diff{color:#ff8290;font-weight:bold}
 .part:before{content:"";grid-column:1;grid-row:1/4;aspect-ratio:1;width:100%;border-radius:4px;background:#101318 var(--sheet,url(studio07/parts-kit.webp)) var(--px,100%) var(--py,100%)/400% 400% no-repeat}
+.part.face:before{background:#101318 var(--sheet,none) center/142% no-repeat;aspect-ratio:1.25}
 .part[data-part=x0]:before,.garage:has([data-arg=extra][aria-pressed=true]) article:first-of-type:not([data-part]):before{background:linear-gradient(-45deg,transparent 49%,#424958 49% 51%,transparent 51%),#101318}
 .part[data-part=c1],.garage:has([data-arg=chassis][aria-pressed=true]) .part:not([data-part]):nth-of-type(1){--px:0%;--py:0%}
 .part[data-part=c2],.garage:has([data-arg=chassis][aria-pressed=true]) .part:not([data-part]):nth-of-type(2){--px:33.3333%;--py:0%}
 .part[data-part=c3],.garage:has([data-arg=chassis][aria-pressed=true]) .part:not([data-part]):nth-of-type(3){--px:66.6667%;--py:0%}
 .part[data-part=c4],.garage:has([data-arg=chassis][aria-pressed=true]) .part:not([data-part]):nth-of-type(4){--px:100%;--py:0%}
-.part[data-part=b1],.garage:has([data-arg=body][aria-pressed=true]) .part:not([data-part]):nth-of-type(1){--px:0%;--py:33.3333%}
-.part[data-part=b2],.garage:has([data-arg=body][aria-pressed=true]) .part:not([data-part]):nth-of-type(2){--px:33.3333%;--py:33.3333%}
-.part[data-part=b3],.garage:has([data-arg=body][aria-pressed=true]) .part:not([data-part]):nth-of-type(3){--px:66.6667%;--py:33.3333%}
-.part[data-part=b4],.garage:has([data-arg=body][aria-pressed=true]) .part:not([data-part]):nth-of-type(4){--px:100%;--py:33.3333%}
-.part[data-part=b5],.garage:has([data-arg=body][aria-pressed=true]) .part:not([data-part]):nth-of-type(5){--px:0%;--py:66.6667%}
 .part[data-part=m1],.garage:has([data-arg=motor][aria-pressed=true]) .part:not([data-part]):nth-of-type(1){--sheet:url(studio07/parts-drive.webp);--px:0%;--py:0%}
 .part[data-part=m2],.garage:has([data-arg=motor][aria-pressed=true]) .part:not([data-part]):nth-of-type(2){--sheet:url(studio07/parts-drive.webp);--px:33.3333%;--py:0%}
 .part[data-part=m3],.garage:has([data-arg=motor][aria-pressed=true]) .part:not([data-part]):nth-of-type(3){--sheet:url(studio07/parts-drive.webp);--px:66.6667%;--py:0%}
@@ -233,3 +229,14 @@ dialog{padding:22px}dialog::backdrop{background:#03060bcc}
   .place{width:26vw}.map{width:21vw}
 }
 @media(prefers-reduced-motion:reduce){button{transition:none}}
+/* 直向保留三排性能數值，縮小儀表上下空白，讓輪胎和尾翼都有展示空間。 */
+@media(max-width:760px) and (orientation:portrait){
+  body[data-screen=garage]{--parts-height:clamp(270px,49%,56%)}
+  body[data-screen=garage] #view{bottom:calc(var(--parts-height) + 78px)}
+  .stats{bottom:var(--parts-height);height:78px;padding-block:4px;row-gap:1px}
+  .garage{top:calc(100% - var(--parts-height))}
+}
+@media(max-height:540px) and (orientation:landscape){
+  body[data-screen=garage] #view{bottom:86px}
+  .stats{height:86px;padding-block:4px;row-gap:1px}
+}

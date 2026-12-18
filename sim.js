@@ -7,12 +7,32 @@
       { id: 'c2', name: '輕量挖空底盤', price: 900, mass: 56, hold: 7, stab: 2.0, loss: 0.97, note: '輕，但落地比較跳' },
       { id: 'c3', name: '低重心底盤', price: 1800, mass: 66, hold: 15, stab: 2.9, loss: 0.95, note: '貼地，過彎穩' },
       { id: 'c4', name: '雙軸中置底盤', price: 3600, mass: 62, hold: 15, stab: 3.6, loss: 0.9, note: '馬達放中間，前後平衡' }] },
+    // guest：私人車庫的車只放性能，名字和外形要有金鑰才讀得到。別人畫面上用 as 那台的外形，兩邊算出的成績才會一樣
     body: { name: '上蓋', items: [
-      { id: 'b1', name: '小旋風', price: 0, mass: 24, drag: 0.92, hold: 2, note: '入門車殼' },
-      { id: 'b2', name: '赤兔', price: 700, mass: 21, drag: 0.80, hold: 2, note: '長車頭，風阻低' },
-      { id: 'b3', name: '鐵犀牛', price: 1100, mass: 30, drag: 0.90, hold: 10, note: '下壓力大，彎道黏' },
-      { id: 'b4', name: '銀燕', price: 1900, mass: 14, drag: 0.76, hold: 3, note: '極薄輕量殼' },
-      { id: 'b5', name: '黑潮', price: 3200, mass: 19, drag: 0.68, hold: 8, note: '大尾翼，風洞等級' }] },
+      { id: 'b1', name: '小旋風', num: '07', price: 0, mass: 24, drag: 0.92, hold: 2, stab: 0, vm: 1, fs: 1, note: '入門車殼，各方面平均', paint: '#f6f6f2 #c20e28 #1649a7' },
+      { id: 'b2', name: '赤兔', num: '16', price: 700, mass: 17, drag: 0.81, hold: 0, stab: -0.15, vm: 1.035, fs: 0.97, note: '直線快，彎道容易飛', paint: '#c8141f #f6f3ee #f0b428' },
+      { id: 'b3', name: '鐵犀牛', num: '50', price: 1400, mass: 32, drag: 0.89, hold: 8, stab: 0.35, vm: 1.01, fs: 1.1, note: '最重，出彎有力，跳台穩', paint: '#4b525e #d9dde6 #f08a24' },
+      { id: 'b4', name: '銀燕', num: '24', price: 1900, mass: 17, drag: 0.81, hold: 12, stab: 0.1, vm: 1, fs: 1.02, note: '車身輕，過彎穩', paint: '#d4d9e2 #1c3f8f #2fb3d9' },
+      { id: 'b5', name: '黑潮', num: '99', price: 3200, mass: 16, drag: 0.69, hold: 7, stab: 0, vm: 1.07, fs: 0.895, note: '極速最高，但起步慢', paint: '#15171d #1e8fd0 #d9dde6' }],
+      guest: [
+      { id: 'k2', as: 'b2', mass: 17, drag: 0.81, hold: 0, stab: -0.15, vm: 1.035, fs: 0.97 },
+      { id: 'k4', as: 'b2', mass: 17, drag: 0.77, hold: 3, stab: -0.05, vm: 1.035, fs: 0.99 },
+      { id: 'k5', as: 'b5', mass: 16, drag: 0.69, hold: 7, stab: 0, vm: 1.07, fs: 0.895 },
+      { id: 'k6', as: 'b4', mass: 20, drag: 0.89, hold: 7, stab: 0, vm: 0.985, fs: 1 },
+      { id: 'k7', as: 'b4', mass: 20, drag: 0.84, hold: 11, stab: 0.05, vm: 0.99, fs: 1.01 },
+      { id: 'k8', as: 'b4', mass: 19, drag: 0.77, hold: 14, stab: 0.1, vm: 1, fs: 1.02 },
+      { id: 'k11', as: 'b4', mass: 18, drag: 0.93, hold: 9, stab: -0.1, vm: 0.965, fs: 1.05 },
+      { id: 'k12', as: 'b4', mass: 18, drag: 0.87, hold: 13, stab: 0, vm: 0.97, fs: 1.07 },
+      { id: 'k13', as: 'b4', mass: 18, drag: 0.8, hold: 16, stab: 0.2, vm: 0.98, fs: 1.08 },
+      { id: 'k9', as: 'b3', mass: 25, drag: 0.87, hold: 5, stab: 0.1, vm: 1.01, fs: 1.04 },
+      { id: 'k10', as: 'b3', mass: 20, drag: 0.83, hold: 9, stab: 0.25, vm: 1.01, fs: 1.03 },
+      { id: 'k14', as: 'b1', mass: 21, drag: 0.85, hold: 5, stab: 0.1, vm: 1.005, fs: 1.01 },
+      { id: 'k15', as: 'b1', mass: 20, drag: 0.78, hold: 9, stab: 0.4, vm: 1.01, fs: 1.02 },
+      { id: 'k16', as: 'b3', mass: 26, drag: 0.87, hold: 6, stab: 0.1, vm: 1.01, fs: 1.01 },
+      { id: 'k17', as: 'b5', mass: 19, drag: 0.7, hold: 3, stab: -0.15, vm: 1.03, fs: 0.97 },
+      { id: 'k3', as: 'b3', mass: 32, drag: 0.89, hold: 8, stab: 0.35, vm: 1.01, fs: 1.1 },
+      { id: 'k18', as: 'b5', mass: 20, drag: 0.8, hold: 10, stab: -0.05, vm: 1.01, fs: 1.03 },
+      { id: 'k19', as: 'b3', mass: 25, drag: 0.84, hold: 7, stab: 0.75, vm: 1.005, fs: 1.05 }] },
     motor: { name: '馬達', items: [
       { id: 'm1', name: '附贈馬達', price: 0, mass: 18, rpm: 14, tq: 14, draw: 0.8, note: '盒子裡那顆' },
       { id: 'm2', name: '扭力馬達', price: 600, mass: 18, rpm: 16, tq: 19, draw: 1.0, note: '爬坡、出彎快' },
@@ -44,7 +64,8 @@
       { id: 'x2', name: '制震錘', price: 900, mass: 14, stab: 2.2, brake: 0, note: '壓住落地彈跳，但是重' },
       { id: 'x3', name: '制震錘＋煞車', price: 1600, mass: 16, stab: 2.4, brake: 9, note: '跳台專用' }] }
   };
-  const find = (cat, id) => PARTS[cat].items.find(p => p.id === id);
+  for (const g of PARTS.body.guest) { const b = PARTS.body.items.find(p => p.id === g.as); Object.assign(g, { name: '私人車', num: b.num, price: 0, note: '', paint: b.paint }); }
+  const find = (cat, id) => PARTS[cat].items.find(p => p.id === id) || (PARTS[cat].guest || []).find(p => p.id === id);
   const START = { chassis: 'c1', body: 'b1', motor: 'm1', gear: 'g1', tire: 't1', roller: 'r1', battery: 'e1', extra: 'x0' };
 
   // 手繞馬達：圈數少轉速高、圈數多扭力大；粗線有力但耗電又重
@@ -68,11 +89,11 @@
     const mass = Object.values(p).reduce((a, b) => a + b.mass, 0);
     const mf = Math.pow(160 / mass, 0.45);
     return { p, mass,
-      vm: p.motor.rpm * p.battery.volt * p.tire.dia / p.gear.ratio * 0.262,
-      fs: p.motor.tq * p.battery.volt * p.gear.ratio / p.tire.dia * 900 / p.chassis.loss,
+      vm: p.motor.rpm * p.battery.volt * p.tire.dia / p.gear.ratio * 0.262 * p.body.vm,
+      fs: p.motor.tq * p.battery.volt * p.gear.ratio / p.tire.dia * 900 / p.chassis.loss * p.body.fs,
       cd: p.body.drag, roll: 0.8 * mass * p.chassis.loss,
       hold: (p.roller.hold + p.tire.hold + p.chassis.hold + p.body.hold) * mf,
-      cl: p.roller.cl, stab: p.chassis.stab + p.tire.stab + p.extra.stab,
+      cl: p.roller.cl, stab: p.chassis.stab + p.tire.stab + p.extra.stab + p.body.stab,
       brake: p.extra.brake, draw: p.motor.draw, cap: p.battery.cap };
   }
   function topSpeed(sp) {
@@ -284,7 +305,7 @@
     school: [R('短跑健將小琪', '#e84a8a', '#ffffff', { motor: 'm3', gear: 'g2', roller: 'r2', tire: 't2', battery: 'e2' }, 0.94), R('風紀股長', '#1e2a78', '#ff5a3c', { motor: 'm3', gear: 'g2', roller: 'r2', tire: 't2', body: 'b2', battery: 'e2', chassis: 'c2' }, 0.94)],
     river: [R('釣魚伯的孫子', '#1a9c9c', '#ffffff', { motor: 'm4', gear: 'g2', roller: 'r2', tire: 't2', body: 'b2', battery: 'e2', extra: 'x1' }, 0.93), R('單車隊長', '#c7d21c', '#111111', { motor: 'm4', gear: 'g2', roller: 'r3', tire: 't2', body: 'b2', battery: 'e2', extra: 'x3', chassis: 'c3' }, 0.92)],
     roof: [R('專櫃小開', '#e9e9ee', '#c8a24a', { motor: 'm4', gear: 'g2', roller: 'r3', tire: 't2', body: 'b4', battery: 'e3', extra: 'x3', chassis: 'c3' }, 0.91), R('遊戲場女王', '#ff4f9a', '#39d0ff', { motor: 'm4', gear: 'g2', roller: 'r4', tire: 't2', body: 'b4', battery: 'e3', extra: 'x3', chassis: 'c3' }, 0.91)],
-    storm: [R('北區冠軍 雷', '#ffd400', '#111111', { motor: 'm4', gear: 'g3', roller: 'r4', tire: 't2', body: 'b4', battery: 'e3', extra: 'x3', chassis: 'c4' }, 0.89), R('衛冕者 黑羽', '#17181c', '#e5261f', { motor: 'm4', gear: 'g3', roller: 'r4', tire: 't2', body: 'b5', battery: 'e3', extra: 'x3', chassis: 'c4' }, 0.9)]
+    storm: [R('北區冠軍 雷', '#ffd400', '#111111', { motor: 'm4', gear: 'g3', roller: 'r4', tire: 't2', body: 'b4', battery: 'e3', extra: 'x3', chassis: 'c4' }, 0.87), R('衛冕者 黑羽', '#17181c', '#e5261f', { motor: 'm4', gear: 'g3', roller: 'r4', tire: 't2', body: 'b5', battery: 'e3', extra: 'x3', chassis: 'c4' }, 0.88)]
   };
 
   // 零件免費模式的電腦車：tools/bots.js 找出來的穩定配法，依 PARTS 的順序

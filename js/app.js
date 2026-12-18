@@ -1,0 +1,245 @@
+/* 介面流程。凡是別人傳來的內容都要經過 esc() 或 textContent */
+(function () {
+  const $ = s => document.querySelector(s), ui = $('#ui'), S = SIM, st = () => STORE.d, KMH = 1.3, q = new URLSearchParams(location.search);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const yuan = n => n.toLocaleString('zh-Hant-TW') + ' 元', sec = t => t ? t.toFixed(2) + ' 秒' : '—';
+  const flat = () => screen === 'title' && getComputedStyle(document.documentElement).getPropertyValue('--title-3d').trim() === 'off'; // 主題可以關掉標題頁的 3D
+  let view, screen = 'title', race = null, kind = null, room = null, curTrack = 0, tab = 'motor', back = 'title', open = false, lastMode = null;
+  let scale = 1, startAt = 0, solo = -4, last = performance.now(), frameT = 0, hud = {}, lampN = -1, callT = 0, ending = 0, busy = false, noTitle = false, toastT;
+  try { view = new View($('#canvas')); } catch (e) { ui.innerHTML = `<p class="boot">${window.View && window.THREE ? '這個瀏覽器開不了 3D 畫面，換一個瀏覽器試試。' : '遊戲檔案沒有載入完整，重新整理一次試試。'}</p>`; throw e; }
+  function toast(s) { $('#toast').textContent = s; clearTimeout(toastT); toastT = setTimeout(() => { $('#toast').textContent = ''; }, 3800); }
+
+  function draw(name, html) { // 重畫同一個畫面時保留捲動位置與焦點
+    const k = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.k : null, same = screen === name;
+    const sc = same ? [...ui.querySelectorAll('.page,.garage')].map(e => e.scrollTop) : [];
+    screen = name; document.body.dataset.screen = name; ui.innerHTML = html; noTitle = flat(); $('#view').hidden = noTitle;
+    if (!same) return;
+    ui.querySelectorAll('.page,.garage').forEach((e, i) => { e.scrollTop = sc[i] || 0; });
+    const f = k && [...ui.querySelectorAll('[data-k]')].find(e => e.dataset.k === k); if (f) f.focus({ preventScroll: true });
+  }
+  const B = (act, label, cls, arg, more) => { const a = esc(arg == null ? '' : arg); return `<button type="button" class="${cls || ''}" data-act="${act}" data-arg="${a}" data-k="${act}${a}" ${more || ''}>${label}</button>`; };
+  const off = v => v ? 'disabled' : '';
+
+  const maps = {};
+  function mapOf(id) {
+    if (maps[id]) return maps[id];
+    const T = S.buildTrack(S.TRACKS.find(t => t.id === id)), xs = T.x, ys = T.y.map(y => -y), x0 = Math.min(...xs) - 4, y0 = Math.min(...ys) - 4, w = Math.max(...xs) - x0 + 4, h = Math.max(...ys) - y0 + 4;
+    let d = ''; for (let i = 0; i < T.n; i += 4) d += (i ? 'L' : 'M') + xs[i].toFixed(1) + ' ' + ys[i].toFixed(1);
+    return maps[id] = { box: [x0, y0, w, h].map(v => v.toFixed(1)).join(' '), d: d + 'Z', w };
+  }
+  function svgMap(id, dots) {
+    const m = mapOf(id), k = m.w / 60;
+    return `<svg viewBox="${m.box}" role="img" aria-label="賽道形狀"><path class="r" d="${m.d}" fill="none" stroke-width="${(3.4 * k).toFixed(2)}" stroke-linejoin="round"/><path d="${m.d}" fill="none" stroke="#fff" stroke-width="${(1.7 * k).toFixed(2)}" stroke-linejoin="round"/>${(dots || []).map(c => `<circle r="${(2.4 * k).toFixed(2)}" fill="${esc(c)}" stroke="#17181c" stroke-width="${(0.7 * k).toFixed(2)}"/>`).join('')}</svg>`;
+  }
+
+  // ---- 標題、選關 ----
+  function title() {
+    closeRace(); open = false; view.garage(STORE.lookOf(STORE.myCar(false)));
+    draw('title', `<div class="title"><div><h1>飆風四驅</h1><p>改車、繞馬達，跟朋友分個高下</p></div><nav>${B('join', '跟朋友對戰', 'hot')}${B('map', '單人闖關')}${B('garage', '我的車庫')}${B('sound', st().sound ? '聲音：開' : '聲音：關')}</nav></div>`);
+  }
+  const rivalCar = v => STORE.cleanCar({ build: v.build, paint: { color: v.color, stripe: v.stripe, accent: '#ffd400' } });
+  function map() {
+    closeRace(); open = false;
+    const card = (t, i) => {
+      const ok = STORE.unlocked(i), r = st().rank[t.id];
+      const foes = ok ? `<div class="rivals">${S.RIVALS[t.id].map(v => `<figure><img alt="" src="${view.thumb(STORE.lookOf(rivalCar(v)))}"><figcaption>${v.name}</figcaption></figure>`).join('')}</div>` : '';
+      return `<section data-track="${esc(t.id)}" class="track ${ok ? '' : 'lock'}"><h2>${t.name}</h2>${svgMap(t.id)}<p>${t.desc}</p>${foes}<p><b>${t.laps} 圈，冠軍 ${yuan(t.prize[0])}</b>${r ? `<br>最佳名次第 ${r} 名，${sec(st().best[t.id])}` : ''}</p><div class="go">${ok ? B('solo', '出賽', 'hot', i) : '<b>上一關拿到前兩名就能參加</b>'}</div></section>`;
+    };
+    draw('map', `<header class="bar">${B('title', '回首頁')}<h1>單人闖關</h1><span class="money">獎金 ${yuan(st().money)}</span>${B('garage', '改車', 'pri')}</header><div class="page"><div class="tracks">${S.TRACKS.map(card).join('')}</div></div>`);
+  }
+
+  // ---- 車庫 ----
+  // 名稱、算法、量表下限、量表上限、小數位
+  const STATS = [['極速', sp => S.topSpeed(sp) * KMH, 14, 42, 1], ['加速', sp => sp.fs / sp.mass, 6, 30, 1], ['過彎', sp => sp.hold, 45, 112, 0], ['跳台', sp => sp.stab, 2, 8, 1], ['續航', sp => sp.cap / sp.draw, 30, 160, 0], ['重量', sp => sp.mass, 130, 220, 0]];
+  const stats = car => { const sp = STORE.specOf(car); return STATS.map(s => s[1](sp)); };
+  function diff(car, now, cat, p) {
+    const b = { build: { ...car.build, [cat]: p.id }, motor: cat === 'motor' ? (p.custom ? p : null) : car.motor }, n = stats(b);
+    return STATS.map((s, i) => { const d = +(n[i] - now[i]).toFixed(s[4]); if (!d) return ''; const good = s[0] === '重量' ? d < 0 : d > 0; return `<span class="${good ? 'up' : 'down'}">${s[0]} ${d > 0 ? '+' : '−'}${Math.abs(d)}</span>`; }).filter(Boolean).join('　') || '性能相同';
+  }
+  function garage() {
+    closeRace(); const b = STORE.buildOf(open), car = STORE.myCar(open), now = stats(car), full = st().customs.length >= 3, poor = !open && st().money < STORE.WIND_COST;
+    view.garage(STORE.lookOf(car));
+    const part = p => {
+      const on = b[tab] === p.id, own = open || p.custom || STORE.owns(p.id);
+      const btn = on ? '<button type="button" disabled>使用中</button>' : own ? B('equip', '裝上', '', p.id) : B('buy', yuan(p.price), 'buy', p.id, off(st().money < p.price));
+      return `<article data-part="${esc(p.id)}" class="part ${on ? 'on' : ''}"><h3>${p.name}</h3><p>${p.note}${p.rpm ? `，轉速 ${p.rpm}、扭力 ${p.tq}` : ''}</p><p class="diff">${on ? '現在裝的' : diff(car, now, tab, p)}</p>${btn}</article>${p.custom && !on ? B('drop', '丟掉上面這顆馬達', '', p.id) : ''}`;
+    };
+    const list = tab === 'paint'
+      ? `<div class="card stack"><h2>烤漆</h2><div class="paint">${[['color', '車身'], ['stripe', '線條'], ['accent', '點綴']].map(a => `<label><input type="color" id="c-${a[0]}" data-paint="${a[0]}" value="${st().paint[a[0]]}">${a[1]}</label>`).join('')}</div><p>換顏色不用錢，朋友也看得到。</p></div>`
+      : S.PARTS[tab].items.concat(tab === 'motor' ? st().customs : []).map(part).join('');
+    const wind = tab === 'motor' ? `<div class="card blue stack"><h2>自己繞馬達</h2><p>圈數少轉得快，圈數多力氣大。繞得越整齊，馬達越強。最多留三顆。</p>${B('wind', full ? '已經有三顆了，先丟掉一顆' : open ? '開始繞線' : `開始繞線，${yuan(STORE.WIND_COST)}`, 'pri', null, off(full || poor))}</div>` : '';
+    draw('garage', `<header class="bar">${B('leaveGarage', { lobby: '回房間', map: '回選關', title: '回首頁' }[back])}<h1>${open ? '對戰用車' : '我的車庫'}</h1><span class="money">${open ? '零件全部免費' : '獎金 ' + yuan(st().money)}</span>${back === 'lobby' ? '' : B('test', '試跑', 'pri')}</header>
+      <section class="garage" aria-label="零件"><div class="tabs">${Object.entries(S.PARTS).map(([k, v]) => B('tab', v.name, '', k, `aria-pressed="${tab === k}"`)).join('')}${B('tab', '烤漆', '', 'paint', `aria-pressed="${tab === 'paint'}"`)}</div>${list}${wind}</section>
+      <section class="stats" aria-label="性能">${STATS.map((s, i) => `<div class="stat"><span>${s[0]}</span><span class="meter"><i style="width:${Math.max(4, Math.min(100, (now[i] - s[2]) / (s[3] - s[2]) * 100)).toFixed(0)}%"></i></span><b>${now[i].toFixed(s[4])}</b></div>`).join('')}</section>`);
+  }
+  function windUI() {
+    let wire = 1, turns = 35, pos = 0, run = false, raf = 0; const got = [], d = document.createElement('dialog'), e = s => d.querySelector(s), avg = () => got.reduce((a, b) => a + b, 0) / got.length;
+    d.innerHTML = `<div class="stack"><h2>自己繞馬達</h2><div class="row">${S.WIRES.map((w, i) => `<button type="button" data-w="${i}">${w.name}</button>`).join('')}</div><label for="w-turns">圈數：<b id="w-n"></b></label><input type="range" id="w-turns" min="20" max="50" value="35"><p id="w-out"></p><div class="wind" aria-hidden="true"><u></u><i></i></div><p id="w-msg" role="status">選好線和圈數，再按「開始繞」。指針經過黃色區時按下，要按三次。</p><div class="row"><button type="button" class="pri" id="w-go">開始繞</button><button type="button" id="w-x">取消</button></div></div>`;
+    document.body.append(d);
+    const sync = () => {
+      const r = e('#w-turns'); r.max = S.WIRES[wire].max; turns = Math.min(turns, +r.max); r.value = turns; r.disabled = run; e('#w-n').textContent = turns + ' 圈';
+      d.querySelectorAll('[data-w]').forEach((b, i) => { b.setAttribute('aria-pressed', i === wire); b.disabled = run; });
+      const m = S.windMotor(turns, wire, got.length ? avg() : 0.5); e('#w-out').textContent = `預估轉速 ${m.rpm}、扭力 ${m.tq}、耗電 ${m.draw}`;
+    };
+    const loop = t => { pos = (Math.sin(t / (520 - got.length * 90)) + 1) / 2; e('.wind i').style.left = `calc(${pos * 100}% - ${pos * 6}px)`; raf = requestAnimationFrame(loop); };
+    const end = () => { cancelAnimationFrame(raf); d.close(); d.remove(); garage(); };
+    d.addEventListener('click', ev => { const w = ev.target.dataset.w; if (w != null && !run) { wire = +w; sync(); } });
+    e('#w-turns').oninput = ev => { turns = +ev.target.value; sync(); }; e('#w-x').onclick = end; d.oncancel = ev => { ev.preventDefault(); end(); };
+    e('#w-go').onclick = () => {
+      if (got.length >= 3) return end();
+      if (!run) { run = true; sync(); e('#w-go').textContent = '繞！'; raf = requestAnimationFrame(loop); return; }
+      const s = Math.max(0, 1 - Math.max(0, Math.abs(pos - 0.5) - 0.02) * 2.4); got.push(s); if (s > 0.85) SOUND.good(); else SOUND.click(); e('#w-msg').textContent = `第 ${got.length} 次：${Math.round(s * 100)} 分`; sync();
+      if (got.length < 3) return;
+      cancelAnimationFrame(raf); const m = STORE.addMotor(turns, wire, avg(), open);
+      if (m) { STORE.equip('motor', m.id, open); e('#w-msg').textContent = `完成！整齊度 ${Math.round(m.q * 100)} 分，轉速 ${m.rpm}、扭力 ${m.tq}，已經裝上車。`; }
+      e('#w-go').textContent = '回車庫'; e('#w-x').hidden = true;
+    };
+    sync(); d.showModal();
+  }
+
+  // ---- 好友房間 ----
+  function joinUI(msg) {
+    closeRace(); const code = (q.get('room') || '').replace(/\D/g, '').slice(0, 4);
+    draw('join', `<header class="bar">${B('title', '回首頁')}<h1>跟朋友對戰</h1></header><div class="page"><div class="narrow stack">${msg ? `<p class="card" role="alert"><b>${esc(msg)}</b></p>` : ''}
+      <div class="card stack"><label for="j-name"><b>你的名字</b></label><input id="j-name" maxlength="8" autocomplete="nickname" value="${esc(st().name)}" placeholder="最多 8 個字"></div>
+      <div class="card stack"><h2>加入房間</h2><label for="j-code">朋友給你的 4 位數房號</label><input id="j-code" inputmode="numeric" maxlength="4" autocomplete="off" value="${esc(code)}">${B('enter', '加入', 'hot')}</div>
+      <div class="card stack"><h2>自己開房間</h2><p>開好之後把房號或連結傳給朋友，一場最多 3 人。</p>${B('host', '開房間', 'pri')}</div>
+      <p>連線時，同房的人可以看到彼此的網路位址，請只跟認識的人玩。</p></div></div>`);
+  }
+  async function connect(host) {
+    if (busy) return; const code = $('#j-code').value.trim(); if (!host && !/^\d{4}$/.test(code)) return toast('房號是 4 個數字');
+    st().name = $('#j-name').value.trim().slice(0, 8); STORE.save(); const name = NET.cleanName(st().name), car = STORE.myCar(true), link = NET.link(q.get('net'));
+    busy = true; ui.querySelectorAll('button').forEach(b => { b.disabled = true; }); $('#toast').textContent = '連線中…'; clearTimeout(toastT);
+    try { room = host ? await NET.Room.host(link, name, car) : await NET.Room.join(link, code, name, car); }
+    catch (e) { link.close(); busy = false; $('#toast').textContent = ''; return joinUI(e.message || '連線失敗，再試一次'); }
+    busy = false; $('#toast').textContent = ''; lastMode = 'open'; open = true;
+    room.cb = { onroom, onstart: netStart, onsnap: (f, a) => { if (race && kind === 'net') race.apply(f, a); }, onresult: r => { if (race && kind === 'net') showResult(race.results(), r); }, onclose: why => { room = null; joinUI(why); } };
+    onroom(room.room); lobby();
+  }
+  function onroom(r) {
+    if (race && kind === 'net') race.entrants.forEach(e => { if (!e.bot && !r.players.some(p => p.id === e.id)) race.drop(e.id); });
+    if (r.mode !== lastMode) { lastMode = r.mode; open = r.mode === 'open'; room.setCar(STORE.myCar(open)); if (screen === 'garage') garage(); }
+    if (screen === 'lobby') lobby();
+  }
+  function lobby() {
+    closeRace(); const r = room.room, me = room.self, t = S.TRACKS.find(x => x.id === r.track), H = room.isHost, late = r.players.filter(p => !p.ready).map(p => p.name), champ = r.champ && r.players.find(p => p.id === r.champ);
+    const seat = i => {
+      const p = r.players[i]; if (!p) return `<section class="seat"><header><span>空位</span></header><div class="page stack"><p>等朋友加入</p>${H ? B('bot', '加電腦對手') : ''}</div></section>`;
+      const lane = ['左', '中', '右'][(i + r.race) % 3], right = [p.id === me.id ? '你' : p.bot ? '電腦' : '', p.wins ? `贏 ${p.wins} 場` : ''].filter(Boolean).join('，');
+      return `<section class="seat"><header><span>${lane}車道</span><span>${right}</span></header><img alt="" src="${view.thumb(STORE.lookOf(p.car))}"><footer><b>${esc(p.name)}</b>${p.bot && H ? B('unbot', '移除', '', p.id) : `<span class="tag ${p.ready ? 'ok' : ''}">${p.ready ? '準備好了' : '改車中'}</span>`}</footer></section>`;
+    };
+    const go = H ? B('start', `開跑<small>${r.players.length < 2 ? '至少要兩個人' : late.length ? '還在等 ' + esc(late.join('、')) : '大家都準備好了'}</small>`, 'hot', null, off(!room.canStart())) : B('ready', me.ready ? '取消準備' : '準備好了', me.ready ? '' : 'hot');
+    draw('lobby', `<header class="bar">${B('quit', '離開房間')}<h1>好友對戰</h1>${B('netGarage', '改車', 'pri')}</header><div class="page">${champ ? `<p class="card narrow"><b>${esc(champ.name)} 先贏兩場，是總冠軍！再開跑就是新的一輪。</b></p><br>` : ''}<div class="lobby">${[0, 1, 2].map(seat).join('')}</div>
+      <div class="lane2"><section class="card blue stack"><span>房號，唸給朋友聽</span><span class="code">${esc(r.code)}</span>${B('invite', '複製邀請連結')}</section>
+      <section class="card stack"><h2>${t.name}</h2>${svgMap(t.id).replace('<svg', '<svg height="90"')}<p>跑 ${t.laps} 圈，先贏兩場的是總冠軍，每場換車道。</p><p><b>${r.mode === 'open' ? '零件全部免費，純比調車' : '用自己車庫裡的車'}</b></p>${H ? `<div class="row">${B('nextTrack', '換賽道')}${B('mode', r.mode === 'open' ? '改用自己的車' : '改成零件免費')}</div>` : ''}</section>${go}</div></div>`);
+  }
+
+  // ---- 比賽 ----
+  function closeRace() { if (race) SOUND.engine(-1); race = null; kind = null; }
+  function begin(def, entrants, seed, me, k, send) {
+    closeRace(); race = new Race({ def, entrants, seed, me, send, onEvent }); kind = k; solo = -4; scale = 1; lampN = -1; callT = 0; ending = 0; view.camMode = (st().cam | 0) % 3; view.startRace(race); last = performance.now();
+    draw('race', `<div class="hud"><ol class="place" aria-label="名次"></ol><aside class="map"><span>${def.name}</span>${svgMap(def.id, race.entrants.map(e => e.look.color))}<span id="h-lap"></span></aside><div class="small">${B('cam', '視角：' + CAM_NAMES[view.camMode])}${k === 'net' ? '' : B('fast', '2 倍速')}${B('giveup', '離開')}</div>
+      <div class="call"><div class="lamps"><i></i><i></i><i></i></div><div id="h-call" aria-live="polite"></div></div>
+      <section class="dash"><div class="speed"><span id="h-v">0.0</span> <small>km/h</small></div><div class="stat"><span>電量</span><span class="meter"><i id="h-bat"></i></span><b id="h-batn"></b></div><div class="stat"><span>晃動</span><span class="meter w"><i id="h-w"></i></span><b id="h-wn"></b></div></section>
+      <button type="button" class="polebtn" id="h-pole"><span>按一下起跑</span><small>綠燈亮的瞬間</small></button></div>`);
+    hud = { place: $('.place'), lap: $('#h-lap'), v: $('#h-v'), bat: $('#h-bat'), batn: $('#h-batn'), w: $('#h-w'), wn: $('#h-wn'), pole: $('#h-pole'), call: $('#h-call'), lamps: $('.lamps'), dots: [...document.querySelectorAll('.map circle')], n: 0 };
+    const p = hud.pole; p.oncontextmenu = e => e.preventDefault();
+    p.addEventListener('pointerdown', e => { e.preventDefault(); try { p.setPointerCapture(e.pointerId); } catch (x) { /* 有些瀏覽器不支援 */ } down(); });
+    for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) p.addEventListener(n, up);
+  }
+  const ent = (id, name, car, slot, owner, bot, skill) => ({ id, name, look: STORE.lookOf(car), spec: STORE.specOf(car), slot, owner, bot: !!bot, skill: skill || 1 });
+  function soloStart(i, test) {
+    const def = S.TRACKS[i]; curTrack = i; const list = [ent('me', '你', STORE.myCar(false), 1, 'me')];
+    if (!test) S.RIVALS[def.id].forEach((r, n) => list.push(ent('r' + n, r.name, rivalCar(r), n * 2, 'me', true, r.skill)));
+    begin(def, list, Math.floor(Math.random() * 1e9), 'me', test ? 'test' : 'solo');
+  }
+  function netStart(info) {
+    const r = room.room, def = S.TRACKS.find(t => t.id === r.track), hostId = room.isHost ? room.me : room.host; document.querySelectorAll('dialog').forEach(d => d.remove()); let bot = 0;
+    const list = r.players.map((p, i) => ent(p.id, p.name, p.car, Array.isArray(info.slots) && [0, 1, 2].includes(info.slots[i]) ? info.slots[i] : i, p.bot ? hostId : p.id, p.bot, p.bot ? S.botFor(def.id, bot++, r.mode === 'open').skill : 1));
+    startAt = info.at; begin(def, list, info.seed, room.me, 'net', a => { if (room) room.snap(a); });
+  }
+  function call(s, t) { hud.call.textContent = s; callT = performance.now() + (t || 1200); }
+  function onEvent(t, i, c) {
+    if (!race) return; const me = i === race.mine, name = i >= 0 ? race.entrants[i].name : '';
+    if (t === 'out') { if (me) { SOUND.crash(); call(c.dnf ? '第三次出軌，退賽' : '出軌了！', 2200); } else call(name + ' 出軌'); }
+    if (t === 'land' && me) SOUND.land(c.hit || 4);
+    if (t === 'lap' && me) call(c.lap === race.def.laps - 1 ? '最後一圈' : `第 ${c.lap + 1} 圈`, 1100);
+    if (t === 'left') call(name + ' 離線了', 1600);
+    if (t === 'finish') { if (me) { SOUND.good(); call('衝線！', 2500); } else call(name + ' 衝線'); }
+    if (t === 'over') { const r = race, k = kind; setTimeout(() => { if (race !== r) return; if (k !== 'net') showResult(r.results()); else if (room && room.isHost) room.finish(r.results()); }, 1400); }
+  }
+  function down() {
+    if (!race || race.mine < 0) return; SOUND.init();
+    if (!race.cars[race.mine].launched && race.elapsed < 0.4) { const g = race.press(); if (g) { call({ perfect: '完美起跑！', good: '起跑不錯', early: '偷跑，罰停半秒', slow: '慢了一點' }[g], 1100); if (g === 'early') SOUND.bad(); else SOUND.good(); } return; }
+    if (race.elapsed > 0) race.setPole(true);
+  }
+  function up() { if (race) race.setPole(false); }
+  function tipFor(R, c) {
+    const corner = c.log.filter(l => l.why === 'corner').length, jump = c.log.length - corner;
+    if (corner && corner >= jump) return `在彎道甩出去 ${corner} 次。換抓地力好的導輪或上蓋，進彎前按導桿，或把齒輪換慢一點。`;
+    if (jump) return `跳台落地不穩，飛出去 ${jump} 次。裝海綿煞車或制震錘試試。`;
+    if (R.maxLoad < 0.8) return '過彎還很有餘裕，可以換更快的馬達或齒輪。';
+    if (c.bat < 0.25) return '最後電池快沒電了，換好一點的電池會更快。';
+    return '車子調得很平衡，接下來升級導輪和上蓋最有感。';
+  }
+  function showResult(local, official) {
+    const R = race, k = kind, me = R.mine, def = R.def, c = R.cars[me]; let list = local;
+    if (official) { // 以房主公布的為準，但名字用自己手上的
+      const by = official.slice(0, 3).map(o => { const x = o && local.find(y => y.id === o.id); return x && { ...x, time: +o.time || 0, dnf: !!o.dnf, outs: o.outs | 0 }; }).filter(Boolean); if (new Set(by.map(x => x.id)).size === local.length) list = by;
+    }
+    const rank = list.findIndex(r => r.i === me) + 1; let prize = null;
+    if (k === 'solo') prize = STORE.reward(def, c.dnf ? 3 : rank, c.time);
+    if (k === 'test' && c.time && !(st().best[def.id] <= c.time)) { st().best[def.id] = c.time; STORE.save(); }
+    closeRace(); if (rank === 1 && k !== 'test' && !c.dnf) SOUND.win();
+    const head = k === 'test' ? (c.time ? '試跑完成' : '試跑沒跑完') : c.dnf ? '退賽了' : rank === 1 ? '第一名！' : `第 ${rank} 名`;
+    draw('result', `<div class="page"><div class="result stack"><h2>${head}</h2><table><thead><tr><th>名次</th><th>車手</th><th>時間</th><th>最快單圈</th><th>出軌</th></tr></thead><tbody>${list.map((r, n) => `<tr class="${r.i === me ? 'me' : ''}"><td>${n + 1}</td><td>${esc(r.name)}</td><td>${r.dnf ? '未完賽' : sec(r.time)}</td><td>${sec(r.best)}</td><td>${r.outs} 次</td></tr>`).join('')}</tbody></table>${prize ? `<p class="prize">獎金 +${yuan(prize.got)}${prize.rec ? '，破了自己的紀錄' : ''}</p>` : ''}<p class="tip">${tipFor(R, c)}</p><div class="row">${k === 'net' ? B('lobby', '回房間', 'hot') : `${B(k === 'test' ? 'test' : 'solo', '再跑一次', 'hot', curTrack)}${B('garage', '改車', 'pri')}${B('map', '選關')}`}</div></div></div>`);
+  }
+
+  // ---- 主迴圈：分頁切到背景時改用計時器推進，連線才不會斷 ----
+  function tick(now) {
+    const dt = Math.min(5, Math.max(0, (now - last) / 1000)); last = now; if (!race) return dt;
+    if (kind === 'net') race.advance((room.now() - startAt) / 1000); else { solo += Math.min(dt, 0.25) * (solo < 0 ? 1 : scale); race.advance(solo); }
+    if (kind !== 'net' && race.cars[race.mine].done && !race.over) { ending = ending || now + 1500; if (now > ending) { race.finishAll(); race.advance(solo); } }
+    if (kind === 'net' && room.isHost && race.elapsed > 250) race.entrants.forEach(e => { if (e.id !== room.me) race.drop(e.owner); });
+    return dt;
+  }
+  function paintHud(now) {
+    const c = race.cars[race.mine], t = race.elapsed, n = t >= 0 ? 4 : t >= -1 ? 3 : t >= -2 ? 2 : t >= -3 ? 1 : 0;
+    if (n !== lampN) { lampN = n; [...hud.lamps.children].forEach((e, i) => e.classList.toggle('on', i < n)); hud.lamps.classList.toggle('go', n === 4); if (n === 4) SOUND.go(); else if (n) SOUND.count(); }
+    hud.lamps.style.visibility = t > 1 ? 'hidden' : ''; if (now > callT && hud.call.textContent) hud.call.textContent = '';
+    const v = t < 0 || c.done ? 0 : c.v, w = Math.min(1, c.w); hud.v.textContent = (v * KMH).toFixed(1); SOUND.engine(v); hud.bat.style.width = c.bat * 100 + '%'; hud.w.style.width = w * 100 + '%';
+    race.cars.forEach((x, i) => { const p = S.pose(race.T, x.slot, x.s); hud.dots[i].setAttribute('cx', p.x.toFixed(1)); hud.dots[i].setAttribute('cy', (-p.y).toFixed(1)); });
+    if (hud.n++ % 8) return;
+    hud.batn.textContent = Math.round(c.bat * 100) + '%'; hud.wn.textContent = w > 0.6 ? '危險' : w > 0.2 ? '注意' : '穩'; hud.lap.textContent = `第 ${Math.min(race.def.laps, c.lap + 1)}/${race.def.laps} 圈`;
+    const start = !c.launched && t < 0.4; hud.pole.firstElementChild.textContent = start ? '按一下起跑' : '導桿穩車'; hud.pole.lastElementChild.textContent = start ? '綠燈亮的瞬間' : c.pole > 0 ? `按住，剩 ${(c.pole * 4).toFixed(1)} 秒` : '用完了'; hud.pole.classList.toggle('on', c.poleOn);
+    const ord = race.order(), lead = race.cars[ord[0]], lp = S.progress(race.T, lead);
+    hud.place.replaceChildren(...ord.map((i, k) => {
+      const x = race.cars[i], li = document.createElement('li'); if (i === race.mine) li.className = 'me';
+      const gap = x.dnf ? '退賽' : x.time ? x.time.toFixed(1) : k ? '+' + Math.max(0, (lp - S.progress(race.T, x)) / Math.max(8, lead.v)).toFixed(1) : '領先';
+      for (const s of [k + 1, race.entrants[i].name, gap]) { const e = document.createElement('span'); e.textContent = s; li.append(e); } return li;
+    }));
+  }
+  function frame(now) { requestAnimationFrame(frame); frameT = now; const dt = tick(now); if (race) paintHud(now); if (['race', 'garage', 'title'].includes(screen) && !noTitle) view.frame(Math.min(dt, 0.1)); }
+  setInterval(() => { const n = performance.now(); if (n - frameT > 300) tick(n); }, 250);
+
+  const act = {
+    title, map, garage() { open = false; back = screen === 'title' ? 'title' : 'map'; garage(); }, sound() { st().sound = !st().sound; STORE.save(); title(); },
+    netGarage() { back = 'lobby'; open = room.room.mode === 'open'; room.setReady(false); garage(); },
+    leaveGarage() { if (back === 'lobby' && room) { room.setCar(STORE.myCar(open)); lobby(); } else if (back === 'map') map(); else title(); },
+    tab(a) { tab = a; garage(); }, equip(a) { STORE.equip(tab, a, open); garage(); }, buy(a) { if (STORE.buy(tab, a)) { STORE.equip(tab, a); SOUND.good(); } garage(); }, drop(a) { STORE.dropMotor(a); garage(); }, wind: windUI,
+    test() { soloStart(curTrack, true); }, solo(a) { soloStart(+a || 0); }, join: () => joinUI(), enter: () => connect(false), host: () => connect(true),
+    quit() { const r = room; room = null; if (r) r.leave(); joinUI(); }, lobby() { if (room) lobby(); else joinUI(); }, bot: () => room.addBot(), unbot: a => room.removeBot(a), start: () => room.start(), ready: () => room.setReady(!room.self.ready), mode: () => room.set('mode', room.room.mode === 'open' ? 'own' : 'open'), nextTrack: () => room.nextTrack(),
+    async invite() { const u = new URL(location.href); u.search = u.hash = ''; u.searchParams.set('room', room.room.code); if (q.get('net')) u.searchParams.set('net', q.get('net')); try { await navigator.clipboard.writeText(u.href); toast('連結複製好了，貼給朋友就行'); } catch (e) { toast('自己複製這個連結：' + u.href); } },
+    cam(a, b) { view.camMode = (view.camMode + 1) % 3; st().cam = view.camMode; STORE.save(); b.textContent = '視角：' + CAM_NAMES[view.camMode]; b.blur(); },
+    fast(a, b) { scale = scale === 1 ? 2 : 1; b.setAttribute('aria-pressed', scale === 2); b.blur(); },
+    giveup() { if (kind === 'net') act.quit(); else if (kind === 'test') garage(); else map(); }
+  };
+  ui.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b || b.disabled || !act[b.dataset.act]) return; if (b.dataset.act !== 'buy') SOUND.click(); act[b.dataset.act](b.dataset.arg, b); });
+  ui.addEventListener('input', e => { const k = e.target.dataset.paint; if (k) { st().paint[k] = e.target.value; STORE.save(); view.garage(STORE.lookOf(STORE.myCar(open))); } });
+  ui.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'j-code') connect(false); });
+  addEventListener('keydown', e => { if (!race) return; if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) down(); } if (e.code === 'KeyC' && !e.repeat) { const b = ui.querySelector('[data-act=cam]'); if (b) act.cam('', b); } });
+  addEventListener('keyup', e => { if (e.code === 'Space' && race) { e.preventDefault(); up(); } }); addEventListener('blur', up);
+  if (q.get('room')) joinUI(); else title();
+  requestAnimationFrame(frame);
+  window.GAME = { get race() { return race; }, get room() { return room; }, get screen() { return screen; } }; // 測試與除錯用
+})();

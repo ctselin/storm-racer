@@ -1,0 +1,193 @@
+/* 07 / 模型攝影。版面與互動由 js/layout.css 和 app.js 提供。 */
+:root{
+  --title-3d: off;
+  color-scheme:dark;--ink:#f6f7fa;--muted:#afb9ca;--line:#38404d;--red:#de1836;--gold:#efbd63;
+  --base:#0d1016;--panel:linear-gradient(116deg,#202631,#151a23 76%);--blue:#2054ad;
+  --numbers:'Bahnschrift','Arial Narrow',Arial,sans-serif;
+}
+body{background:radial-gradient(ellipse at 40% 0,#252d39,transparent 72%),var(--base);color:var(--ink);font:500 16px/1.45 'Microsoft JhengHei','PingFang TC',sans-serif;font-variant-numeric:tabular-nums}
+button,input,dialog,.seat,.card,.part,.track,.dash,.map,.result,#toast{background:var(--panel);color:inherit;border:1px solid var(--line);border-radius:6px}
+button{font-weight:700;padding:7px 17px;box-shadow:inset 0 1px #ffffff0c,0 2px 5px #0002;transition:filter .14s,border-color .14s}
+button:enabled:hover{filter:brightness(1.23);border-color:#d2d8e3}
+button:enabled:active{filter:brightness(.86)}
+button:disabled{color:#abb6c2;background:#1d232d;border-color:#343b47}
+button.hot,.polebtn{background:linear-gradient(116deg,#b90c2b,#ed1936);border-color:#fa3b4e;color:white}
+button.pri{background:linear-gradient(135deg,#fff,#c9d2df);border-color:white;color:#111620}
+button.buy:enabled{background:linear-gradient(128deg,#143e8f,#2468c6);border-color:#497fdb}
+button[aria-pressed=true]{color:white;background:#39212c;box-shadow:inset 0 -3px #f32947;border-color:#ab3a4c}
+:focus-visible{outline:3px solid #79c7ff;outline-offset:2px}
+input{background:#0d1015;padding:6px 12px;accent-color:var(--red)}
+.bar{background:linear-gradient(#171d26,#0c1016);border-bottom:1px solid var(--line);min-height:64px}
+.bar h1{font-size:clamp(19px,2.1vw,26px);font-style:italic;font-weight:900;padding-left:14px;border-left:4px solid var(--red)}
+.money,.prize{color:var(--gold);font-weight:800;font-size:18px}
+.boot{margin:auto;font-size:24px}
+/* 主視覺保留車頭、尾翼與兩組導輪 */
+body[data-screen=title] #view{visibility:hidden}
+.title{position:relative;isolation:isolate;background:#0a0d12;justify-content:center;gap:clamp(28px,8vh,92px);padding:5.6vw}
+.title:before,.title:after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none}
+.title:before{background:url(studio07/hero-07.webp) right center/93% auto no-repeat;mask-image:linear-gradient(90deg,transparent 7%,black 40%),linear-gradient(0deg,transparent,black 9%,black 91%,transparent);mask-composite:intersect}
+.title:after{background:linear-gradient(90deg,#060810cc,transparent 47%),linear-gradient(0deg,#090c11a6,transparent 18%)}
+.title h1{font-size:clamp(42px,6.45vw,118px);font-weight:1000;line-height:1.18;letter-spacing:-.052em;transform:skew(-11deg);-webkit-text-stroke:.025em;color:#fff;text-shadow:0 .035em #7b8595,0 .07em #080a10}
+.title h1:before{display:block;content:"STORM  RACER    /    07";font:900 clamp(12px,1.2vw,19px) var(--numbers);letter-spacing:.23em;white-space:pre;color:#ff4557;text-shadow:none;-webkit-text-stroke:0;border-left:26px solid currentColor;padding-left:12px;margin:0 0 12px 6px}
+.title h1:after{display:block;content:"";height:5px;margin-top:12px;background:linear-gradient(90deg,#e71d3a 68%,transparent 68% 69%,#efefef 69% 78%,transparent 78% 79%,#245ebf 79%)}
+.title p{color:#c4ccd7;margin-top:16px;letter-spacing:.09em;font-size:clamp(13px,1.24vw,21px)}
+.title nav{width:clamp(244px,23vw,400px);gap:9px}
+.title nav button{position:relative;text-align:left;font-size:clamp(17px,1.46vw,25px);padding:0 22px;min-height:clamp(50px,7.5vh,72px);letter-spacing:.06em;border-radius:3px;transform:skew(-6deg)}
+.title nav button:not([data-act=sound]):after{content:"";width:9px;height:9px;position:absolute;right:24px;top:39%;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg)}
+.title [data-act=sound]{font-size:14px;color:#c2ccda;min-height:44px;box-shadow:none;border:0;background:none;padding:0 3px}
+/* 選關：各場地和 3D 賽道共用圖集 */
+.tracks{grid-template-columns:repeat(3,minmax(0,1fr))}
+.track,.card,.result{padding:18px}
+.track{position:relative;overflow:hidden;gap:10px;counter-increment:course;box-shadow:0 8px 24px #0002}
+.track:before{content:"";display:block;margin:-18px -18px 0;aspect-ratio:2.04;background:linear-gradient(0deg,#1e242fe6,transparent 48%),url(studio07/venues.webp) var(--vx) var(--vy)/201% 302%}
+.track:is([data-track=shop],:not([data-track]):nth-child(1)){--vx:0%;--vy:0%}
+.track:is([data-track=temple],:not([data-track]):nth-child(2)){--vx:100%;--vy:0%}
+.track:is([data-track=school],:not([data-track]):nth-child(3)){--vx:0%;--vy:50%}
+.track:is([data-track=river],:not([data-track]):nth-child(4)){--vx:100%;--vy:50%}
+.track:is([data-track=roof],:not([data-track]):nth-child(5)){--vx:0%;--vy:100%}
+.track:is([data-track=storm],:not([data-track]):nth-child(6)){--vx:100%;--vy:100%}
+.track h2,.card h2,dialog h2{font-size:21px;letter-spacing:.025em;font-weight:900}
+.track h2:before{content:counter(course,decimal-leading-zero);font:italic 800 22px var(--numbers);color:#ff5361;margin-right:12px}
+.track svg{position:absolute;right:12px;top:12px;width:29%;height:auto;max-height:110px;background:#10141ac9;padding:9px;border:1px solid #ffffff42;border-radius:4px}
+.track p,.card p,.part p,.tip{color:var(--muted);font-size:15px}
+.track p b{color:var(--gold)}
+.track .go{font-size:14px;color:#a4b1c5;padding-top:10px;border-top:1px solid var(--line)}
+.track .go button{width:100%;font-size:17px}
+.track.lock:before{filter:saturate(.75) brightness(.82)}
+path.r{stroke:#e62037}
+.rivals{background:radial-gradient(ellipse,#323945,#10141b);border-radius:4px}
+.rivals figure{display:grid;grid-template-columns:54% auto;align-items:center}
+.rivals figcaption{font-size:14px;font-weight:700}
+.garage{background:#11161efa;border-left:1px solid var(--line);scrollbar-color:#424b5b #0e131b}
+.garage .tabs{grid-template-columns:repeat(5,1fr);position:sticky;top:-16px;z-index:1;background:#11161f;padding:10px 0;margin-top:-10px}
+.tabs button{font-size:15px}
+.part{padding:12px 13px;--icon:clamp(72px,7.3vw,110px);grid-template-columns:var(--icon) minmax(0,1fr) auto;column-gap:14px}
+.part h3{font-size:17px}
+.part p{font-size:14px}
+.part h3,.part p{grid-column:2}
+.part button{grid-column:3;min-width:86px;padding-inline:10px}
+.part.on{border-color:#c64551;box-shadow:inset 3px 0 #ef243e;background:linear-gradient(114deg,#361d27,#1f202a)}
+.part.on .diff{color:#ff8290;font-weight:bold}
+.part:before{content:"";grid-column:1;grid-row:1/4;aspect-ratio:1;width:100%;border-radius:4px;background:#101318 var(--sheet,url(studio07/parts-kit.webp)) var(--px,100%) var(--py,100%)/400% 400% no-repeat}
+.part[data-part=x0]:before,.garage:has([data-arg=extra][aria-pressed=true]) article:first-of-type:not([data-part]):before{background:linear-gradient(-45deg,transparent 49%,#424958 49% 51%,transparent 51%),#101318}
+.part[data-part=c1],.garage:has([data-arg=chassis][aria-pressed=true]) .part:not([data-part]):nth-of-type(1){--px:0%;--py:0%}
+.part[data-part=c2],.garage:has([data-arg=chassis][aria-pressed=true]) .part:not([data-part]):nth-of-type(2){--px:33.3333%;--py:0%}
+.part[data-part=c3],.garage:has([data-arg=chassis][aria-pressed=true]) .part:not([data-part]):nth-of-type(3){--px:66.6667%;--py:0%}
+.part[data-part=c4],.garage:has([data-arg=chassis][aria-pressed=true]) .part:not([data-part]):nth-of-type(4){--px:100%;--py:0%}
+.part[data-part=b1],.garage:has([data-arg=body][aria-pressed=true]) .part:not([data-part]):nth-of-type(1){--px:0%;--py:33.3333%}
+.part[data-part=b2],.garage:has([data-arg=body][aria-pressed=true]) .part:not([data-part]):nth-of-type(2){--px:33.3333%;--py:33.3333%}
+.part[data-part=b3],.garage:has([data-arg=body][aria-pressed=true]) .part:not([data-part]):nth-of-type(3){--px:66.6667%;--py:33.3333%}
+.part[data-part=b4],.garage:has([data-arg=body][aria-pressed=true]) .part:not([data-part]):nth-of-type(4){--px:100%;--py:33.3333%}
+.part[data-part=b5],.garage:has([data-arg=body][aria-pressed=true]) .part:not([data-part]):nth-of-type(5){--px:0%;--py:66.6667%}
+.part[data-part=m1],.garage:has([data-arg=motor][aria-pressed=true]) .part:not([data-part]):nth-of-type(1){--sheet:url(studio07/parts-drive.webp);--px:0%;--py:0%}
+.part[data-part=m2],.garage:has([data-arg=motor][aria-pressed=true]) .part:not([data-part]):nth-of-type(2){--sheet:url(studio07/parts-drive.webp);--px:33.3333%;--py:0%}
+.part[data-part=m3],.garage:has([data-arg=motor][aria-pressed=true]) .part:not([data-part]):nth-of-type(3){--sheet:url(studio07/parts-drive.webp);--px:66.6667%;--py:0%}
+.part[data-part=m4],.garage:has([data-arg=motor][aria-pressed=true]) .part:not([data-part]):nth-of-type(4){--sheet:url(studio07/parts-drive.webp);--px:100%;--py:0%}
+.part[data-part=m5],.garage:has([data-arg=motor][aria-pressed=true]) .part:not([data-part]):nth-of-type(5){--px:100%;--py:100%}
+.part[data-part=t1],.garage:has([data-arg=tire][aria-pressed=true]) .part:not([data-part]):nth-of-type(1){--sheet:url(studio07/parts-drive.webp);--px:0%;--py:66.6667%}
+.part[data-part=t2],.garage:has([data-arg=tire][aria-pressed=true]) .part:not([data-part]):nth-of-type(2){--sheet:url(studio07/parts-drive.webp);--px:33.3333%;--py:66.6667%}
+.part[data-part=t3],.garage:has([data-arg=tire][aria-pressed=true]) .part:not([data-part]):nth-of-type(3){--sheet:url(studio07/parts-drive.webp);--px:66.6667%;--py:66.6667%}
+.part[data-part=t4],.garage:has([data-arg=tire][aria-pressed=true]) .part:not([data-part]):nth-of-type(4){--sheet:url(studio07/parts-drive.webp);--px:100%;--py:66.6667%}
+.part[data-part=g1],.garage:has([data-arg=gear][aria-pressed=true]) .part:not([data-part]):nth-of-type(1){--sheet:url(studio07/parts-drive.webp);--px:0%;--py:33.3333%}
+.part[data-part=g2],.garage:has([data-arg=gear][aria-pressed=true]) .part:not([data-part]):nth-of-type(2){--sheet:url(studio07/parts-drive.webp);--px:33.3333%;--py:33.3333%}
+.part[data-part=g3],.garage:has([data-arg=gear][aria-pressed=true]) .part:not([data-part]):nth-of-type(3){--sheet:url(studio07/parts-drive.webp);--px:66.6667%;--py:33.3333%}
+.part[data-part=g4],.garage:has([data-arg=gear][aria-pressed=true]) .part:not([data-part]):nth-of-type(4){--sheet:url(studio07/parts-drive.webp);--px:100%;--py:33.3333%}
+.part[data-part=r1],.garage:has([data-arg=roller][aria-pressed=true]) .part:not([data-part]):nth-of-type(1){--sheet:url(studio07/parts-drive.webp);--px:0%;--py:100%}
+.part[data-part=r2],.garage:has([data-arg=roller][aria-pressed=true]) .part:not([data-part]):nth-of-type(2){--sheet:url(studio07/parts-drive.webp);--px:33.3333%;--py:100%}
+.part[data-part=r3],.garage:has([data-arg=roller][aria-pressed=true]) .part:not([data-part]):nth-of-type(3){--sheet:url(studio07/parts-drive.webp);--px:66.6667%;--py:100%}
+.part[data-part=r4],.garage:has([data-arg=roller][aria-pressed=true]) .part:not([data-part]):nth-of-type(4){--sheet:url(studio07/parts-drive.webp);--px:100%;--py:100%}
+.part[data-part=x1],.garage:has([data-arg=extra][aria-pressed=true]) .part:not([data-part]):nth-of-type(2){--px:33.3333%;--py:66.6667%}
+.part[data-part=x2],.garage:has([data-arg=extra][aria-pressed=true]) .part:not([data-part]):nth-of-type(3){--px:66.6667%;--py:66.6667%}
+.part[data-part=x3],.garage:has([data-arg=extra][aria-pressed=true]) .part:not([data-part]):nth-of-type(4){--px:100%;--py:66.6667%}
+.part[data-part=e1],.garage:has([data-arg=battery][aria-pressed=true]) .part:not([data-part]):nth-of-type(1){--px:0%;--py:100%}
+.part[data-part=e2],.garage:has([data-arg=battery][aria-pressed=true]) .part:not([data-part]):nth-of-type(2){--px:33.3333%;--py:100%}
+.part[data-part=e3],.garage:has([data-arg=battery][aria-pressed=true]) .part:not([data-part]):nth-of-type(3){--px:66.6667%;--py:100%}
+.up{color:#66ddb1}.down{color:#ff8883}
+.stats{background:linear-gradient(#171d27,#10141b);border-top:1px solid var(--line)}
+.stat{font-weight:700;font-size:15px}
+.stat b{font-family:var(--numbers)}
+.meter{background:#060a11;height:8px;border-radius:1px;overflow:hidden}
+.meter i{background:repeating-linear-gradient(90deg,transparent 0 12px,#11151c 12px 14px),linear-gradient(90deg,#3561a7,#89c3ff)}
+.place li,.map,.dash,.small button{background:#0c111be8;border:1px solid #ffffff38;border-radius:4px;box-shadow:0 3px 12px #080c1436;font-weight:700}
+.place li{transform:skew(-5deg);overflow:hidden}
+.place li.me{background:#b4122aec}
+.place span{padding:0 9px}.place span:first-child{display:grid;place-items:center;height:100%;background:#ffffff15;font:italic 900 21px var(--numbers)}
+.place .me span:first-child{background:white;color:#bf142f}
+.map{text-align:center;padding:9px;font-size:15px}
+.dash{padding:12px 16px;border-left:4px solid #e72540}
+.dash .meter i{background:#52d9ac}.dash .meter.w i{background:#ffaf54}
+.speed{font:italic 900 clamp(42px,5vw,66px)/1 var(--numbers)}
+.speed small{font-size:17px;color:#b3bed0}
+.polebtn{font-size:23px;line-height:1.5;box-shadow:inset 0 -4px #0003}
+.polebtn small{font-size:14px;font-weight:500}
+.polebtn.on{background:#f5f8fc;color:#121820}
+.call{font-size:clamp(32px,5vw,66px);font-weight:900;line-height:1.25;font-style:italic;text-shadow:0 2px 4px #000,0 0 22px #05070acc}
+.lamps i{background:#39101a;border:5px solid #131623;box-shadow:0 3px 9px #0008}
+.lamps i.on{background:#ff3847;box-shadow:0 0 16px #ff003d}.lamps.go i{background:#5bffa6;box-shadow:0 0 17px #32ea83}
+body:is([data-screen=join],[data-screen=result]){background:linear-gradient(#0b0e15c9,#0b0e15f5),url(studio07/race-01.webp) center/cover}
+.seat{background:radial-gradient(ellipse,#374252,#151b25);overflow:hidden}
+.seat header,.seat footer{background:#10141c;padding:12px;font-weight:bold}
+.seat header{border-top:3px solid #ec2840;display:flex;justify-content:space-between;flex-wrap:wrap}
+.seat:nth-child(2) header{border-color:#346dc9}.seat:nth-child(3) header{border-color:#ffc84d}
+.tag{font-size:14px;color:var(--muted)}.tag.ok{color:#65e4a0}
+.code{font:900 64px/1 var(--numbers);letter-spacing:.09em}
+.card.blue{background:linear-gradient(135deg,#1a4586,#19243a)}
+.lane2>.hot{font-size:29px}.lane2 small{display:block;font-size:16px}
+.result h2{font-size:32px}.result th{font-size:14px;color:#c1cada}
+.result td{border-top:1px solid var(--line);font-weight:bold}.result tr.me td{background:#762135}
+.tip{padding:12px;background:#0d111a;border-left:3px solid var(--gold)}
+dialog{padding:22px}dialog::backdrop{background:#03060bcc}
+.wind{background:#10131a;border:1px solid var(--line)}.wind u{background:#f8c546}.wind i{background:#e81730;box-shadow:0 0 3px #000}
+#toast{padding:12px 18px;border-left:4px solid #ed2642;box-shadow:0 4px 20px #0006}
+@media(max-width:1060px){.tracks{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){
+  .bar{gap:7px}.bar h1{padding-left:7px;border-width:3px;white-space:nowrap}
+  .bar button,.small button{padding:5px 9px;font-size:14px}.money{font-size:14px}
+  .garage .tabs{top:-12px}.tabs button{font-size:14px}.stat{font-size:13px}
+  .seat header,.seat footer{font-size:14px;padding:7px}.seat button{padding:4px 6px;font-size:13px}
+  .seat .page{padding:7px;font-size:14px}.place li{height:33px;grid-template-columns:27px minmax(0,1fr) auto}
+  .place span{font-size:13px;padding:0 5px}.place span:first-child{font-size:16px}
+  .map{padding:6px;font-size:13px}.dash{padding:8px 10px}.polebtn{font-size:19px}
+  .small{top:136px;bottom:auto;left:10px;transform:none;height:44px}.result{padding:12px}.result td,.result th{font-size:13px;padding:9px 3px}
+}
+@media(max-width:640px){.tracks{grid-template-columns:1fr}}
+@media(max-width:950px){
+  .part{padding:9px;column-gap:9px;--icon:66px}
+  .part button{min-width:68px;padding-inline:6px;font-size:14px}
+  .part h3{font-size:16px}.part p{font-size:13px}
+}
+@media(max-aspect-ratio:1/1){
+  .title{justify-content:space-between;align-items:center;padding:6vh 6vw 3vh;text-align:center;gap:34vh}
+  .title h1{font-size:clamp(47px,13vw,86px)}.title h1:before{width:max-content;margin:0 auto 8px}
+  .title p{margin-top:10px}.title nav{width:min(100%,380px);gap:7px}
+  .title:before{background-position:97% 41%;background-size:min(124vw,90vh) auto;mask-image:linear-gradient(transparent 16%,black 31%,black 54%,transparent 68%)}
+  .title:after{background:linear-gradient(0deg,#090c11,transparent 47%)}
+  .title nav button{min-height:clamp(45px,6.2vh,61px)}.title [data-act=sound]{text-align:center}
+}
+@media(max-height:540px) and (orientation:landscape){
+  .title{padding:4vh 5vw;gap:4vh;justify-content:flex-start}.title nav{gap:5px;width:210px}
+  .title nav button{min-height:44px;font-size:15px}.title p{margin-top:7px}
+  .title h1{font-size:9vh}.title h1:before{margin-bottom:4px}.title h1:after{margin-top:5px}
+  .title:before{background-size:auto 95%}
+  .small{top:8px;bottom:auto;left:50%;transform:translateX(-50%);height:44px;gap:5px}.small button{padding-inline:7px;font-size:13px}
+  .place,.dash{width:28vw}.map{width:23vw}.map svg{max-height:49px}.polebtn{height:76px;width:30vw}
+}
+@media(max-height:540px) and (orientation:landscape) and (max-width:760px){
+  body[data-screen=garage] #view{top:64px;bottom:96px;right:52vw}
+  .stats{bottom:0;right:52vw;padding:5px 8px;gap:0 8px}
+  .garage{inset:64px 0 0 auto;width:52vw}
+  .garage .tabs{position:static;grid-template-columns:repeat(5,1fr)}
+  .tabs button{font-size:13px}
+  .speed{font-size:32px}.place li{height:28px}
+  .dash .stat{grid-template-columns:30px minmax(0,1fr) 36px}
+  .place span:nth-child(3){font-size:12px}
+}
+@media(max-width:360px){
+  .bar{gap:4px;padding-inline:7px}.bar h1{font-size:16px}.bar button{padding-inline:7px}
+  .money{font-size:13px}.part{--icon:52px}
+}
+@media(min-width:761px) and (max-width:900px){
+  .small button{padding-inline:10px;font-size:14px}
+  .place{width:26vw}.map{width:21vw}
+}
+@media(prefers-reduced-motion:reduce){button{transition:none}}

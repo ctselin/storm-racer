@@ -1,0 +1,99 @@
+/* 只管版面與可用性。顏色、字型、邊框都在 theme/theme.css */
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;touch-action:manipulation}
+button:disabled{cursor:not-allowed}
+h1,h2,h3,p{margin:0}
+#view{position:fixed;inset:0}
+#view[hidden]{display:none}
+#canvas{display:block;width:100%;height:100%}
+#ui{position:fixed;inset:0;display:flex;flex-direction:column}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:calc(100% - 32px);z-index:9;pointer-events:none;overflow-wrap:anywhere}
+#toast:empty{display:none}
+body:not([data-screen=race]):not([data-screen=garage]):not([data-screen=title]) #view{visibility:hidden}
+.bar{display:flex;align-items:center;gap:12px;padding:10px 20px;flex:none;flex-wrap:wrap}
+.bar h1{flex:1}
+.bar .money{white-space:nowrap}
+#h-lap{white-space:nowrap}
+.page{flex:1;overflow:auto;padding:20px}
+.stack{display:flex;flex-direction:column;gap:12px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.title{height:100%;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;gap:20px;padding:clamp(20px,5vw,56px);overflow:auto}
+.title nav{display:flex;flex-direction:column;gap:12px;width:min(330px,100%)}
+.tracks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(290px,100%),1fr));gap:16px;max-width:1240px;margin:0 auto}
+.track{display:flex;flex-direction:column;gap:8px}
+.track svg{width:100%;height:110px}
+.track .go{margin-top:auto}
+.rivals{display:flex;gap:8px}
+.rivals figure{margin:0;flex:1}
+.rivals img{width:100%;display:block}
+/* 車庫：左邊 3D 與性能，右邊零件 */
+body[data-screen=garage] #view{right:min(560px,48vw);top:64px;bottom:150px}
+.garage{position:absolute;inset:64px 0 0 auto;width:min(560px,48vw);overflow:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.stats{position:absolute;left:0;bottom:0;right:min(560px,48vw);height:150px;padding:14px 20px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 28px;align-content:center}
+.stat{display:grid;grid-template-columns:48px minmax(0,1fr) 56px;gap:10px;align-items:center;font-variant-numeric:tabular-nums}
+.stat b{text-align:right}
+.meter{height:12px;display:block}
+.meter i{display:block;height:100%}
+.tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(58px,1fr));gap:6px;flex:none}
+.tabs button{padding:0}
+.part{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;flex:none}
+.part button{min-width:104px;grid-row:1/span 3;grid-column:2}
+.paint{display:flex;gap:14px;flex-wrap:wrap}
+.paint label{display:flex;gap:8px;align-items:center}
+.paint input{width:52px;height:44px;padding:2px}
+/* 比賽 */
+.place{position:absolute;left:20px;top:16px;display:flex;flex-direction:column;gap:6px;width:min(250px,46vw);list-style:none;margin:0;padding:0}
+.place li{display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;height:40px}
+.place span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.map{position:absolute;right:20px;top:16px;width:min(210px,40vw);display:flex;flex-direction:column;gap:4px}
+.map svg{width:100%;height:auto;max-height:120px}
+.dash{position:absolute;left:20px;bottom:20px;width:min(310px,50vw);display:flex;flex-direction:column;gap:6px}
+.speed{font-variant-numeric:tabular-nums}
+.polebtn{position:absolute;right:20px;bottom:20px;width:min(220px,40vw);height:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none}
+.small{position:absolute;left:50%;top:16px;transform:translateX(-50%);display:flex;gap:8px}
+.small button{white-space:nowrap}
+.call{position:absolute;left:0;right:0;top:27%;text-align:center;pointer-events:none}
+.lamps{display:flex;justify-content:center;gap:16px}
+.lamps i{width:54px;height:54px;border-radius:50%;display:block}
+/* 房間與結果 */
+.lobby{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;max-width:1240px;margin:0 auto}
+.seat{display:flex;flex-direction:column;min-height:250px}
+.seat img{width:100%;max-height:230px;object-fit:contain;margin:auto}
+.seat footer{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.lane2{display:grid;grid-template-columns:minmax(220px,1fr) minmax(0,2fr) minmax(180px,1fr);gap:16px;max-width:1240px;margin:16px auto 0}
+.narrow{max-width:520px;margin:0 auto}
+.narrow input{width:100%;height:52px}
+.result{max-width:680px;margin:0 auto}
+.result table{width:100%;border-collapse:collapse}
+.result td,.result th{padding:10px 8px;text-align:left}
+dialog{width:min(520px,calc(100% - 32px));border:0;padding:22px}
+.wind{position:relative;height:52px}
+.wind i{position:absolute;top:0;bottom:0;width:6px;left:0}
+.wind u{position:absolute;top:0;bottom:0;left:42%;width:16%}
+input[type=range]{width:100%;height:44px;padding:0}
+@media(max-width:760px){
+.bar{padding:8px 12px;gap:8px}
+body[data-screen=garage] #view{right:0;top:64px;bottom:calc(56% + 96px)}
+.stats{right:0;bottom:56%;height:96px;padding:6px 12px;gap:0 14px}
+.stat{gap:6px;grid-template-columns:34px minmax(0,1fr) 44px;font-size:14px}
+.garage{inset:44% 0 0 0;width:auto;padding:12px}
+.lobby{gap:8px}
+.seat{min-height:190px}
+.lane2{grid-template-columns:minmax(0,1fr)}
+.page{padding:12px}
+.place{left:10px;top:10px}
+.map{right:10px;top:10px;width:34vw}
+.small{top:auto;bottom:170px}
+.small button{padding:4px 10px}
+.bar h1{font-size:20px;white-space:nowrap}
+.call{top:34%}
+.dash{left:10px;bottom:10px}
+.polebtn{right:10px;bottom:10px}
+}
+@media(max-height:520px){
+.map svg{max-height:70px}
+.lamps i{width:36px;height:36px}
+.title{justify-content:flex-start}
+}

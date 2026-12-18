@@ -93,7 +93,7 @@
     b.disabled = true; $('#v-msg').textContent = '連線中…';
     try { await VAULT.connect(key); SOUND.good(); } catch (e) { if ($('#v-msg')) { $('#v-msg').textContent = e.message; b.disabled = false; } }
   }
-  VAULT.onchange = () => { view.thumbs.clear(); if (screen === 'garage') garage(); else if (screen === 'lobby' && room) lobby(); };
+  VAULT.onchange = () => { view.thumbs.clear(); view.key = null; /* 代用車變成真車時，外觀設定沒變也要重畫 */ if (screen === 'garage') garage(); else if (screen === 'lobby' && room) lobby(); };
   // 一格畫一張，車多也不會卡住畫面；畫過的有快取
   let faceRun = 0;
   function faces(list) {

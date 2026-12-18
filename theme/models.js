@@ -396,23 +396,15 @@
     g.add(batch(fixed),contact);return g;
   }
 
-  // 賽道：三條車道各自一條帶子，換道橋自然交錯。c = {floor, wall, alt, skirt}
-  function track(T, c, base) {
-    const g = new T3.Group(), n = T.n, b = base == null ? -.3 : base, H = .3, th = .05;
-    const strip = (fa,fb,m,shadow) => {
-      const p=[],idx=[],uv=[];
-      for(let i=0;i<=n;i++){
-        const v=(i===n?T.len:T.s[i])/4.8;
-        p.push(...fa(i%n,i),...fb(i%n,i));uv.push(0,v,1,v);
-        const j=i*2;
-        if(i<n) idx.push(j,j+1,j+2,j+2,j+1,j+3);
-      }
-      const q=new T3.BufferGeometry();
-      q.setAttribute('position',new T3.Float32BufferAttribute(p,3));
-      q.setAttribute('uv',new T3.Float32BufferAttribute(uv,2));q.setIndex(idx);q.computeVertexNormals();
-      const o=mesh(q,m);o.castShadow=!!shadow;g.add(o);
-    };
+  // 直道、坡面與迴圈共用相同的塑膠紋理。各場景可獨立釋放 GPU 貼圖。
+  const moulds=new Map();
+  function trackFinish(c){
     const plastic=type=>{
+      if(moulds.has(type)){
+        const copy=new T3.CanvasTexture(moulds.get(type));
+        copy.encoding=T3.sRGBEncoding;copy.anisotropy=4;copy.wrapT=T3.RepeatWrapping;
+        return copy;
+      }
       const tex=graphic(256,1024,ctx=>{
         const grad=ctx.createLinearGradient(0,0,256,0);
         grad.addColorStop(0,'#696b70');grad.addColorStop(.1,'#dadce0');
@@ -433,10 +425,46 @@
           }
         }
       });
-      tex.wrapT=T3.RepeatWrapping;return tex;
+      tex.wrapT=T3.RepeatWrapping;moulds.set(type,tex.image);return tex;
     };
     const fm=mat(c.floor,{map:plastic('floor'),roughness:.44});
     const wall=mat(c.wall,{map:plastic('wall'),roughness:.42}), lip=mat('#eeeeee',{map:plastic('lip'),roughness:.38});
+    return {fm,wall,lip};
+  }
+
+  function ribbon(g,n,edges,m,shadow=true){
+    const p=[],idx=[],uv=[];
+    let previous=false;
+    for(let i=0;i<=n;i++){
+      const row=edges(i);
+      if(!row){previous=false;continue;}
+      const [a,b,v]=row,j=p.length/3;
+      p.push(...a,...b);uv.push(0,v,1,v);
+      if(previous)idx.push(j-2,j-1,j,j,j-1,j+1);
+      previous=true;
+    }
+    if(!idx.length)return;
+    const q=new T3.BufferGeometry();
+    q.setAttribute('position',new T3.Float32BufferAttribute(p,3));
+    q.setAttribute('uv',new T3.Float32BufferAttribute(uv,2));q.setIndex(idx);q.computeVertexNormals();
+    const o=mesh(q,m);o.castShadow=shadow;g.add(o);
+  }
+
+  // 換道橋自然交錯。flatTrack 以 -9 標出迴圈，必須斷開網格，不能連到地下。
+  function track(T, c, base) {
+    const g = new T3.Group(), n = T.n, b = base == null ? -.3 : base, H = .3, th = .05;
+    const samples=[];
+    for(let i=0;i<=n;i++){
+      if(i>0&&i<n&&T.s[i]===T.s[i-1]&&T.h[i]===T.h[i-1])continue;
+      samples.push(i);
+    }
+    const strip=(fa,fb,m,shadow)=>ribbon(g,samples.length-1,row=>{
+      const i=samples[row];
+      const j=i%n;
+      if(T.h[j]===-9)return null;
+      return [fa(j,i),fb(j,i),(i===n?T.len:T.s[i])/4.8];
+    },m,!!shadow);
+    const {fm,wall,lip}=trackFinish(c);
     const ms=[wall,wall,wall],sk=mat(c.skirt||c.wall,{roughness:.63});
     for (let k = 0; k < 3; k++) {
       const P = (i, full, o, y) => { const s = full === n ? T.len - 1e-4 : T.s[i], off = SIM.offset(T, k, s) + o, t = T.th[i]; return [T.x[i] - Math.sin(t) * off, y(i, s), -(T.y[i] + Math.cos(t) * off)]; };
@@ -456,6 +484,6 @@
     return g;
   }
   const place = (o, T, slot, s) => { const p = SIM.pose(T, slot, s), e = .3, q = SIM.ground(T, slot, s + e) - SIM.ground(T, slot, s - e); o.rotation.order = 'YZX'; o.position.set(p.x, p.h, -p.y); o.rotation.set(0, p.th, Math.atan2(q, 2 * e)); return o; };
-  window.MODELS = { lin, car, track, place, mat, mesh, box, cyl, text, SHELL, graphic, batch };
+  window.MODELS = { lin, car, track, trackFinish, ribbon, place, mat, mesh, box, cyl, text, SHELL, graphic, batch };
   window.ART = Object.assign(window.ART || {}, { car });
 })();

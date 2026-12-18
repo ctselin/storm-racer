@@ -11,14 +11,15 @@
       this.ro = new ResizeObserver(() => this.size()); this.ro.observe(canvas.parentElement); this.size();
     }
     size() { const b = this.canvas.parentElement, w = b.clientWidth || 1, h = b.clientHeight || 1; this.R.setPixelRatio(this.ratio); this.R.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
-    free(root) { if (root) root.traverse(o => { if (o.geometry) o.geometry.dispose(); for (const m of [].concat(o.material || [])) { for (const k in m) if (m[k] && m[k].isTexture) m[k].dispose(); m.dispose(); } }); }
+    free(root) { if (root) root.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.shadow && o.shadow.map) { o.shadow.map.dispose(); o.shadow.map = null; } for (const m of [].concat(o.material || [])) { for (const k in m) if (m[k] && m[k].isTexture) m[k].dispose(); m.dispose(); } }); }
     clear() { if (this.stage) { this.free(this.stage.scene); if (this.stage.dispose) this.stage.dispose(); } this.stage = null; this.race = null; this.mode = null; }
     garage(look) {
       const key = JSON.stringify(look); if (this.mode !== 'garage') { this.clear(); this.stage = ART.garage(); this.mode = 'garage'; this.key = null; this.spin = -0.7; }
       if (this.key !== key) { if (this.show) { this.stage.scene.remove(this.show); this.free(this.show); } this.show = ART.car(look, 'garage'); this.stage.scene.add(this.show); this.key = key; }
     }
     startRace(race) {
-      this.clear(); this.show = null; this.mode = 'race'; this.race = race; this.stage = ART.stage(race.T, race.def);
+      this.clear(); this.show = null; this.mode = 'race'; this.race = race; this.stage = ART.stage(S.flatTrack(race.T), race.def);
+      for (const l of race.T.loops) this.stage.scene.add(LOOP.build(race.T, l));
       this.models = race.entrants.map(e => this.raceCar(e.look)); this.time = 0; this.R.compile(this.stage.scene, this.cam); // 先編譯好，切換時才不會頓
     }
     // 兩種精細度開賽前一次建好，放在同一個外框裡，之後只切換顯示
@@ -41,7 +42,9 @@
     placeCar(i, dt) {
       const r = this.race, c = r.cars[i], m = this.models[i], T = r.T; c.err *= Math.pow(0.02, dt); let s = c.s + c.err, slot = c.slot;
       if (s < 0) { if (c.lap > 0) { s += T.len; slot = (slot + 2) % 3; } else s = 0; } else if (s >= T.len) { s -= T.len; slot = (slot + 1) % 3; }
-      const p = S.pose(T, slot, s), e = 0.3, at = q => S.ground(T, slot, Math.min(T.len - 0.01, Math.max(0, q))), pitch = c.air ? Math.atan2(c.vy, Math.max(4, c.v)) * 0.6 : Math.atan2(at(s + e) - at(s - e), 2 * e);
+      const p = S.pose(T, slot, s);
+      if (p.loop) return this.placeLoop(i, p, dt);
+      const e = 0.3, at = q => S.ground(T, slot, Math.min(T.len - 0.01, Math.max(0, q))), pitch = c.air ? Math.atan2(c.vy, Math.max(4, c.v)) * 0.6 : Math.atan2(at(s + e) - at(s - e), 2 * e);
       m.visible = true; m.rotation.set(0, p.th, pitch); m.position.set(p.x, Math.max(p.h, Math.abs(c.err) < 0.5 ? c.y : p.h), -p.y);
       if (!c.air && c.w > 0.15 && !calm.matches) { m.rotation.x = Math.sin(this.time * 45 + i) * c.w * 0.12; m.rotation.y += Math.sin(this.time * 31) * c.w * 0.1; }
       if (c.wait > 0 || (c.dnf && c.outs >= 3)) { // 出軌：沿切線飛出去翻滾，最後閃爍回到賽道
@@ -51,10 +54,24 @@
       }
       for (const w of m.wheels || []) w.rotation.z -= c.wait > 0 ? 0.1 : Math.min(0.9, c.v * dt / 0.19);
     }
+    placeLoop(i, p, dt) {
+      const c = this.race.cars[i], m = this.models[i]; m.visible = true; m.rotation.set(0, p.th, p.pit); const up = 0.07, f = Math.sin(p.pit) * up; m.position.set(p.x - Math.cos(p.th) * f, p.h + Math.cos(p.pit) * up, -p.y + Math.sin(p.th) * f); // 抬一點，車底才不會穿出彎曲的路面
+      if (c.wait > 0 || (c.dnf && c.outs >= 3)) { // 從迴圈掉下來：直直落地，翻過來躺著，最後閃爍
+        const t = c.dnf ? 1.3 : 3 - c.wait, y = p.h - 14 * t * t, fall = Math.sqrt(Math.max(0, p.h - 0.25) / 14), u = Math.min(1, t / Math.max(0.05, fall));
+        m.position.set(p.x + (p.bx - p.x) * u, Math.max(0.25, y), -p.y + (p.y - p.by) * u); m.rotation.set(0, p.th, p.pit + (Math.PI - p.pit) * u); if (t > 2.1) m.visible = Math.floor(t * 10) % 2 === 0;
+      } else if (c.w > 0.15 && !calm.matches) m.rotation.x = Math.sin(this.time * 45 + i) * c.w * 0.1;
+      for (const w of m.wheels || []) w.rotation.z -= c.wait > 0 ? 0.1 : Math.min(0.9, c.v * dt / 0.19);
+    }
     camera() {
       const r = this.race, i = r.mine < 0 ? 0 : r.mine, c = r.cars[i], T = r.T, p = S.pose(T, c.slot, c.s), x = p.x, z = -p.y, dx = Math.cos(p.th), dz = -Math.sin(p.th), tall = this.cam.aspect < 0.8; let to, look;
+      let near = -1; // 0 在車後，1 在迴圈側面，-1 附近沒有迴圈。出迴圈後要再跑 7 到 15 單位才繞回車後，太早會穿過軌道
+      for (const l of T.loops) { const u = (c.s - l.s) / l.len, e = c.s - l.s - l.len; if (u >= 0 && e < 15) near = Math.max(near, S.ease(Math.min(1, u / 0.3, e > 7 ? (15 - e) / 8 : 1))); }
       if (this.camMode === 1) { to = [x, 15, z + 7]; look = [x, 0, z]; }
-      else if (this.camMode === 2) { const n = Math.max(6, Math.round(T.len / 26)), seg = Math.floor(c.s / T.len * n), q = S.pose(T, 1, (seg + 0.5) / n * T.len), o = 4.4; to = [q.x + Math.sin(q.th) * o, 2.6 + q.h, -(q.y - Math.cos(q.th) * o)]; look = [x, p.h + 0.3, z]; }
+      else if (this.camMode === 2) { const n = Math.max(6, Math.round(T.len / 26)), seg = Math.floor(c.s / T.len * n), q = S.pose(T, 1, (seg + 0.5) / n * T.len), o = 4.4; if (q.loop) { q.x = q.bx; q.y = q.by; q.h = 0; } to = [q.x + Math.sin(q.th) * o, 2.6 + q.h, -(q.y - Math.cos(q.th) * o)]; look = [x, p.h + 0.3, z]; }
+      else if (near >= 0) { // 進迴圈時鏡頭繞到右側（迴圈往左平移，右側是開的），出迴圈再回到車後
+        const b = tall ? 5.6 : 4.3, side = near * (tall ? 11 : 8.5), gx = p.loop ? p.bx : x, gz = p.loop ? -p.by : z, d = b * (1 - near), up = this.models[i].position.y;
+        const mx = this.models[i].position.x, mz = this.models[i].position.z; to = [gx - dx * d - dz * side, (tall ? 3.4 : 2.6) + near * 0.4, gz - dz * d + dx * side]; look = [gx + (mx - gx) * 0.5 + dx * 2.2 * (1 - near), up * 0.6 + 0.3 + near * 0.8, gz + (mz - gz) * 0.5 + dz * 2.2 * (1 - near)];
+      }
       else { const b = tall ? 5.6 : 4.3; let bs = c.s - b, slot = c.slot; if (bs < 0) { if (c.lap > 0) { bs += T.len; slot = (slot + 2) % 3; } else bs = null; } const r0 = bs === null ? null : S.pose(T, slot, bs), bx = r0 ? r0.x * 0.5 + (x - dx * b) * 0.5 : x - dx * b, bz = r0 ? -r0.y * 0.5 + (z - dz * b) * 0.5 : z - dz * b; to = [bx, c.y * 0.7 + (tall ? 3.4 : 2.6), bz]; look = [x + dx * 2.2, c.y * 0.6 + 0.3, z + dz * 2.2]; }
       this.cam.position.set(...to); this.cam.lookAt(...look); // 不做位置平滑：車速快或幀率低時會跟丟
       const sun = this.stage.sun; if (sun) { if (!sun.userData.off) sun.userData.off = sun.position.clone().sub(sun.target.position); sun.target.position.set(x + dx * 6, 0, z + dz * 6); sun.position.copy(sun.target.position).add(sun.userData.off); sun.target.updateMatrixWorld(); }

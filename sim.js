@@ -81,7 +81,8 @@
     return v;
   }
 
-  /* 賽段：S 直線、L/R 彎(角度,半徑)、H 跳台(長,高)、B 顛簸(長)、C 換道橋(長)。
+  /* 賽段：S 直線、L/R 彎(角度,半徑)、H 跳台(長,高)、T 平台跳台(長,高)、O 360 度迴圈(半徑)、B 顛簸(長)、C 換道橋(長)。
+     迴圈繞一圈會往左平移 SHIFT，出口才不會撞到入口。改賽道形狀時把 rev 加一，舊的最佳時間才會作廢。
      長度寫 null 的兩段由程式解出，讓賽道剛好接合。 */
   const TRACKS = [
     { id: 'shop', name: '巷口文具店盃', laps: 3, theme: 'shop', prize: [700, 400, 200],
@@ -90,21 +91,22 @@
     { id: 'temple', name: '廟埕夜市盃', laps: 3, theme: 'temple', prize: [1000, 600, 300],
       desc: '燈籠底下的 S 彎。左右連續甩，導輪不夠力就飛出去。',
       segs: [['S', 28], ['L', 90, 6], ['S', 5], ['R', 90, 5], ['S', 8], ['L', 90, 6], ['S', null], ['L', 90, 6], ['S', 6], ['L', 45, 6], ['R', 45, 6], ['C', 14], ['S', null], ['L', 90, 6], ['S', 18], ['L', 90, 6], ['S', 6]] },
-    { id: 'school', name: '國小操場盃', laps: 3, theme: 'school', prize: [1400, 800, 400],
-      desc: '超長直線配一個髮夾彎。極速重要，收不收得住也重要。',
-      segs: [['S', 50], ['L', 180, 10], ['S', 16], ['C', 14], ['S', 8], ['R', 180, 5], ['S', null], ['L', 90, 6], ['S', null], ['L', 90, 6], ['S', 22], ['L', 90, 8], ['S', 30], ['L', 90, 8], ['S', 4]], },
-    { id: 'river', name: '河堤公園盃', laps: 3, theme: 'river', prize: [1900, 1100, 500],
-      desc: '兩座跳台。落地不穩就會衝出賽道，煞車和制震錘派上用場。',
-      segs: [['S', 14], ['H', 14, 2.1], ['S', 22], ['L', 90, 7], ['S', 8], ['L', 90, 7], ['S', 6], ['R', 90, 5], ['S', 6], ['L', 90, 6], ['S', null], ['C', 14], ['S', 4], ['L', 90, 7], ['S', 4], ['H', 12, 1.5], ['S', null], ['L', 90, 7], ['S', 4]] },
-    { id: 'roof', name: '百貨頂樓盃', laps: 4, theme: 'roof', prize: [2600, 1500, 700],
-      desc: '窄彎、顛簸、跳台全塞在頂樓。純拼極速的車在這裡會哭。',
-      segs: [['S', 22], ['L', 90, 6.5], ['S', 5], ['R', 90, 6.5], ['B', 16], ['L', 90, 6.5], ['S', 6], ['L', 90, 6.5], ['S', 4], ['H', 12, 1.5], ['S', null], ['L', 90, 6.5], ['R', 90, 6.5], ['C', 14], ['S', 4], ['L', 90, 6.5], ['S', null], ['L', 90, 6.5], ['S', 4]] },
-    { id: 'storm', name: '颱風夜總冠軍賽', laps: 4, theme: 'storm', prize: [5000, 2500, 1200],
-      desc: '全國總決賽。最長直線接最急的彎，中間還有雙跳台。',
-      segs: [['S', 30], ['H', 14, 2.1], ['S', 28], ['L', 90, 8], ['S', 8], ['L', 90, 7], ['S', 5], ['R', 180, 6.5], ['B', 18], ['L', 90, 8], ['S', null], ['L', 90, 8], ['S', 6], ['H', 12, 1.6], ['S', 12], ['C', 14], ['S', null], ['L', 90, 8], ['S', 42], ['L', 90, 8], ['S', 4]] }
+    { id: 'school', rev: 2, name: '國小操場盃', laps: 3, theme: 'school', prize: [1400, 800, 400],
+      desc: '長直線中間有兩連跳龍背，接著就是髮夾彎。極速重要，收不收得住也重要。',
+      segs: [['S', 14], ['H', 9, 1], ['H', 9, 1], ['S', 18], ['L', 180, 10], ['S', 16], ['C', 14], ['S', 8], ['R', 180, 5], ['S', null], ['L', 90, 6], ['S', null], ['L', 90, 6], ['S', 22], ['L', 90, 8], ['S', 30], ['L', 90, 8], ['S', 4]], },
+    { id: 'river', rev: 2, name: '河堤公園盃', laps: 3, theme: 'river', prize: [1900, 1100, 500],
+      desc: '第一個 360 度迴圈。速度不夠會從上面掉下來，後面還有一座跳台。',
+      segs: [['S', 26], ['O', 3], ['S', 14], ['L', 90, 7], ['S', 8], ['L', 90, 7], ['S', 6], ['R', 90, 5], ['S', 6], ['L', 90, 6], ['S', null], ['C', 14], ['S', 4], ['L', 90, 7], ['S', 4], ['H', 10, 1.5], ['S', null], ['L', 90, 7], ['S', 4]] },
+    { id: 'roof', rev: 2, name: '百貨頂樓盃', laps: 4, theme: 'roof', prize: [2600, 1500, 700],
+      desc: '迴圈、左右快甩、顛簸，還要跳上平台再跳下來。純拼極速的車在這裡會哭。',
+      segs: [['S', 28], ['O', 3.2], ['S', 10], ['L', 90, 6.5], ['S', 5], ['R', 90, 6.5], ['B', 16], ['L', 90, 6.5], ['S', 6], ['L', 90, 6.5], ['S', 4], ['T', 20, 1.3], ['S', null], ['L', 90, 6.5], ['R', 90, 6.5], ['C', 14], ['S', 4], ['L', 90, 6.5], ['S', null], ['L', 90, 6.5], ['S', 4]] },
+    { id: 'storm', rev: 2, name: '颱風夜總冠軍賽', laps: 4, theme: 'storm', prize: [5000, 2500, 1200],
+      desc: '全國總決賽。連續兩個 360 度迴圈，再來三連跳龍背和平台跳台，最後是全場最長的直線。',
+      segs: [['S', 30], ['O', 3.5], ['S', 7], ['O', 3.5], ['S', 18], ['L', 90, 8], ['S', 8], ['L', 90, 7], ['S', 5], ['R', 180, 6.5], ['B', 18], ['L', 90, 8], ['S', null], ['L', 90, 8], ['S', 6], ['H', 9, 1.1], ['H', 9, 1.1], ['H', 9, 1.1], ['S', 14], ['C', 14], ['S', null], ['L', 90, 8], ['S', 6], ['T', 20, 1.5], ['S', 26], ['L', 90, 8], ['S', 4]] }
   ];
 
-  const LW = 1.05, DS = 0.2; // 車道寬、取樣間距
+  const LW = 1.05, DS = 0.2, SHIFT = 3.9, RAMP = 4; // 車道寬、取樣間距、迴圈平移量、平台斜坡長
+  const ease = u => u * u * (3 - 2 * u);
   function buildTrack(def) {
     const segs = def.segs.map(a => a.slice());
     const run = fill => { // 走一圈，回傳終點
@@ -113,7 +115,8 @@
         if (g[0] === 'L' || g[0] === 'R') {
           const s = g[0] === 'L' ? 1 : -1, a = g[1] * Math.PI / 180, r = g[2];
           x += s * r * (Math.sin(t + s * a) - Math.sin(t)); y -= s * r * (Math.cos(t + s * a) - Math.cos(t)); t += s * a;
-        } else {
+        } else if (g[0] === 'O') { x -= SHIFT * Math.sin(t); y += SHIFT * Math.cos(t); }
+        else {
           let l = g[1]; if (l == null) { l = fill ? fill[n] : 0; n++; dirs.push(t); }
           x += l * Math.cos(t); y += l * Math.sin(t);
         }
@@ -123,20 +126,22 @@
     const e = run(), [a, b] = e.dirs, det = Math.cos(a) * Math.sin(b) - Math.sin(a) * Math.cos(b);
     const sol = [(-e.x * Math.sin(b) + e.y * Math.cos(b)) / det, (-e.y * Math.cos(a) + e.x * Math.sin(a)) / det];
     let n = 0; for (const g of segs) if (g[1] == null) g[1] = sol[n++];
-    const T = { def, sol, x: [], y: [], th: [], k: [], h: [], kind: [], cs: 0, ce: 0, end: run(), hills: [] };
+    const T = { def, sol, x: [], y: [], th: [], k: [], h: [], kind: [], pit: [], loops: [], cs: 0, ce: 0, end: run(), hills: [] };
     let x = 0, y = 0, t = 0, pos = 0;
     for (const g of segs) {
       const turn = g[0] === 'L' ? 1 : g[0] === 'R' ? -1 : 0;
-      const len = turn ? g[1] * Math.PI / 180 * g[2] : g[1], m = Math.max(1, Math.round(len / DS)), d = len / m, k = turn / (g[2] || 1);
+      const loop = g[0] === 'O', len = turn ? g[1] * Math.PI / 180 * g[2] : loop ? 2 * Math.PI * g[1] : g[1], m = Math.max(1, Math.round(len / DS)), d = len / m, k = turn / (g[2] || 1);
       if (g[0] === 'C') { T.cs = pos; T.ce = pos + len; }
-      if (g[0] === 'H') T.hills.push([pos, pos + len]);
+      if (loop) T.loops.push({ s: pos, len, r: g[1], x, y, th: t });
+      if (g[0] === 'H' || g[0] === 'T') T.hills.push([pos, pos + len]);
       for (let i = 0; i < m; i++) {
-        const u = i / m;
-        T.x.push(x); T.y.push(y); T.th.push(t); T.k.push(turn ? k : 0); T.kind.push(g[0]);
-        T.h.push(g[0] === 'H' ? g[2] / 2 * (1 - Math.cos(u * 2 * Math.PI)) : g[0] === 'B' ? 0.1 * (1 - Math.cos(u * 2 * Math.PI * Math.round(len / 4))) : 0);
+        const u = i / m, ph = loop ? u * 2 * Math.PI : 0, f = loop ? g[1] * Math.sin(ph) : 0, o = loop ? SHIFT * ease(u) : 0;
+        T.x.push(x + f * Math.cos(t) - o * Math.sin(t)); T.y.push(y + f * Math.sin(t) + o * Math.cos(t)); T.pit.push(ph); T.th.push(t); T.k.push(turn ? k : 0); T.kind.push(g[0]);
+        T.h.push(loop ? g[1] * (1 - Math.cos(ph)) : g[0] === 'T' ? g[2] * ease(Math.min(1, u * len / RAMP, (1 - u) * len / RAMP)) : g[0] === 'H' ? g[2] / 2 * (1 - Math.cos(u * 2 * Math.PI)) : g[0] === 'B' ? 0.1 * (1 - Math.cos(u * 2 * Math.PI * Math.round(len / 4))) : 0);
         (T.s = T.s || []).push(pos + u * len);
-        const tm = t + (turn ? k : 0) * d / 2; x += d * Math.cos(tm); y += d * Math.sin(tm); t += (turn ? k : 0) * d;
+        if (loop) continue; const tm = t + (turn ? k : 0) * d / 2; x += d * Math.cos(tm); y += d * Math.sin(tm); t += (turn ? k : 0) * d;
       }
+      if (loop) { x -= SHIFT * Math.sin(t); y += SHIFT * Math.cos(t); }
       pos += len;
     }
     T.len = pos; T.n = T.x.length;
@@ -150,13 +155,13 @@
     const j = (i + 1) % T.n, e = j ? T.s[j] : T.len;
     return [i, j, (s - T.s[i]) / (e - T.s[i]), s];
   }
-  const ease = u => u * u * (3 - 2 * u);
   // slot = 這圈起跑時的車道（0 左、1 中、2 右）；過橋後 0→1→2→0
   function offset(T, slot, s) {
     const a = (1 - slot) * LW, b = (1 - (slot + 1) % 3) * LW;
     if (s <= T.cs) return a; if (s >= T.ce) return b;
     return a + (b - a) * ease((s - T.cs) / (T.ce - T.cs));
   }
+  const loopAt = (T, s) => T.loops.find(l => s >= l.s && s < l.s + l.len);
   const lift = (T, slot, s) => slot === 2 && s > T.cs && s < T.ce ? 0.45 * (1 - Math.cos((s - T.cs) / (T.ce - T.cs) * 2 * Math.PI)) : 0;
   function ground(T, slot, s) {
     const [i, j, f, q] = locate(T, s); return T.h[i] + (T.h[j] - T.h[i]) * f + lift(T, slot, q);
@@ -165,7 +170,23 @@
     const [i, j, f, q] = locate(T, s), o = offset(T, slot, q);
     let dt = T.th[j] - T.th[i]; while (dt > Math.PI) dt -= 2 * Math.PI; while (dt < -Math.PI) dt += 2 * Math.PI;
     const th = T.th[i] + dt * f, x = T.x[i] + (T.x[j] - T.x[i]) * f, y = T.y[i] + (T.y[j] - T.y[i]) * f;
-    return { x: x - Math.sin(th) * o, y: y + Math.cos(th) * o, th, h: T.h[i] + (T.h[j] - T.h[i]) * f + lift(T, slot, q), k: T.k[i], kind: T.kind[i] };
+    const l = loopAt(T, q); // 迴圈直接用圓算，不用取樣內插；bx、by 是正下方地面上的位置，給鏡頭用
+    if (l) {
+      const u = (q - l.s) / l.len, ph = u * 2 * Math.PI, c = Math.cos(l.th), n = Math.sin(l.th), w = SHIFT * ease(u) + o, bx = l.x - n * w, by = l.y + c * w, f = l.r * Math.sin(ph);
+      return { x: bx + c * f, y: by + n * f, bx, by, th: l.th, h: l.r * (1 - Math.cos(ph)), pit: ph, loop: l, k: 0, kind: 'O' };
+    }
+    return { x: x - Math.sin(th) * o, y: y + Math.cos(th) * o, th, pit: 0, h: T.h[i] + (T.h[j] - T.h[i]) * f + lift(T, slot, q), k: T.k[i], kind: T.kind[i] };
+  }
+  // 給場景用的賽道：迴圈那段沉到地下，另外由 LOOP 畫。前後各補一點，路面才會在入口和出口整齊切斷
+  function flatTrack(T) {
+    if (!T.loops.length) return T; const F = Object.create(T), keys = ['x', 'y', 'th', 'k', 'h', 'kind', 's', 'pit']; for (const k of keys) F[k] = [];
+    const put = (i, o) => { for (const k of keys) F[k].push(o && k in o ? o[k] : T[k][i]); };
+    for (let i = 0; i < T.n; i++) {
+      const O = T.kind[i] === 'O', first = O && T.kind[i - 1] !== 'O', after = !O && i && T.kind[i - 1] === 'O';
+      if (first) { put(i); put(i); } if (after) { put(i, { h: -9 }); put(i); }
+      put(i, O ? { h: -9 } : null);
+    }
+    F.n = F.x.length; return F;
   }
   function rng(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
@@ -174,12 +195,31 @@
     return { sp, slot, s: 0, lap: 0, v: 0, y: 0, vy: 0, air: false, w: 0, bat: 1, pole: 1, outs: 0, wait: 0, t: 0, done: false, dnf: false,
       laps: [], lapT: 0, log: [], top: 0, skill: skill || 1, form: 0.988 + rand() * 0.024 };
   }
+  // 360 度迴圈：太慢會從上面掉下來，太快會壓不住晃出去；掉下來就從迴圈後面再出發
+  function stepLoop(T, c, dt, pole, lp, q) {
+    const sp = c.sp, ph = (q - lp.s) / lp.len * 2 * Math.PI, holding = pole && c.pole > 0; if (holding) c.pole = Math.max(0, c.pole - dt / 4); c.holding = holding;
+    const volt = 0.8 + 0.2 * Math.sqrt(c.bat), f = c.form * c.skill, cen = c.v * c.v / lp.r;
+    c.bat = Math.max(0, c.bat - sp.draw * dt / sp.cap);
+    c.load = cen / ((150 + 32 * sp.stab) * (holding ? 1.35 : 1));
+    if (c.air && c.y - ground(T, c.slot, q) > 0.35) { c.w = 1; c.why = 'fly'; }
+    else if (cen + G * Math.cos(ph) < 0 || (c.v < 2 && ph > 0.8)) { c.w = 1; c.why = 'loopslow'; }
+    else if (c.load > 1) { c.w += (c.load - 1) * dt * 5; c.why = 'loopfast'; } else c.w = Math.max(0, c.w - dt * 1.1);
+    if (c.w >= 1) return out(T, c, q);
+    const a = (sp.fs * f * volt * (1 - c.v / (sp.vm * volt * f)) - sp.roll - sp.cd * c.v * c.v) / sp.mass - G * 0.35 * Math.sin(ph) - (holding ? 5 : 0);
+    c.v = Math.max(0.3, c.v + a * dt); c.top = Math.max(c.top, c.v); c.s = q + c.v * dt; c.air = false; c.vy = 0; c.y = ground(T, c.slot, c.s); return null;
+  }
+  function out(T, c, q) {
+    c.outs++; c.log.push({ lap: c.lap + 1, why: c.why, v: c.v, s: q }); c.outV = c.v; c.v = 0; c.w = 0; c.air = false; c.wait = OUT_WAIT; c.y = ground(T, c.slot, q);
+    if (c.outs >= MAX_OUT) { c.done = true; c.dnf = true; }
+    return 'out';
+  }
   function step(T, c, dt, pole) {
     if (c.done) return null;
     c.t += dt; c.lapT += dt;
     if (c.hold > 0) { c.hold -= dt; return null; }
-    if (c.wait > 0) { c.wait -= dt; if (c.wait <= 0) { c.w = 0; c.y = ground(T, c.slot, c.s); c.vy = 0; c.air = false; return 'back'; } return null; }
+    if (c.wait > 0) { c.wait -= dt; if (c.wait <= 0) { const l = loopAt(T, c.s); if (l) c.s = l.s + l.len + 0.3; c.w = 0; c.y = ground(T, c.slot, c.s); c.vy = 0; c.air = false; return 'back'; } return null; }
     const sp = c.sp, [i, , , q] = locate(T, c.s), k = T.k[i], o = offset(T, c.slot, q), den = 1 - k * o;
+    const lp = loopAt(T, q); if (lp) return stepLoop(T, c, dt, pole, lp, q);
     const e = 0.05, slope = (ground(T, c.slot, q + e) - ground(T, c.slot, q - e)) / (2 * e);
     let ev = null;
     const holding = pole && c.pole > 0; if (holding) c.pole = Math.max(0, c.pole - dt / 4); c.holding = holding;
@@ -215,11 +255,7 @@
       }
       c.air = false; c.y = g1;
     }
-    if (c.w >= 1) {
-      c.outs++; c.log.push({ lap: c.lap + 1, why: c.why, v: c.v, s: q }); c.outV = c.v; c.v = 0; c.w = 0; c.air = false; c.wait = OUT_WAIT; c.y = ground(T, c.slot, q);
-      if (c.outs >= MAX_OUT) { c.done = true; c.dnf = true; }
-      return 'out';
-    }
+    if (c.w >= 1) return out(T, c, q);
     if (ns >= T.len) {
       ns -= T.len; c.lap++; c.slot = (c.slot + 1) % 3; c.laps.push(c.lapT); c.lapT = 0; ev = 'lap';
       if (c.lap >= T.def.laps) { c.done = true; c.time = c.t; ev = 'finish'; }
@@ -246,16 +282,16 @@
     shop: [R('雜貨店阿寶', '#2d7dd2', '#ffffff', {}, 0.93), R('眼鏡小葉', '#37a35a', '#ffe14d', { gear: 'g2' }, 0.95)],
     temple: [R('糖葫蘆阿弟', '#f28c1c', '#ffffff', { motor: 'm2', roller: 'r2' }, 0.97), R('廟口小霸王', '#7a3fb0', '#ffd400', { motor: 'm2', gear: 'g2', roller: 'r2', tire: 't2' }, 0.96)],
     school: [R('短跑健將小琪', '#e84a8a', '#ffffff', { motor: 'm3', gear: 'g2', roller: 'r2', tire: 't2', battery: 'e2' }, 0.94), R('風紀股長', '#1e2a78', '#ff5a3c', { motor: 'm3', gear: 'g2', roller: 'r2', tire: 't2', body: 'b2', battery: 'e2', chassis: 'c2' }, 0.94)],
-    river: [R('釣魚伯的孫子', '#1a9c9c', '#ffffff', { motor: 'm4', gear: 'g2', roller: 'r2', tire: 't2', body: 'b2', battery: 'e2', extra: 'x1' }, 0.96), R('單車隊長', '#c7d21c', '#111111', { motor: 'm4', gear: 'g2', roller: 'r3', tire: 't2', body: 'b2', battery: 'e2', extra: 'x3', chassis: 'c3' }, 0.95)],
-    roof: [R('專櫃小開', '#e9e9ee', '#c8a24a', { motor: 'm4', gear: 'g2', roller: 'r3', tire: 't2', body: 'b4', battery: 'e3', extra: 'x3', chassis: 'c3' }, 0.92), R('遊戲場女王', '#ff4f9a', '#39d0ff', { motor: 'm4', gear: 'g2', roller: 'r4', tire: 't2', body: 'b4', battery: 'e3', extra: 'x3', chassis: 'c3' }, 0.93)],
-    storm: [R('北區冠軍 雷', '#ffd400', '#111111', { motor: 'm4', gear: 'g3', roller: 'r4', tire: 't2', body: 'b4', battery: 'e3', extra: 'x3', chassis: 'c4' }, 0.93), R('衛冕者 黑羽', '#17181c', '#e5261f', { motor: 'm4', gear: 'g3', roller: 'r4', tire: 't2', body: 'b5', battery: 'e3', extra: 'x3', chassis: 'c4' }, 0.95)]
+    river: [R('釣魚伯的孫子', '#1a9c9c', '#ffffff', { motor: 'm4', gear: 'g2', roller: 'r2', tire: 't2', body: 'b2', battery: 'e2', extra: 'x1' }, 0.93), R('單車隊長', '#c7d21c', '#111111', { motor: 'm4', gear: 'g2', roller: 'r3', tire: 't2', body: 'b2', battery: 'e2', extra: 'x3', chassis: 'c3' }, 0.92)],
+    roof: [R('專櫃小開', '#e9e9ee', '#c8a24a', { motor: 'm4', gear: 'g2', roller: 'r3', tire: 't2', body: 'b4', battery: 'e3', extra: 'x3', chassis: 'c3' }, 0.91), R('遊戲場女王', '#ff4f9a', '#39d0ff', { motor: 'm4', gear: 'g2', roller: 'r4', tire: 't2', body: 'b4', battery: 'e3', extra: 'x3', chassis: 'c3' }, 0.91)],
+    storm: [R('北區冠軍 雷', '#ffd400', '#111111', { motor: 'm4', gear: 'g3', roller: 'r4', tire: 't2', body: 'b4', battery: 'e3', extra: 'x3', chassis: 'c4' }, 0.89), R('衛冕者 黑羽', '#17181c', '#e5261f', { motor: 'm4', gear: 'g3', roller: 'r4', tire: 't2', body: 'b5', battery: 'e3', extra: 'x3', chassis: 'c4' }, 0.9)]
   };
 
   // 零件免費模式的電腦車：tools/bots.js 找出來的穩定配法，依 PARTS 的順序
   const OPEN_BOTS = {
     shop: ['c4 b5 m5 g3 t1 r3 e3 x3', 'c4 b4 m5 g4 t2 r4 e3 x2'], temple: ['c4 b4 m4 g3 t1 r4 e3 x1', 'c4 b3 m5 g1 t4 r4 e3 x0'],
-    school: ['c4 b3 m5 g2 t3 r4 e1 x1', 'c3 b5 m5 g1 t1 r4 e2 x0'], river: ['c2 b5 m4 g2 t3 r4 e3 x0', 'c3 b5 m5 g1 t2 r4 e2 x0'],
-    roof: ['c2 b2 m4 g4 t2 r4 e3 x0', 'c2 b5 m5 g3 t2 r4 e1 x0'], storm: ['c4 b4 m4 g4 t4 r4 e2 x0', 'c3 b3 m5 g4 t4 r3 e2 x0']
+    school: ['c4 b1 m4 g3 t1 r4 e3 x2', 'c4 b2 m5 g2 t2 r4 e1 x1'], river: ['c3 b1 m5 g2 t2 r4 e2 x2', 'c4 b5 m5 g4 t4 r4 e1 x3'],
+    roof: ['c4 b3 m4 g4 t4 r4 e3 x2', 'c4 b3 m5 g2 t1 r4 e2 x3'], storm: ['c4 b4 m3 g3 t4 r4 e3 x2', 'c4 b4 m4 g3 t1 r4 e2 x3']
   };
   function botFor(track, n, open) {
     const r = RIVALS[track][n % 2]; if (!open) return r; const ids = OPEN_BOTS[track][n % 2].split(' ');
@@ -267,5 +303,5 @@
     while (!c.done && n++ < 120 * 240) step(T, c, 1 / 120, autoPole(c, 0.9));
     return c;
   }
-  root.SIM = { PARTS, WIRES, START, TRACKS, RIVALS, botFor, LW, find, windMotor, spec, topSpeed, buildTrack, locate, offset, lift, ground, pose, rng, mkCar, step, autoPole, launch, progress, rank, simulate };
+  root.SIM = { PARTS, WIRES, START, TRACKS, RIVALS, botFor, LW, find, windMotor, spec, topSpeed, SHIFT, ease, loopAt, flatTrack, buildTrack, locate, offset, lift, ground, pose, rng, mkCar, step, autoPole, launch, progress, rank, simulate };
 })(typeof window === 'undefined' ? module.exports : window);

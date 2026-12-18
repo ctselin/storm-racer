@@ -20,20 +20,20 @@
   const B = (act, label, cls, arg, more) => { const a = esc(arg == null ? '' : arg); return `<button type="button" class="${cls || ''}" data-act="${act}" data-arg="${a}" data-k="${act}${a}" ${more || ''}>${label}</button>`; };
   const off = v => v ? 'disabled' : '';
 
-  const TIPS = { school: '急彎在長直線後面。先換導輪和輪胎顧好抓地力，再加馬達；車子一晃就按住導桿。' }; // 難關提示
+  const TIPS = { school: '急彎在長直線後面。先換導輪和輪胎顧好抓地力，再加馬達；車子一晃就按住導桿。', river: '進迴圈前要有速度，太慢會從上面掉下來。換扭力夠的馬達和好一點的電池；在迴圈前不要按導桿，會減速。', storm: '兩個迴圈連在一起，中間沒有多少距離加速。扭力、續航和落地穩定都要顧到。' }; // 難關提示
   const maps = {};
   function mapOf(id) {
     if (maps[id]) return maps[id];
     const T = S.buildTrack(S.TRACKS.find(t => t.id === id)), xs = T.x, ys = T.y.map(y => -y), x0 = Math.min(...xs) - 4, y0 = Math.min(...ys) - 4, w = Math.max(...xs) - x0 + 4, h = Math.max(...ys) - y0 + 4;
     let d = ''; for (let i = 0; i < T.n; i += 4) d += (i ? 'L' : 'M') + xs[i].toFixed(1) + ' ' + ys[i].toFixed(1);
-    return maps[id] = { box: [x0, y0, w, h].map(v => v.toFixed(1)).join(' '), d: d + 'Z', w };
+    return maps[id] = { loops: T.loops.map(l => { const p = S.pose(T, 1, l.s + l.len / 2); return [p.bx, -p.by]; }), box: [x0, y0, w, h].map(v => v.toFixed(1)).join(' '), d: d + 'Z', w };
   }
   function svgMap(id, dots, marks) {
     const m = mapOf(id), k = m.w / 60;
-    return `<svg viewBox="${m.box}" role="img" aria-label="賽道形狀"><path class="r" d="${m.d}" fill="none" stroke-width="${(3.4 * k).toFixed(2)}" stroke-linejoin="round"/><path d="${m.d}" fill="none" stroke="#fff" stroke-width="${(1.7 * k).toFixed(2)}" stroke-linejoin="round"/>${(dots || []).map(c => `<circle r="${(2.4 * k).toFixed(2)}" fill="${esc(c)}" stroke="#17181c" stroke-width="${(0.7 * k).toFixed(2)}"/>`).join('')}${(marks || []).map(m => crashMark(m, k)).join('')}</svg>`;
+    return `<svg viewBox="${m.box}" role="img" aria-label="賽道形狀"><path class="r" d="${m.d}" fill="none" stroke-width="${(3.4 * k).toFixed(2)}" stroke-linejoin="round"/><path d="${m.d}" fill="none" stroke="#fff" stroke-width="${(1.7 * k).toFixed(2)}" stroke-linejoin="round"/>${m.loops.map(([x, y]) => `<circle class="loop" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(3.6 * k).toFixed(2)}" fill="none" stroke="#ffd400" stroke-width="${(1.5 * k).toFixed(2)}"><title>360 度迴圈</title></circle>`).join('')}${(dots || []).map(c => `<circle r="${(2.4 * k).toFixed(2)}" fill="${esc(c)}" stroke="#17181c" stroke-width="${(0.7 * k).toFixed(2)}"/>`).join('')}${(marks || []).map(m => crashMark(m, k)).join('')}</svg>`;
   }
 
-  const whyText = w => w === 'corner' ? '彎道甩出去' : '跳台落地不穩';
+  const whyText = w => ({ corner: '彎道甩出去', loopslow: '迴圈速度不夠，掉下來', loopfast: '迴圈衝太快，晃出去' })[w] || '跳台落地不穩';
   const crashMark = (m, k) => { const r = 3 * k, x = m.x, y = m.y; return `<path class="crash" d="M${(x - r).toFixed(1)} ${(y - r).toFixed(1)}L${(x + r).toFixed(1)} ${(y + r).toFixed(1)}M${(x + r).toFixed(1)} ${(y - r).toFixed(1)}L${(x - r).toFixed(1)} ${(y + r).toFixed(1)}" fill="none" stroke-width="${(2 * k).toFixed(2)}" stroke-linecap="round"><title>第 ${m.lap} 圈，${whyText(m.why)}</title></path>`; };
   const crashAt = (T, l) => { const p = S.pose(T, 1, l.s); return { ...l, x: p.x, y: -p.y }; };
 
@@ -150,7 +150,7 @@
       <div class="call"><div class="lamps"><i></i><i></i><i></i></div><div id="h-call" aria-live="polite"></div></div>
       <section class="dash"><div class="speed"><span id="h-v">0.0</span> <small>km/h</small></div><div class="stat"><span>電量</span><span class="meter"><i id="h-bat"></i></span><b id="h-batn"></b></div><div class="stat"><span>晃動</span><span class="meter w"><i id="h-w"></i></span><b id="h-wn"></b></div></section>
       ${st().pole < 2 || (k === 'solo' && TIPS[def.id] && !(st().rank[def.id] <= 2)) ? '<p class="hint polehint" id="h-hint">車子開始晃，就按住這裡過彎</p>' : ''}<button type="button" class="polebtn" id="h-pole"><span>按一下起跑</span><small>綠燈亮的瞬間</small></button></div>`);
-    hud = { place: $('.place'), lap: $('#h-lap'), v: $('#h-v'), bat: $('#h-bat'), batn: $('#h-batn'), w: $('#h-w'), wn: $('#h-wn'), pole: $('#h-pole'), call: $('#h-call'), hint: $('#h-hint'), lamps: $('.lamps'), dots: [...document.querySelectorAll('.map circle')], n: 0 };
+    hud = { place: $('.place'), lap: $('#h-lap'), v: $('#h-v'), bat: $('#h-bat'), batn: $('#h-batn'), w: $('#h-w'), wn: $('#h-wn'), pole: $('#h-pole'), call: $('#h-call'), hint: $('#h-hint'), lamps: $('.lamps'), dots: [...document.querySelectorAll('.map circle:not(.loop)')], n: 0 };
     const p = hud.pole; p.oncontextmenu = e => e.preventDefault();
     p.addEventListener('pointerdown', e => { e.preventDefault(); try { p.setPointerCapture(e.pointerId); } catch (x) { /* 有些瀏覽器不支援 */ } down(); });
     for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) p.addEventListener(n, up);
@@ -184,7 +184,9 @@
   }
   function up() { if (race) race.setPole(false); }
   function tipFor(R, c) {
-    const corner = c.log.filter(l => l.why === 'corner').length, jump = c.log.length - corner;
+    const corner = c.log.filter(l => l.why === 'corner').length, slow = c.log.filter(l => l.why === 'loopslow').length, fast = c.log.filter(l => l.why === 'loopfast').length, jump = c.log.length - corner - slow - fast;
+    if (slow && slow >= corner && slow >= jump) return `在迴圈掉下來 ${slow} 次，速度不夠。換扭力大的馬達、減輕重量或換好一點的電池，進迴圈前不要按導桿。`;
+    if (fast && fast >= corner && fast >= jump) return `在迴圈晃出去 ${fast} 次，車速太快。裝制震錘、換穩一點的底盤，或在迴圈裡按導桿。`;
     if (corner && corner >= jump) return `在彎道甩出去 ${corner} 次。換抓地力好的導輪或上蓋，進彎前按導桿，或把齒輪換慢一點。`;
     if (jump) return `跳台落地不穩，飛出去 ${jump} 次。裝海綿煞車或制震錘試試。`;
     if (R.maxLoad < 0.8) return '過彎還很有餘裕，可以換更快的馬達或齒輪。';

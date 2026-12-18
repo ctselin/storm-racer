@@ -20,6 +20,8 @@
   }
   d.customs = customs(d.customs); const cc = cleanCar({ paint: d.paint }); d.paint = cc.paint;
   for (const key of ['build', 'openBuild']) for (const k in S.PARTS) if (!S.find(k, d[key][k]) && !(k === 'motor' && d.customs.some(m => m.id === d[key].motor))) d[key][k] = S.START[k];
+  // 賽道改過形狀，舊的最佳時間就不能比了；名次與解鎖保留
+  d.rev = d.rev || {}; for (const t of S.TRACKS) if ((d.rev[t.id] || 1) !== (t.rev || 1)) { delete d.best[t.id]; delete d.test[t.id]; d.rev[t.id] = t.rev; }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) { /* 無痕模式 */ } };
   const buildOf = open => open ? d.openBuild : d.build;
   const myCar = open => { const b = buildOf(open), m = d.customs.find(x => x.id === b.motor); return cleanCar({ build: b, motor: m, paint: d.paint }); };

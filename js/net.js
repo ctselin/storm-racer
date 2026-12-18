@@ -54,18 +54,19 @@
   const cleanName = s => String(s == null ? '' : s).replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, 8) || '玩家';
   const BOTS = ['電腦阿寶', '電腦小葉'];
   /* 事件：onroom(room)、onstart(info)、onsnap(from, snap)、ongone(id)、onresult(r)、onclose(原因) */
+  const VER = 2, OLD = '兩邊的遊戲版本不同，都重新整理網頁再試一次'; // 賽道或物理有改就加一，避免兩邊算出不同結果
   class Room {
     constructor(link) { this.link = link; this.offset = 0; this.cb = {}; link.onmsg = (f, m) => { try { this.msg(f, m); } catch (e) { console.warn('略過一則看不懂的訊息', e); } }; link.onleave = id => this.gone(id); }
     static async host(link, name, car) {
       let code, err; for (let i = 0; i < 5; i++) { code = String(1000 + Math.floor(Math.random() * 9000)); try { await link.host(code); err = null; break; } catch (e) { err = e; if (e.type !== 'unavailable-id') break; } }
       if (err) throw new Error(err.type ? '開房失敗，等一下再試' : err.message);
       const r = new Room(link); r.isHost = true; r.me = link.id;
-      r.room = { code, track: 'shop', mode: 'open', phase: 'lobby', race: 0, champ: null, players: [{ id: r.me, name: cleanName(name), car: STORE.cleanCar(car), ready: true, wins: 0, bot: false }] }; return r;
+      r.room = { ver: VER, code, track: 'shop', mode: 'open', phase: 'lobby', race: 0, champ: null, players: [{ id: r.me, name: cleanName(name), car: STORE.cleanCar(car), ready: true, wins: 0, bot: false }] }; return r;
     }
     static async join(link, code, name, car) {
       await link.join(code); const r = new Room(link); r.me = link.id; r.host = link.hostId;
       const first = wait(new Promise((ok, no) => { r.first = ok; r.refuse = no; }), 8000, '房主沒有回應');
-      link.send(r.host, { t: 'hello', name: cleanName(name), car }); await first; for (let i = 0; i < 6; i++) setTimeout(() => link.send(r.host, { t: 'ping', at: Date.now() }), i * 250); return r;
+      link.send(r.host, { t: 'hello', ver: VER, name: cleanName(name), car }); await first; for (let i = 0; i < 6; i++) setTimeout(() => link.send(r.host, { t: 'ping', at: Date.now() }), i * 250); return r;
     }
     get self() { return this.room.players.find(p => p.id === this.me); }
     now() { return Date.now() + this.offset; } // 房主時鐘
@@ -77,6 +78,7 @@
         const p = this.room.players.find(x => x.id === from), R = this.room;
         if (m.t === 'ping') return this.link.send(from, { t: 'pong', at: m.at, host: Date.now() });
         if (m.t === 'hello' && !p) {
+          if (m.ver !== VER) { this.link.send(from, { t: 'no', why: OLD }); return this.link.kick(from); }
           const bot = R.players.findIndex(x => x.bot);
           if (R.phase !== 'lobby' || (R.players.length >= 3 && bot < 0)) { this.link.send(from, { t: 'no', why: R.phase !== 'lobby' ? '這個房間正在比賽，等他們跑完再進來' : '房間滿了，一場最多 3 人' }); return this.link.kick(from); }
           if (R.players.length >= 3) R.players.splice(bot, 1);
@@ -89,7 +91,7 @@
       } else if (from === this.host) {
         if (m.t === 'pong') { const rtt = Date.now() - m.at; if (this.rtt == null || rtt < this.rtt) { this.rtt = rtt; this.offset = m.host + rtt / 2 - Date.now(); } }
         if (m.t === 'no') { const why = String(m.why).slice(0, 60); this.refuse && this.refuse(new Error(why)); this.leave(); }
-        if (m.t === 'room') { const r = this.read(m.room); if (!r) return; this.room = r; if (this.first) { this.first(); this.first = null; } this.fire('onroom', r); }
+        if (m.t === 'room') { if (!m.room || m.room.ver !== VER) { this.refuse && this.refuse(new Error(OLD)); return this.leave(); } const r = this.read(m.room); if (!r) return; this.room = r; if (this.first) { this.first(); this.first = null; } this.fire('onroom', r); }
         if (m.t === 'start' && this.room) this.fire('onstart', { at: +m.at, seed: m.seed >>> 0, slots: m.slots });
         if (m.t === 'snap') this.fire('onsnap', m.from, m.a);
         if (m.t === 'result' && Array.isArray(m.r)) this.fire('onresult', m.r);

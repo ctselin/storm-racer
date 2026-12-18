@@ -55,6 +55,7 @@ body[data-screen=title] #view{visibility:hidden}
 .track .go button{width:100%;font-size:17px}
 .track.lock:before{filter:saturate(.75) brightness(.82)}
 path.r{stroke:#e62037}
+circle.loop{stroke:var(--gold);fill:#0c111b;filter:drop-shadow(0 0 1px #090d16)}
 .rivals{background:radial-gradient(ellipse,#323945,#10141b);border-radius:4px}
 .rivals figure{display:grid;grid-template-columns:54% auto;align-items:center}
 .rivals figcaption{font-size:14px;font-weight:700}

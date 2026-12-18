@@ -84,6 +84,99 @@
     storm:  [5,'#2b3953','#2b3546','#aecaff',.65,.54,'#a6b1bd']
   };
 
+  // 迴圈外沿與跳台側板。貼圖長軸順著行車方向，箭頭和螺帽都印在同一層。
+  function fascia(storm,jump){
+    const map=MODELS.graphic(128,512,c=>{
+      c.translate(0,512);c.rotate(-Math.PI/2);
+      c.fillStyle='#222d40';c.fillRect(0,0,512,128);
+      c.fillStyle='#111722';c.fillRect(4,19,504,90);
+      c.fillStyle='#526078';c.fillRect(7,22,498,4);
+      c.fillStyle=storm?'#68e6ff':'#eef0f2';c.fillRect(0,114,512,9);
+      c.fillStyle=jump?'#ffbc36':'#dc2136';c.fillRect(0,0,512,15);
+      for(let i=0;i<3;i++){
+        const x=54+i*66;
+        c.beginPath();c.moveTo(x,34);c.lineTo(x+38,34);c.lineTo(x+72,65);
+        c.lineTo(x+38,96);c.lineTo(x,96);c.lineTo(x+34,65);c.closePath();
+        c.fillStyle=jump?'#ffc242':i===2?'#f22840':'#f4f5f7';c.fill();
+      }
+      c.fillStyle=storm?'#6ee9ff':'#355da1';c.fillRect(284,51,158,24);
+      c.fillStyle='#d6e1ed';c.fillRect(285,51,158,4);
+      for(const x of [24,488]){
+        c.fillStyle='#adb4c1';c.beginPath();c.arc(x,65,10,0,Math.PI*2);c.fill();
+        c.fillStyle='#383d47';c.fillRect(x-5,63,10,4);
+      }
+      c.fillStyle='#080e18';c.fillRect(0,0,5,128);
+    });
+    map.wrapT=T3.RepeatWrapping;
+    return mat('#ffffff',{map,roughness:.39,...(storm?{emissive:'#bbbbbb',emissiveMap:map}:{})});
+  }
+
+  function loop(T,l){
+    const g=new T3.Group(),N=120,w=SIM.LW/2,H=.3;
+    const id=T.def.theme,storm=id==='storm',floor=places[id][6];
+    const {fm,wall,lip}=MODELS.trackFinish({floor,wall:'#a4a7ad'});
+    const edge=fascia(storm,false),frame=mat('#313c50',{roughness:.48});
+    const red=mat('#cc1a33',{roughness:.34});
+    const reflector=storm?new T3.MeshBasicMaterial({color:lin('#95f5ff')}):lip;
+    const at=(k,u,o,h)=>LOOP.at(T,l,k,u,o,h);
+    const strip=(k,a,b,m,repeat=4)=>MODELS.ribbon(g,N,i=>{
+      const u=i/N;
+      return [at(k,u,...a),at(k,u,...b),repeat*u];
+    },m);
+    // 內壁沿用直道的 0.05 壁厚。共用隔板只需要兩面和一條頂面。
+    for(let k=0;k<3;k++){
+      strip(k,[-w,0],[w,0],fm);
+      for(const s of [-1,1]){
+        const o=s*(w-.05);
+        strip(k,[o,0],[o,H],wall);
+      }
+      strip(k,[w-.05,H],[k===0?w:w+.05,H],lip);
+    }
+    strip(2,[-w,H],[-w+.05,H],lip);
+    strip(1,[-3*w,-.091],[3*w,-.091],frame);
+    for(const s of [-1,1]){
+      const k=s>0?0:2;
+      strip(k,[s*w,-.091],[s*w,H],edge,12);
+      if(storm)strip(k,[s*(w+.003),.233],[s*(w+.003),.252],reflector);
+    }
+    // 背部加強筋按圓周法線轉向，不凸入路面。
+    const up=new T3.Vector3(0,1,0);
+    const beam=(a,b,width,depth,m)=>{
+      const v=new T3.Vector3(...a),d=new T3.Vector3(...b).sub(v);
+      const o=MODELS.box(width,d.length(),depth,m,...v.addScaledVector(d,.5).toArray());
+      o.quaternion.setFromUnitVectors(up,d.normalize());g.add(o);
+    };
+    for(let i=1;i<12;i++){
+      const u=i/12;
+      const rib=MODELS.box(.096,.085,6*w+.072,i%3===0?red:frame,...at(1,u,0,-.123));
+      rib.rotation.set(0,l.th,u*2*Math.PI,'YZX');g.add(rib);
+    }
+    // 當車往左移道，進口右側是追車鏡頭。前座落在兩段路間，後座在出口側。
+    for(const s of [-1,1]){
+      const u=s>0?.25:.75;
+      const point=(dx,y,dz=0)=>{
+        const p=at(1,u,s>0?1.34:1.1, -dx);
+        return [p[0]-Math.sin(l.th)*dz,y,p[2]-Math.cos(l.th)*dz];
+      };
+      const block=(x,y,a,b,d,m)=>{
+        const o=MODELS.box(a,b,d,m,...point(x,y));o.rotation.y=l.th;g.add(o);
+      };
+      block(.83,-.211,1.99,.184,.53,frame);
+      block(.83,-.098,1.78,.05,.43,red);
+      beam(point(.21,-.09),point(.21,l.r),.22,.27,frame);
+      beam(point(1.55,-.09),point(.21,l.r-.09),.19,.22,red);
+      beam(point(.21,l.r*.35),point(.92,l.r*.45),.106,.17,frame);
+      block(.21,l.r,.28,.38,.39,red);
+      block(.21,.09,.39,.32,.36,frame);
+      for(const dz of [-.21,.21]){
+        const pin=MODELS.cyl(.079,.052,wall,...point(.21,l.r,dz),8);
+        pin.rotation.set(Math.PI/2,l.th,0,'YXZ');g.add(pin);
+      }
+    }
+    g.name='360 / '+(T.loops.indexOf(l)+1);
+    return MODELS.batch(g);
+  }
+
   function surface(id) {
     const tex=MODELS.graphic(512,512,g=>{
       const random=SIM.rng(752);
@@ -107,6 +200,34 @@
     tex.wrapS=tex.wrapT=T3.RepeatWrapping;tex.repeat.set(id==='shop'?21:49,49);
     return tex;
   }
+  // 龍背與平台：外牆貼警示側板。跳台和迴圈前的路面印箭頭，提醒前面要有速度。
+  function jumps(T,storm){
+    const g=new T3.Group(),w=SIM.LW/2;
+    if(!T.hills.length&&!T.loops.length)return g;
+    const at=(i,k,o,y)=>{
+      const off=SIM.offset(T,k,T.s[i])+o,a=T.th[i];
+      return [T.x[i]-Math.sin(a)*off,T.h[i]+SIM.lift(T,k,T.s[i])+y,-(T.y[i]+Math.cos(a)*off)];
+    };
+    const span=(a,b)=>{const r=[];for(let i=0;i<T.n;i++)if(T.h[i]!==-9&&T.s[i]>=a-.11&&T.s[i]<=b+.11)r.push(i);return r;};
+    const strip=(ids,k,a,b,v,m)=>MODELS.ribbon(g,ids.length-1,j=>[at(ids[j],k,...a),at(ids[j],k,...b),v(T.s[ids[j]])],m,false);
+    if(T.hills.length){
+      const edge=fascia(storm,true);
+      for(const [a,b] of T.hills){
+        const ids=span(a,b),turns=Math.round((b-a)/1.6)/(b-a);
+        // 貼在外牆外側 4 mm，不佔車道
+        for(const s of [-1,1])strip(ids,s>0?0:2,[s*(w+.006),-.12],[s*(w+.006),.297],x=>(x-a)*turns,edge);
+      }
+    }
+    const arrows=MODELS.graphic(128,256,c=>{
+      c.strokeStyle='#f2a51d';c.lineWidth=25;c.lineJoin='miter';
+      for(const y of [70,150,230]){c.beginPath();c.moveTo(16,y);c.lineTo(64,y-46);c.lineTo(112,y);c.stroke();}
+    });
+    const paint=mat('#ffffff',{map:arrows,transparent:true,depthWrite:false,roughness:.5,polygonOffset:true,polygonOffsetFactor:-2});
+    const starts=[...T.hills.map(h=>h[0]),...T.loops.map(l=>l.s)].filter(a=>!T.hills.some(h=>Math.abs(h[1]-a)<.5));
+    for(const a of starts)for(let k=0;k<3;k++)strip(span(a-2.6,a-.8),k,[w-.14,.004],[-w+.14,.004],x=>(x-a+2.6)/1.8,paint);
+    return MODELS.batch(g);
+  }
+
   function stage(T,def=T.def){
     const id=def.theme,[index,sky,ground,key,sunI,hemi,floor]=places[id]||places.shop;
     const sc=new T3.Scene(),dispose=studio(sc),r=SIM.rng(77);
@@ -123,7 +244,7 @@
     radius+=9;
     const groundMesh=mesh(new T3.PlaneGeometry(200,200),mat(ground,{map:surface(id),roughness:id==='storm'?.38:.68,envMapIntensity:.14}),x,-.305,z);
     groundMesh.rotation.x=-Math.PI/2;groundMesh.castShadow=false;
-    sc.add(groundMesh,track(T,c));
+    sc.add(groundMesh,track(T,c),jumps(T,id==='storm'));
     // 整圈共用一張貼圖，環境只放在最外車道之外。
     const backdrop=new T3.MeshBasicMaterial({color:lin(sky),side:T3.DoubleSide,fog:false});
     const geo=new T3.CylinderGeometry(radius,radius,radius*.29,126,1,true);
@@ -230,5 +351,5 @@
     dial.rotation.x=-Math.PI/2;dial.castShadow=false;sc.add(dial);
     return {scene:sc,sun,dispose};
   }
-  window.ART = Object.assign(window.ART || {}, { stage, garage });
+  window.ART = Object.assign(window.ART || {}, { stage, garage, loop });
 })();

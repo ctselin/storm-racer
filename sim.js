@@ -66,17 +66,17 @@
   };
   for (const g of PARTS.body.guest) { const b = PARTS.body.items.find(p => p.id === g.as); Object.assign(g, { name: '私人車', num: b.num, price: 0, note: '', paint: b.paint }); }
   /* 絕招：每場一次。dur 秒數；fs 推力、vm 極速、cd 風阻、hold 抓地、cl 過彎耗損、g 空中重力都是倍數；stab 是加值。
-     turn 只在彎道有效，push 是額外加速度；kick 是每進一個新的彎就加的車速；tail 是最後幾秒收招，只剩抓地和穩定；pop 是上跳台時多給的起跳速度；hop 是平地起飛的速度，前面沒有迴圈、跳台就飛，飛著的時候彎道也能越過；jet 是第一次飛行中的推力；spin 只影響畫面。私人車的名字放在私人檔 */
+     turn 只在彎道有效，push 是額外加速度；kick 是每進一個新的彎就加的車速；tail 是最後幾秒收招，只剩抓地和穩定；pop 是上跳台時多給的起跳速度；hop 是平地起飛的速度，前面沒有迴圈、跳台就飛，飛著的時候彎道也能越過；jet 是第一次飛行中的推力；steady 是過彎類：加速不超過過得去的速度，收招時太快會先減速；spin 只影響畫面。私人車的名字放在私人檔 */
   const PLAIN = { fs: 1, vm: 1, cd: 1, hold: 1, cl: 1, g: 1, stab: 0, push: 0 };
   const SKILLS = {
     b1: { name: '順風', color: '#7fe3ff', dur: 4, fs: 1.45, vm: 1.12, hold: 1.2, stab: 2, note: '加速又不太會飛，哪裡都能用' },
     b2: { name: '赤焰衝刺', color: '#ff5a2c', dur: 4.2, tail: 1.8, fs: 1.9, vm: 1.18, hold: 1.22, stab: 2, note: '衝得最猛，彎道前別按' },
     b3: { name: '鐵甲衝撞', color: '#ffb02e', dur: 4, fs: 1.55, vm: 1.09, hold: 1.2, stab: 6, note: '落地不晃，適合跳台和出彎' },
-    b4: { name: '燕子迴旋', color: '#8fd0ff', dur: 4.5, fs: 1.35, vm: 1.08, hold: 1.45, cl: 0.1, note: '過彎幾乎不掉速' },
+    b4: { name: '燕子迴旋', color: '#8fd0ff', dur: 6, tail: 1.5, steady: true, fs: 1.35, vm: 1.08, hold: 1.6, cl: 0.1, stab: 5, note: '過彎幾乎不掉速，也很穩' },
     b5: { name: '破浪', color: '#2fa4ff', dur: 5, tail: 1.2, cd: 0.2, vm: 1.1, fs: 1.15, hold: 1.18, note: '風阻變小，長直線用' },
     k2: { name: '絕招', color: '#4f8cff', dur: 4.2, tail: 1.6, fs: 1.9, vm: 1.18, hold: 1.2, g: 0.6, stab: 8, pop: 4.5, hop: 10, jet: 11, spin: true, note: '旋轉飛起來再爆衝，彎道也能飛過去；跳台前按飛更遠' },
-    k6: { name: '絕招', color: '#ff4a55', dur: 4, turn: { hold: 1.6, cl: 0, push: 4.5 }, note: '彎道裡越跑越快，直線沒有效果' },
-    k11: { name: '絕招', color: '#ffd12e', dur: 6, fs: 1.1, hold: 1.4, kick: 2.6, note: '每進一個彎就加速，連續彎最強' }
+    k6: { name: '絕招', color: '#ff4a55', dur: 5.5, tail: 1.5, steady: true, hold: 1.6, stab: 5, turn: { hold: 1.6, cl: 0, push: 6.5, stab: 5 }, note: '彎道裡越跑越快又不會甩出去，直線沒有效果' },
+    k11: { name: '絕招', color: '#ffd12e', dur: 7.5, tail: 1.5, steady: true, fs: 1.1, hold: 1.6, stab: 5, kick: 3.4, note: '每進一個彎就加速，而且抓得很穩，連續彎最強' }
   };
   for (const id in SKILLS) { const k = SKILLS[id]; k.id = id; k.tail = k.tail || 0; k.turn = k.turn ? { ...PLAIN, ...k.turn } : null; for (const n in PLAIN) if (!(n in k)) k[n] = PLAIN[n]; k.after = { ...PLAIN, hold: k.hold, stab: k.stab, cl: k.cl, g: k.g }; }
   for (const p of PARTS.body.items.concat(PARTS.body.guest)) p.sk = SKILLS[p.id] || SKILLS[p.as]; // 還沒有專屬絕招的私人車，先用代用車的
@@ -232,7 +232,8 @@
       laps: [], lapT: 0, log: [], top: 0, sk: 0, skUsed: 0, skN: 0, skK: 0, skill: skill || 1, form: 0.988 + rand() * 0.024 };
   }
   // 絕招現在的效果；沒在用就是 PLAIN，數值完全不變
-  const fxOf = (c, k) => { const e = c.sp.sk; return !(c.sk > 0) || !e ? PLAIN : e.turn ? (k ? e.turn : PLAIN) : c.sk <= e.tail ? e.after : e; };
+  const fxOf = (c, k) => { const e = c.sp.sk; return !(c.sk > 0) || !e ? PLAIN : c.sk <= e.tail ? e.after : e.turn ? (k ? e.turn : e.after) : e; };
+  const cornerV = (sp, k, den, f) => Math.sqrt(f * sp.hold * den / Math.abs(k)); // 抓地用到 f 倍時的車速
   const canSkill = c => !!c.sp.sk && !c.skUsed && !c.done && !(c.wait > 0) && !(c.hold > 0) && c.t > 0;
   function useSkill(c) { if (!canSkill(c)) return false; c.sk = c.sp.sk.dur; c.skUsed = 1; c.skN = 0; c.skK = 0; return true; }
   // 360 度迴圈：太慢會從上面掉下來，太快會壓不住晃出去；掉下來就從迴圈後面再出發
@@ -265,7 +266,12 @@
     let ev = null;
     const holding = pole && c.pole > 0; if (holding) c.pole = Math.max(0, c.pole - dt / 4); c.holding = holding;
     let a = -sp.cd * fx.cd * c.v * c.v / sp.mass + fx.push;
-    if (c.sk > 0 && sp.sk.kick) { if (k && k !== c.skK) { c.skN++; c.v += sp.sk.kick; } c.skK = k; }
+    if (c.sk > sp.sk.tail && sp.sk.kick) { if (k && k !== c.skK) { c.skN++; c.v += Math.min(sp.sk.kick, Math.max(0, cornerV(sp, k, den, 1.2) - c.v)); } c.skK = k; }
+    if (c.sk > 0 && sp.sk.steady) { // 過彎類絕招：發動中不超過抓地上限，收招時連前面的彎也先減好速
+      const late = c.sk <= sp.sk.tail; let lim = k ? cornerV(sp, k, den, late ? 0.95 : 1.25) : 1e9;
+      if (late) for (let d = 1; d <= 9; d += 2) { const z = locate(T, q + d)[0]; if (T.k[z]) lim = Math.min(lim, cornerV(sp, T.k[z], 1 - T.k[z] * o, 0.95) + d * 0.5); }
+      if (c.v > lim) { a -= 16; if (late && k && c.sk < 0.05) c.sk = 0.05; }
+    }
     if (!c.air) {
       const volt = 0.8 + 0.2 * Math.sqrt(c.bat), f = c.form * c.skill;
       a += sp.fs * fx.fs * f * volt * (1 - c.v / (sp.vm * fx.vm * volt * f)) / sp.mass - sp.roll / sp.mass - G * 0.35 * slope;

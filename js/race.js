@@ -10,7 +10,7 @@
       this.cars = o.entrants.map((e, i) => {
         const r = S.rng(o.seed * 31 + i * 977 + 5), c = S.mkCar(e.spec, e.slot, r, e.skill);
         c.y = S.ground(this.T, c.slot, 0); c.tick = 0; c.seen = 0; c.err = 0; c.poleOn = false; c.hold = 0;
-        if (e.bot) { c.v = 3 + r() * 5; c.launched = true; c.lim = 0.9 + r() * 0.12; } return c;
+        if (e.bot) { c.v = 3 + r() * 5; c.launched = true; c.lim = 0.9 + r() * 0.12; c.skill *= 0.975 + r() * 0.05; } return c; // 對手每場狀況不同，重跑才有變化
       });
       this.mine = o.entrants.findIndex(e => e.id === o.me);
     }

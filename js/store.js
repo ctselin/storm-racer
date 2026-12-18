@@ -1,7 +1,7 @@
 /* 存檔：獎金、零件、改裝、成績。只放在玩家自己的瀏覽器 */
 (function () {
   const KEY = 'bf4-save', hex = /^#[0-9a-f]{6}$/i, S = SIM;
-  const fresh = () => ({ v: 1, name: '', money: 300, owned: Object.values(S.START), build: { ...S.START }, openBuild: { ...S.START, chassis: 'c3', body: 'b2', motor: 'm4', gear: 'g2', tire: 't2', roller: 'r3', battery: 'e2', extra: 'x1' }, customs: [], paint: { color: '#f6f6f2', stripe: '#c20e28', accent: '#1649a7' }, rank: {}, best: {}, sound: true, cam: 0 });
+  const fresh = () => ({ v: 1, name: '', money: 300, owned: Object.values(S.START), build: { ...S.START }, openBuild: { ...S.START, chassis: 'c3', body: 'b2', motor: 'm4', gear: 'g2', tire: 't2', roller: 'r3', battery: 'e2', extra: 'x1' }, customs: [], paint: { color: '#f6f6f2', stripe: '#c20e28', accent: '#1649a7' }, rank: {}, best: {}, test: {}, pole: 0, sound: true, cam: 0 });
   let d = fresh();
   try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && j.v === 1) d = Object.assign(d, j); } catch (e) { /* 沒有存檔或無法讀取 */ }
   const customs = list => (Array.isArray(list) ? list : []).slice(0, 3).map(cleanMotor).filter(Boolean);
@@ -37,9 +37,10 @@
   function dropMotor(id) { d.customs = d.customs.filter(m => m.id !== id); for (const b of [d.build, d.openBuild]) if (b.motor === id) b.motor = 'm1'; save(); }
   const unlocked = i => i === 0 || (d.rank[S.TRACKS[i - 1].id] || 9) <= 2;
   // 名次有進步拿全額，重跑拿四成
+  const prize = (track, rank) => { const base = track.prize[rank - 1] || 0; return rank < (d.rank[track.id] || 9) ? base : Math.round(base * 0.4 / 10) * 10; };
   function reward(track, rank, time) {
-    const old = d.rank[track.id] || 9, base = track.prize[rank - 1] || 0, got = rank < old ? base : Math.round(base * 0.4 / 10) * 10;
+    const old = d.rank[track.id] || 9, got = prize(track, rank);
     d.money += got; d.rank[track.id] = Math.min(old, rank); const rec = !!time && (!d.best[track.id] || time < d.best[track.id]); if (rec) d.best[track.id] = time; save(); return { got, rec };
   }
-  window.STORE = { get d() { return d; }, save, buildOf, myCar, cleanCar, specOf, lookOf, owns, buy, equip, addMotor, dropMotor, unlocked, reward, WIND_COST, reset() { d = fresh(); save(); } };
+  window.STORE = { get d() { return d; }, save, buildOf, myCar, cleanCar, specOf, lookOf, owns, buy, equip, addMotor, dropMotor, unlocked, prize, reward, WIND_COST, reset() { d = fresh(); save(); } };
 })();

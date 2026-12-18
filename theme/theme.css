@@ -28,7 +28,7 @@ body[data-screen=title] #view{visibility:hidden}
 .title:before{background:url(studio07/hero-07.webp) right center/93% auto no-repeat;mask-image:linear-gradient(90deg,transparent 7%,black 40%),linear-gradient(0deg,transparent,black 9%,black 91%,transparent);mask-composite:intersect}
 .title:after{background:linear-gradient(90deg,#060810cc,transparent 47%),linear-gradient(0deg,#090c11a6,transparent 18%)}
 .title h1{font-size:clamp(42px,6.45vw,118px);font-weight:1000;line-height:1.18;letter-spacing:-.052em;transform:skew(-11deg);-webkit-text-stroke:.025em;color:#fff;text-shadow:0 .035em #7b8595,0 .07em #080a10}
-.title h1:before{display:block;content:"STORM  RACER    /    07";font:900 clamp(12px,1.2vw,19px) var(--numbers);letter-spacing:.23em;white-space:pre;color:#ff4557;text-shadow:none;-webkit-text-stroke:0;border-left:26px solid currentColor;padding-left:12px;margin:0 0 12px 6px}
+.title h1:before{display:block;content:"STORM RACER  /  07";font:900 clamp(12px,1.2vw,19px) var(--numbers);letter-spacing:.21em;white-space:pre;color:#ff4557;text-shadow:none;-webkit-text-stroke:0;border-left:26px solid currentColor;padding-left:12px;margin:0 0 12px 6px}
 .title h1:after{display:block;content:"";height:5px;margin-top:12px;background:linear-gradient(90deg,#e71d3a 68%,transparent 68% 69%,#efefef 69% 78%,transparent 78% 79%,#245ebf 79%)}
 .title p{color:#c4ccd7;margin-top:16px;letter-spacing:.09em;font-size:clamp(13px,1.24vw,21px)}
 .title nav{width:clamp(244px,23vw,400px);gap:9px}
@@ -60,6 +60,11 @@ path.r{stroke:#e62037}
 .rivals figcaption{font-size:14px;font-weight:700}
 .garage{background:#11161efa;border-left:1px solid var(--line);scrollbar-color:#424b5b #0e131b}
 .garage .tabs{grid-template-columns:repeat(5,1fr);position:sticky;top:-16px;z-index:1;background:#11161f;padding:10px 0;margin-top:-10px}
+#ui .hint{background:linear-gradient(105deg,#352c20,#21232a);border:1px solid #705534;border-left:3px solid var(--gold);border-radius:4px;color:#ffdb94;font-size:15px}
+#ui .hint p{color:#fff0d4}
+#ui .hint button{flex:1;background:#171b23;color:#ffe2a3;border-color:#997542}
+#ui .hint button:first-child{color:#211708;background:linear-gradient(120deg,#ffdf97,#edb75e);border-color:#ffdc97}
+.garage .card.blue{flex:none}
 .tabs button{font-size:15px}
 .part{padding:12px 13px;--icon:clamp(72px,7.3vw,110px);grid-template-columns:var(--icon) minmax(0,1fr) auto;column-gap:14px}
 .part h3{font-size:17px}
@@ -121,7 +126,21 @@ path.r{stroke:#e62037}
 .polebtn{font-size:23px;line-height:1.5;box-shadow:inset 0 -4px #0003}
 .polebtn small{font-size:14px;font-weight:500}
 .polebtn.on{background:#f5f8fc;color:#121820}
-.call{font-size:clamp(32px,5vw,66px);font-weight:900;line-height:1.25;font-style:italic;text-shadow:0 2px 4px #000,0 0 22px #05070acc}
+.small{width:max-content}
+.small [data-act=fast][aria-pressed=true]{color:#211807;background:linear-gradient(115deg,#ffe597,#ffbb3f);border-color:#fff1bf;box-shadow:inset 0 -4px #c07816,0 2px 8px #0006}
+.small [data-act=fast]:before{content:"";display:inline-block;width:12px;height:10px;margin-right:4px;background:currentColor;clip-path:polygon(0 0,50% 50%,50% 0,100% 50%,50% 100%,50% 50%,0 100%)}
+.small [data-act=fast]:not([aria-pressed=true]):before{opacity:.55}
+/* 訊息獨立於起跑燈，隱藏的燈不會把圈數往下推。 */
+.call{top:24%;font-size:clamp(16px,2vw,22px);font-weight:900;line-height:1.3}
+#h-call:not(:empty){position:fixed;top:70px;left:50%;transform:translateX(-50%);width:max-content;max-width:38vw;padding:5px 16px;border-left:4px solid #ff3a52;border-radius:3px;background:#0c111bee;box-shadow:0 3px 10px #0004;overflow-wrap:anywhere}
+#h-call[data-kind=lap]{border-color:var(--gold);color:#ffda8d;letter-spacing:.08em;font-size:.9em}
+#ui .polehint{background:#10151df5;padding:7px 9px;font-size:14px;border:1px solid #ffc765;color:#ffdc91;box-shadow:0 3px 10px #0004}
+.polehint:after{content:"";position:absolute;top:100%;left:calc(50% - 6px);border:6px solid transparent;border-top-color:#ffc765}
+.polebtn.warn{outline:4px solid #ffcb4d;background:linear-gradient(115deg,#ffe39a,#ffbb41);border-color:#17191c;color:#18130d;box-shadow:0 0 20px #ffad3780,inset 0 -4px #ca8019}
+path.crash{stroke:#ffcf51;filter:drop-shadow(0 0 1px #090d16) drop-shadow(0 1px 1px #090d16)}
+.crashes{background:#10151e;border:1px solid var(--line);border-radius:4px;padding:10px 14px;gap:12px}
+.crashes ul{flex:1 1 190px;font-weight:700;font-size:15px;line-height:1.75}
+.crashes li::marker{color:var(--gold);content:"×  "}
 .lamps i{background:#39101a;border:5px solid #131623;box-shadow:0 3px 9px #0008}
 .lamps i.on{background:#ff3847;box-shadow:0 0 16px #ff003d}.lamps.go i{background:#5bffa6;box-shadow:0 0 17px #32ea83}
 body:is([data-screen=join],[data-screen=result]){background:linear-gradient(#0b0e15c9,#0b0e15f5),url(studio07/race-01.webp) center/cover}
@@ -147,10 +166,23 @@ dialog{padding:22px}dialog::backdrop{background:#03060bcc}
   .seat header,.seat footer{font-size:14px;padding:7px}.seat button{padding:4px 6px;font-size:13px}
   .seat .page{padding:7px;font-size:14px}.place li{height:33px;grid-template-columns:27px minmax(0,1fr) auto}
   .place span{font-size:13px;padding:0 5px}.place span:first-child{font-size:16px}
-  .map{padding:6px;font-size:13px}.dash{padding:8px 10px}.polebtn{font-size:19px}
-  .small{top:136px;bottom:auto;left:10px;transform:none;height:44px}.result{padding:12px}.result td,.result th{font-size:13px;padding:9px 3px}
+  .map{padding:6px;font-size:13px}.dash{padding:8px 10px}.polebtn{font-size:19px;padding-inline:5px}
+  #ui .garage .hint{padding:8px 10px;font-size:14px}
+  .small{top:130px;bottom:auto;left:50%;height:44px}.result{padding:12px}.result td,.result th{font-size:13px;padding:9px 3px}
+  .map svg{max-height:55px}
+  #h-call:not(:empty){top:182px;max-width:90vw}
+  .call{top:30%}
+  .crashes{justify-content:center}.crashes svg{height:78px}
 }
 @media(max-width:640px){.tracks{grid-template-columns:1fr}}
+@media(max-width:760px) and (max-height:760px){
+  /* 短螢幕讓起跑燈和起跑判定並排，空拍時才看得到外側車。 */
+  .call{top:182px;display:flex;align-items:center;justify-content:center;gap:10px}
+  .lamps{gap:7px;flex:none}.lamps i{width:32px;height:32px;border-width:4px}
+  .lamps[style*="hidden"]{display:none}
+  #h-call:empty{position:absolute}
+  #h-call:not(:empty){position:static;transform:none;max-width:calc(100vw - 142px);padding-inline:9px}
+}
 @media(max-width:950px){
   .part{padding:9px;column-gap:9px;--icon:66px}
   .part button{min-width:68px;padding-inline:6px;font-size:14px}
@@ -171,6 +203,11 @@ dialog{padding:22px}dialog::backdrop{background:#03060bcc}
   .title:before{background-size:auto 95%}
   .small{top:8px;bottom:auto;left:50%;transform:translateX(-50%);height:44px;gap:5px}.small button{padding-inline:7px;font-size:13px}
   .place,.dash{width:28vw}.map{width:23vw}.map svg{max-height:49px}.polebtn{height:76px;width:30vw}
+  .call{top:max(92px,25%);font-size:16px}
+  .lamps i{width:clamp(28px,9vh,40px);height:clamp(28px,9vh,40px);border-width:4px}
+  #h-call:not(:empty){position:fixed;transform:translateX(-50%);top:58px;max-width:36vw;padding:4px 9px}
+  #ui .polehint{width:30vw;bottom:108px;padding:5px 7px;font-size:13px}
+  .garage .tabs{position:static}
 }
 @media(max-height:540px) and (orientation:landscape) and (max-width:760px){
   body[data-screen=garage] #view{top:64px;bottom:96px;right:52vw}
@@ -181,10 +218,14 @@ dialog{padding:22px}dialog::backdrop{background:#03060bcc}
   .speed{font-size:32px}.place li{height:28px}
   .dash .stat{grid-template-columns:30px minmax(0,1fr) 36px}
   .place span:nth-child(3){font-size:12px}
+  #ui .polehint{bottom:98px}
 }
 @media(max-width:360px){
   .bar{gap:4px;padding-inline:7px}.bar h1{font-size:16px}.bar button{padding-inline:7px}
   .money{font-size:13px}.part{--icon:52px}
+}
+@media(max-width:540px) and (orientation:landscape){
+  .place{width:24vw}.small{gap:3px}.small button{padding-inline:4px}
 }
 @media(min-width:761px) and (max-width:900px){
   .small button{padding-inline:10px;font-size:14px}

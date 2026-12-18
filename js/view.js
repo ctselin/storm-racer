@@ -2,6 +2,7 @@
 (function () {
   const T3 = THREE, S = SIM, calm = matchMedia('(prefers-reduced-motion: reduce)');
   const CAMS = ['追車', '空拍', '賽道邊'];
+  const NEAR = 110, FAR = 85; // 車子在畫面上的長度（像素）：大於 NEAR 用細緻版，小於 FAR 用簡單版，中間維持原狀才不會閃
   class View {
     constructor(canvas) {
       const R = this.R = new T3.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: false });
@@ -14,15 +15,24 @@
     clear() { if (this.stage) { this.free(this.stage.scene); if (this.stage.dispose) this.stage.dispose(); } this.stage = null; this.race = null; this.mode = null; }
     garage(look) {
       const key = JSON.stringify(look); if (this.mode !== 'garage') { this.clear(); this.stage = ART.garage(); this.mode = 'garage'; this.key = null; this.spin = -0.7; }
-      if (this.key !== key) { if (this.show) { this.stage.scene.remove(this.show); this.free(this.show); } this.show = ART.car(look); this.stage.scene.add(this.show); this.key = key; }
+      if (this.key !== key) { if (this.show) { this.stage.scene.remove(this.show); this.free(this.show); } this.show = ART.car(look, 'garage'); this.stage.scene.add(this.show); this.key = key; }
     }
     startRace(race) {
       this.clear(); this.show = null; this.mode = 'race'; this.race = race; this.stage = ART.stage(race.T, race.def);
-      this.models = race.entrants.map(e => { const m = ART.car(e.look); m.rotation.order = 'YZX'; this.stage.scene.add(m); return m; }); this.time = 0;
+      this.models = race.entrants.map(e => this.raceCar(e.look)); this.time = 0; this.R.compile(this.stage.scene, this.cam); // 先編譯好，切換時才不會頓
+    }
+    // 兩種精細度開賽前一次建好，放在同一個外框裡，之後只切換顯示
+    raceCar(look) {
+      const m = new T3.Group(), near = ART.car(look, 'race'), far = ART.car(look, 'far'); m.add(near, far); far.visible = false;
+      m.wheels = [...near.wheels || [], ...far.wheels || []]; m.lod = { near, far }; m.rotation.order = 'YZX'; this.stage.scene.add(m); return m;
+    }
+    detail() {
+      const k = 1.3 * this.canvas.clientHeight / (2 * Math.tan(this.cam.fov * Math.PI / 360));
+      for (const m of this.models) { const px = k / Math.max(0.5, this.cam.position.distanceTo(m.position)), l = m.lod; if (l.near.visible ? px < FAR : px > NEAR) { l.near.visible = !l.near.visible; l.far.visible = !l.near.visible; } }
     }
     thumb(look) { // 房間與對手卡片用的小圖
       const key = JSON.stringify(look); if (this.thumbs.has(key)) return this.thumbs.get(key);
-      const s = new T3.Scene(), c = ART.car(look), cam = new T3.PerspectiveCamera(26, 1.5, 0.1, 50); s.add(c, new T3.HemisphereLight(0xffffff, 0x999999, 0.75)); const l = new T3.DirectionalLight(0xffffff, 0.75); l.position.set(2, 5, 3); s.add(l); cam.position.set(1.95, 1.15, 2); cam.lookAt(0.02, 0.22, 0);
+      const s = new T3.Scene(), c = ART.car(look, 'far'), cam = new T3.PerspectiveCamera(26, 1.5, 0.1, 50); s.add(c, new T3.HemisphereLight(0xffffff, 0x999999, 0.75)); const l = new T3.DirectionalLight(0xffffff, 0.75); l.position.set(2, 5, 3); s.add(l); cam.position.set(1.95, 1.15, 2); cam.lookAt(0.02, 0.22, 0);
       const rt = new T3.WebGLRenderTarget(600, 400, { encoding: T3.sRGBEncoding }), R = this.R, old = new T3.Color(), al = R.getClearAlpha(); R.getClearColor(old); R.setClearColor(0, 0); R.setRenderTarget(rt); R.clear(); R.render(s, cam);
       const px = new Uint8Array(600 * 400 * 4); R.readRenderTargetPixels(rt, 0, 0, 600, 400, px); R.setRenderTarget(null); R.setClearColor(old, al); rt.dispose(); this.free(s);
       const cv = document.createElement('canvas'); cv.width = 600; cv.height = 400; const g = cv.getContext('2d'), im = g.createImageData(600, 400); for (let y = 0; y < 400; y++) im.data.set(px.subarray((399 - y) * 2400, (400 - y) * 2400), y * 2400); g.putImageData(im, 0, 0);
@@ -52,7 +62,7 @@
     frame(dt) {
       if (!this.stage) return; this.time = (this.time || 0) + dt;
       if (this.mode === 'garage') { if (!this.drag && !calm.matches) this.spin += dt * 0.35; this.show.rotation.y = this.spin; const a = this.cam.aspect, side = document.body.dataset.screen === 'title', d = Math.max(side ? 2.1 : 1.6, 2.05 / a), x = side && a > 1 ? -0.3 * a : 0, y = side && a <= 1 ? -0.1 : 0.19; this.cam.position.set(x, d * 0.52, d); this.cam.lookAt(x, y, 0); }
-      else { this.race.cars.forEach((c, i) => this.placeCar(i, dt)); this.camera(); }
+      else { this.race.cars.forEach((c, i) => this.placeCar(i, dt)); this.camera(); this.detail(); }
       if (this.stage.update) this.stage.update(this.time, dt); this.R.render(this.stage.scene, this.cam);
       // 連續偏慢就降低解析度
       if (dt > 0.03 && dt < 0.2) this.slow++; else if (this.slow > 0) this.slow -= 0.5; if (this.slow > 60 && this.ratio > 0.8) { this.ratio = Math.max(0.75, this.ratio * 0.75); this.slow = 0; this.size(); }

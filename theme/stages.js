@@ -167,7 +167,7 @@
     return {scene:sc,sun,dispose,update};
   }
   // 由六面攝影棚反光板形成環境貼圖，無外部 HDR 依賴。
-  function studio(sc) {
+  function studio(sc,showroom=false) {
     const faces=Array.from({length:6},(_,i)=>{
       const c=document.createElement('canvas');c.width=c.height=256;
       const g=c.getContext('2d'),v=g.createLinearGradient(0,0,0,256);
@@ -178,6 +178,14 @@
         if(i===2){g.fillRect(14,20,228,48);g.fillRect(52,184,156,13);}
         else{g.fillRect(23,35,40,92);g.fillRect(68,35,8,92);g.fillRect(147,52,105,17);g.fillStyle='#96a2b2';g.fillRect(95,138,155,9);}
       }
+      if(showroom&&i!==3){
+        // 高窄的兩條反光板讓車漆、煙燻座艙及金屬輪緣有不同寬度的高光。
+        g.fillStyle='#060811';g.fillRect(0,155,256,45);
+        g.fillStyle='#fff5e4';g.fillRect(170,38,18,151);
+        g.fillStyle='#adc6ec';g.fillRect(194,38,4,151);
+        g.fillStyle='#ffffff';g.fillRect(3,110,95,8);
+        if(i===2)g.fillRect(65,82,17,159);
+      }
       return c;
     });
     const env=new T3.CubeTexture(faces);env.encoding=T3.sRGBEncoding;env.needsUpdate=true;sc.environment=env;
@@ -185,13 +193,14 @@
   }
 
   function garage() {
-    const sc=new T3.Scene(), dispose=studio(sc);
-    sc.background=lin('#11151c');sc.fog=new T3.Fog(lin('#0c1017'),3.65,6.6);
-    const sun=lights(sc,{sun:'#fff5e9',ground:'#a4acc0',hemi:.45,sunI:.68});
-    sun.position.set(2.9,4,2);sun.shadow.normalBias=.003;sun.shadow.bias=-.00025;
+    const sc=new T3.Scene(), dispose=studio(sc,true);
+    sc.background=lin('#11151c');sc.fog=new T3.Fog(lin('#11151c'),3.65,6.6);
+    const sun=lights(sc,{sun:'#fff5e9',ground:'#798299',hemi:.32,sunI:.71});
+    sun.position.set(2.1,4,1.4);sun.shadow.normalBias=.003;sun.shadow.bias=-.00025;
     Object.assign(sun.shadow.camera,{left:-1.22,right:1.22,bottom:-1.22,top:1.22,far:10});
     sun.shadow.camera.updateProjectionMatrix();
-    const rim=new T3.DirectionalLight(lin('#cfdeff'),.47);rim.position.set(-2,1.3,-3);sc.add(rim);
+    const rim=new T3.DirectionalLight(lin('#cfdeff'),.64);rim.position.set(-2,1.3,-3);sc.add(rim);
+    const strip=new T3.DirectionalLight(lin('#fff4dd'),.32);strip.position.set(-1,.45,3);sc.add(strip);
     const grid=MODELS.graphic(1024,1024,g=>{
       g.fillStyle='#202530';g.fillRect(0,0,1024,1024);
       for(let i=0;i<1024;i+=64){
@@ -205,7 +214,7 @@
       for(let i=0;i<70000;i++){g.fillStyle=random()>.45?'#ffffff0b':'#00000033';g.fillRect(random()*1024,random()*1024,1,1);}
     });
     grid.wrapS=grid.wrapT=T3.RepeatWrapping;grid.repeat.set(8,8);
-    const floor=mesh(new T3.PlaneGeometry(16,16),mat('#ffffff',{map:grid,roughness:.86}),0,-.001,0);
+    const floor=mesh(new T3.PlaneGeometry(16,16),mat('#d3d6e1',{map:grid,roughness:.86,envMapIntensity:.27}),0,-.001,0);
     floor.rotation.x=-Math.PI/2;floor.castShadow=false;sc.add(floor);
     const marks=MODELS.graphic(1024,1024,g=>{
       g.translate(512,512);g.lineWidth=1;

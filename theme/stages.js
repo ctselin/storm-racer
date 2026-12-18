@@ -101,7 +101,7 @@
       const decal=MODELS.graphic(512,256,ctx=>{
         ctx.fillStyle='#171d29';ctx.fillRect(0,0,512,256);
         ctx.fillStyle='#ec1836';ctx.fillRect(0,0,512,14);
-        ctx.fillStyle='#f6f6f8';ctx.font='italic 900 87px Arial';ctx.fillText('STORM  RACER',26,129);
+        ctx.fillStyle='#f6f6f8';ctx.font='italic 900 87px Arial';ctx.fillText('STORM RACER',26,129,460);
         ctx.fillStyle='#a5afc3';ctx.font='bold 42px Arial';ctx.fillText('CIRCUIT    /    0'+(index+1),34,205);
       });
       const sign=new T3.InstancedMesh(new T3.BoxGeometry(1.2,.66,.054),mat('#ffffff',{map:decal}),markers.length);

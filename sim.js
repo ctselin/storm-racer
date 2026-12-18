@@ -65,6 +65,21 @@
       { id: 'x3', name: '制震錘＋煞車', price: 1600, mass: 16, stab: 2.4, brake: 9, note: '跳台專用' }] }
   };
   for (const g of PARTS.body.guest) { const b = PARTS.body.items.find(p => p.id === g.as); Object.assign(g, { name: '私人車', num: b.num, price: 0, note: '', paint: b.paint }); }
+  /* 絕招：每場一次。dur 秒數；fs 推力、vm 極速、cd 風阻、hold 抓地、cl 過彎耗損、g 空中重力都是倍數；stab 是加值。
+     turn 只在彎道有效，push 是額外加速度；kick 是每進一個新的彎就加的車速；tail 是最後幾秒收招，只剩抓地和穩定；pop 是上跳台時多給的起跳速度；spin 只影響畫面。私人車的名字放在私人檔 */
+  const PLAIN = { fs: 1, vm: 1, cd: 1, hold: 1, cl: 1, g: 1, stab: 0, push: 0 };
+  const SKILLS = {
+    b1: { name: '順風', color: '#7fe3ff', dur: 4, fs: 1.45, vm: 1.12, hold: 1.2, stab: 2, note: '加速又不太會飛，哪裡都能用' },
+    b2: { name: '赤焰衝刺', color: '#ff5a2c', dur: 4.2, tail: 1.8, fs: 1.9, vm: 1.18, hold: 1.22, stab: 2, note: '衝得最猛，彎道前別按' },
+    b3: { name: '鐵甲衝撞', color: '#ffb02e', dur: 4, fs: 1.55, vm: 1.09, hold: 1.2, stab: 6, note: '落地不晃，適合跳台和出彎' },
+    b4: { name: '燕子迴旋', color: '#8fd0ff', dur: 4.5, fs: 1.35, vm: 1.08, hold: 1.45, cl: 0.1, note: '過彎幾乎不掉速' },
+    b5: { name: '破浪', color: '#2fa4ff', dur: 5, tail: 1.2, cd: 0.2, vm: 1.1, fs: 1.15, hold: 1.18, note: '風阻變小，長直線用' },
+    k2: { name: '絕招', color: '#4f8cff', dur: 4.2, tail: 1.6, fs: 1.9, vm: 1.18, hold: 1.2, g: 0.6, stab: 8, pop: 4.5, spin: true, note: '直線爆衝；跳台前按，會旋轉飛出去' },
+    k6: { name: '絕招', color: '#ff4a55', dur: 4, turn: { hold: 1.6, cl: 0, push: 4.5 }, note: '彎道裡越跑越快，直線沒有效果' },
+    k11: { name: '絕招', color: '#ffd12e', dur: 6, fs: 1.1, hold: 1.4, kick: 2.6, note: '每進一個彎就加速，連續彎最強' }
+  };
+  for (const id in SKILLS) { const k = SKILLS[id]; k.id = id; k.tail = k.tail || 0; k.turn = k.turn ? { ...PLAIN, ...k.turn } : null; for (const n in PLAIN) if (!(n in k)) k[n] = PLAIN[n]; k.after = { ...PLAIN, hold: k.hold, stab: k.stab, cl: k.cl, g: k.g }; }
+  for (const p of PARTS.body.items.concat(PARTS.body.guest)) p.sk = SKILLS[p.id] || SKILLS[p.as]; // 還沒有專屬絕招的私人車，先用代用車的
   const find = (cat, id) => PARTS[cat].items.find(p => p.id === id) || (PARTS[cat].guest || []).find(p => p.id === id);
   const START = { chassis: 'c1', body: 'b1', motor: 'm1', gear: 'g1', tire: 't1', roller: 'r1', battery: 'e1', extra: 'x0' };
 
@@ -94,7 +109,7 @@
       cd: p.body.drag, roll: 0.8 * mass * p.chassis.loss,
       hold: (p.roller.hold + p.tire.hold + p.chassis.hold + p.body.hold) * mf,
       cl: p.roller.cl, stab: p.chassis.stab + p.tire.stab + p.extra.stab + p.body.stab,
-      brake: p.extra.brake, draw: p.motor.draw, cap: p.battery.cap };
+      brake: p.extra.brake, draw: p.motor.draw, cap: p.battery.cap, sk: p.body.sk };
   }
   function topSpeed(sp) {
     let v = 0;
@@ -214,23 +229,27 @@
   const G = 45, OUT_WAIT = 3, MAX_OUT = 3;
   function mkCar(sp, slot, rand, skill) {
     return { sp, slot, s: 0, lap: 0, v: 0, y: 0, vy: 0, air: false, w: 0, bat: 1, pole: 1, outs: 0, wait: 0, t: 0, done: false, dnf: false,
-      laps: [], lapT: 0, log: [], top: 0, skill: skill || 1, form: 0.988 + rand() * 0.024 };
+      laps: [], lapT: 0, log: [], top: 0, sk: 0, skUsed: 0, skN: 0, skK: 0, skill: skill || 1, form: 0.988 + rand() * 0.024 };
   }
+  // 絕招現在的效果；沒在用就是 PLAIN，數值完全不變
+  const fxOf = (c, k) => { const e = c.sp.sk; return !(c.sk > 0) || !e ? PLAIN : e.turn ? (k ? e.turn : PLAIN) : c.sk <= e.tail ? e.after : e; };
+  const canSkill = c => !!c.sp.sk && !c.skUsed && !c.done && !(c.wait > 0) && !(c.hold > 0) && c.t > 0;
+  function useSkill(c) { if (!canSkill(c)) return false; c.sk = c.sp.sk.dur; c.skUsed = 1; c.skN = 0; c.skK = 0; return true; }
   // 360 度迴圈：太慢會從上面掉下來，太快會壓不住晃出去；掉下來就從迴圈後面再出發
   function stepLoop(T, c, dt, pole, lp, q) {
     const sp = c.sp, ph = (q - lp.s) / lp.len * 2 * Math.PI, holding = pole && c.pole > 0; if (holding) c.pole = Math.max(0, c.pole - dt / 4); c.holding = holding;
-    const volt = 0.8 + 0.2 * Math.sqrt(c.bat), f = c.form * c.skill, cen = c.v * c.v / lp.r;
+    const volt = 0.8 + 0.2 * Math.sqrt(c.bat), f = c.form * c.skill, cen = c.v * c.v / lp.r, fx = fxOf(c, 0);
     c.bat = Math.max(0, c.bat - sp.draw * dt / sp.cap);
-    c.load = cen / ((150 + 32 * sp.stab) * (holding ? 1.35 : 1));
+    c.load = cen / ((150 + 32 * (sp.stab + fx.stab)) * (holding ? 1.35 : 1));
     if (c.air && c.y - ground(T, c.slot, q) > 0.35) { c.w = 1; c.why = 'fly'; }
     else if (cen + G * Math.cos(ph) < 0 || (c.v < 2 && ph > 0.8)) { c.w = 1; c.why = 'loopslow'; }
     else if (c.load > 1) { c.w += (c.load - 1) * dt * 5; c.why = 'loopfast'; } else c.w = Math.max(0, c.w - dt * 1.1);
     if (c.w >= 1) return out(T, c, q);
-    const a = (sp.fs * f * volt * (1 - c.v / (sp.vm * volt * f)) - sp.roll - sp.cd * c.v * c.v) / sp.mass - G * 0.35 * Math.sin(ph) - (holding ? 5 : 0);
+    const a = (sp.fs * fx.fs * f * volt * (1 - c.v / (sp.vm * fx.vm * volt * f)) - sp.roll - sp.cd * fx.cd * c.v * c.v) / sp.mass - G * 0.35 * Math.sin(ph) - (holding ? 5 : 0);
     c.v = Math.max(0.3, c.v + a * dt); c.top = Math.max(c.top, c.v); c.s = q + c.v * dt; c.air = false; c.vy = 0; c.y = ground(T, c.slot, c.s); return null;
   }
   function out(T, c, q) {
-    c.outs++; c.log.push({ lap: c.lap + 1, why: c.why, v: c.v, s: q }); c.outV = c.v; c.v = 0; c.w = 0; c.air = false; c.wait = OUT_WAIT; c.y = ground(T, c.slot, q);
+    c.outs++; c.log.push({ lap: c.lap + 1, why: c.why, v: c.v, s: q }); c.outV = c.v; c.v = 0; c.sk = 0; c.w = 0; c.air = false; c.wait = OUT_WAIT; c.y = ground(T, c.slot, q);
     if (c.outs >= MAX_OUT) { c.done = true; c.dnf = true; }
     return 'out';
   }
@@ -239,38 +258,40 @@
     c.t += dt; c.lapT += dt;
     if (c.hold > 0) { c.hold -= dt; return null; }
     if (c.wait > 0) { c.wait -= dt; if (c.wait <= 0) { const l = loopAt(T, c.s); if (l) c.s = l.s + l.len + 0.3; c.w = 0; c.y = ground(T, c.slot, c.s); c.vy = 0; c.air = false; return 'back'; } return null; }
-    const sp = c.sp, [i, , , q] = locate(T, c.s), k = T.k[i], o = offset(T, c.slot, q), den = 1 - k * o;
+    if (c.sk > 0) c.sk = Math.max(0, c.sk - dt);
+    const sp = c.sp, [i, , , q] = locate(T, c.s), k = T.k[i], fx = fxOf(c, k), o = offset(T, c.slot, q), den = 1 - k * o;
     const lp = loopAt(T, q); if (lp) return stepLoop(T, c, dt, pole, lp, q);
     const e = 0.05, slope = (ground(T, c.slot, q + e) - ground(T, c.slot, q - e)) / (2 * e);
     let ev = null;
     const holding = pole && c.pole > 0; if (holding) c.pole = Math.max(0, c.pole - dt / 4); c.holding = holding;
-    let a = -sp.cd * c.v * c.v / sp.mass;
+    let a = -sp.cd * fx.cd * c.v * c.v / sp.mass + fx.push;
+    if (c.sk > 0 && sp.sk.kick) { if (k && k !== c.skK) { c.skN++; c.v += sp.sk.kick; } c.skK = k; }
     if (!c.air) {
       const volt = 0.8 + 0.2 * Math.sqrt(c.bat), f = c.form * c.skill;
-      a += sp.fs * f * volt * (1 - c.v / (sp.vm * volt * f)) / sp.mass - sp.roll / sp.mass - G * 0.35 * slope;
+      a += sp.fs * fx.fs * f * volt * (1 - c.v / (sp.vm * fx.vm * volt * f)) / sp.mass - sp.roll / sp.mass - G * 0.35 * slope;
       if (slope > 0.08) a -= sp.brake;
       if (holding) a -= 5;
     }
     c.bat = Math.max(0, c.bat - sp.draw * dt / sp.cap);
-    const lat = c.v * c.v * Math.abs(k) / den, hold = sp.hold * (holding ? 1.35 : 1), gap = c.y - ground(T, c.slot, q);
+    const lat = c.v * c.v * Math.abs(k) / den, hold = sp.hold * fx.hold * (holding ? 1.35 : 1), gap = c.y - ground(T, c.slot, q);
     c.load = lat / hold;
     if (k) {
       if (gap > 0.35) { c.w = 1; c.why = 'fly'; }
-      else { a -= lat * sp.cl; if (lat > hold) { c.w += (lat / hold - 1) * dt * 5; c.why = 'corner'; } }
+      else { a -= lat * sp.cl * fx.cl; if (lat > hold) { c.w += (lat / hold - 1) * dt * 5; c.why = 'corner'; } }
     }
     if (!(lat > hold)) c.w = Math.max(0, c.w - dt * 1.1);
     c.v = Math.max(0.3, c.v + a * dt); c.top = Math.max(c.top, c.v);
-    const vy0 = c.air ? c.vy : c.v * slope;
+    const vy0 = c.air ? c.vy : c.v * slope + (c.sk > 0 && sp.sk.pop && slope > 0.15 && (T.kind[i] === 'H' || T.kind[i] === 'T') ? sp.sk.pop : 0);
     let ns = q + c.v * dt / den;
     const g1 = ground(T, c.slot, ns);
-    c.vy = vy0 - G * dt; const y1 = c.y + c.vy * dt;
+    c.vy = vy0 - G * fx.g * dt; const y1 = c.y + c.vy * dt;
     if (y1 > g1 + (c.air ? 0 : 0.004)) { c.y = y1; c.air = true; }
     else {
       if (c.air) {
         const e2 = 0.05, sl = (ground(T, c.slot, ns + e2) - ground(T, c.slot, ns - e2)) / (2 * e2), hit = c.v * sl - c.vy;
         if (hit > 1.5) {
           ev = 'land'; c.hit = hit; c.v *= 1 - Math.min(0.12, hit * 0.008);
-          const over = hit - sp.stab * (holding ? 1.35 : 1) - 2.5;
+          const over = hit - (sp.stab + fx.stab) * (holding ? 1.35 : 1) - 2.5;
           if (over > 0) { c.w += over * 0.16; c.why = 'jump'; }
         }
       }
@@ -285,6 +306,14 @@
   }
   // 電腦對手的導桿判斷：快甩出去才按
   const autoPole = (c, lim) => c.pole > 0 && (c.w > 0.25 || c.load > (lim || 0.95));
+  // 電腦對手什麼時候用絕招：各試跑 7 秒，有用和沒用比一比，划算又不會飛才用。越接近終點越不挑
+  function autoSkill(T, c) {
+    if (!canSkill(c) || c.lap < 1 || c.air || c.w > 0.1) return false;
+    const run = use => { const x = { ...c, laps: [], log: [] }; if (use) useSkill(x); for (let n = 0; n < 840 && !x.done; n++) step(T, x, 1 / 120, autoPole(x, 0.9)); return x; };
+    const a = run(false), b = run(true); if (b.outs > c.outs) return false;
+    const left = (T.def.laps - (c.lap * T.len + c.s) / T.len) / (T.def.laps - 1); // 1 = 剛進第二圈，0 = 終點
+    return b.done ? b.t < (a.done ? a.t : 1e9) - 0.1 : progress(T, b) - progress(T, a) > 3 + 10 * left;
+  }
   // 起跑：t = 按下的時間減綠燈時間（秒）。回傳評語
   function launch(c, t) {
     if (c.launched) return null; c.launched = true;
@@ -319,10 +348,10 @@
     return { ...r, build: Object.fromEntries(Object.keys(PARTS).map((k, i) => [k, ids[i]])), skill: n % 2 ? 0.95 : 0.92 };
   }
 
-  function simulate(T, sp, slot, seed, skill) {
+  function simulate(T, sp, slot, seed, skill, use) { // use：什麼時候放絕招，(T, c) => 真假
     const c = mkCar(sp, slot, rng(seed), skill); let n = 0;
-    while (!c.done && n++ < 120 * 240) step(T, c, 1 / 120, autoPole(c, 0.9));
+    while (!c.done && n++ < 120 * 240) { if (use && !c.skUsed && use(T, c)) useSkill(c); step(T, c, 1 / 120, autoPole(c, 0.9)); }
     return c;
   }
-  root.SIM = { PARTS, WIRES, START, TRACKS, RIVALS, botFor, LW, find, windMotor, spec, topSpeed, SHIFT, ease, loopAt, flatTrack, buildTrack, locate, offset, lift, ground, pose, rng, mkCar, step, autoPole, launch, progress, rank, simulate };
+  root.SIM = { PARTS, SKILLS, useSkill, canSkill, autoSkill, WIRES, START, TRACKS, RIVALS, botFor, LW, find, windMotor, spec, topSpeed, SHIFT, ease, loopAt, flatTrack, buildTrack, locate, offset, lift, ground, pose, rng, mkCar, step, autoPole, launch, progress, rank, simulate };
 })(typeof window === 'undefined' ? module.exports : window);

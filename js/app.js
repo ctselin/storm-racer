@@ -69,7 +69,7 @@
     const part = p => {
       const on = b[tab] === p.id, own = open || p.custom || STORE.owns(p.id);
       const btn = on ? '<button type="button" disabled>使用中</button>' : own ? B('equip', '裝上', '', p.id) : B('buy', `買並裝上<small>${yuan(p.price)}</small>`, 'buy', p.id, off(st().money < p.price));
-      return `<article data-part="${esc(p.id)}" class="part ${on ? 'on' : ''}${tab === 'body' ? ' face' : ''}"><h3>${p.name}</h3><p>${p.note}${p.rpm ? `，轉速 ${p.rpm}、扭力 ${p.tq}` : ''}</p><p class="diff">${on ? '現在裝的' : diff(car, now, tab, p)}</p>${btn}</article>${p.custom && !on ? B('drop', '丟掉上面這顆馬達', '', p.id) : ''}`;
+      return `<article data-part="${esc(p.id)}" class="part ${on ? 'on' : ''}${tab === 'body' ? ' face' : ''}"><h3>${p.name}</h3><p>${p.note}${p.sk ? `<span class="sk">絕招「${esc(p.sk.name)}」${p.sk.note}</span>` : ''}${p.rpm ? `，轉速 ${p.rpm}、扭力 ${p.tq}` : ''}</p><p class="diff">${on ? '現在裝的' : diff(car, now, tab, p)}</p>${btn}</article>${p.custom && !on ? B('drop', '丟掉上面這顆馬達', '', p.id) : ''}`;
     };
     const list = tab === 'paint'
       ? `<div class="card stack"><h2>烤漆</h2><div class="paint">${[['color', '車身'], ['stripe', '線條'], ['accent', '點綴']].map(a => `<label><input type="color" id="c-${a[0]}" data-paint="${a[0]}" value="${car.paint[a[0]]}">${a[1]}</label>`).join('')}</div><p>換顏色不用錢，朋友也看得到。每款上蓋各記一組顏色。</p>${B('unpaint', '換回原廠配色')}</div>`
@@ -171,9 +171,10 @@
     closeRace(); race = new Race({ def, entrants, seed, me, send, onEvent }); kind = k; solo = -4; scale = 1; lampN = -1; callT = 0; ending = 0; view.camMode = (st().cam | 0) % 3; view.startRace(race); last = performance.now();
     draw('race', `<div class="hud"><ol class="place" aria-label="名次"></ol><aside class="map"><span>${def.name}</span>${svgMap(def.id, race.entrants.map(e => e.look.color))}<span id="h-lap"></span></aside><div class="small">${B('cam', '視角：' + CAM_NAMES[view.camMode])}${k === 'net' ? '' : B('fast', '2 倍速')}${B('giveup', '離開')}</div>
       <div class="call"><div class="lamps"><i></i><i></i><i></i></div><div id="h-call" aria-live="polite"></div></div>
-      <section class="dash"><div class="speed"><span id="h-v">0.0</span> <small>km/h</small></div><div class="stat"><span>電量</span><span class="meter"><i id="h-bat"></i></span><b id="h-batn"></b></div><div class="stat"><span>晃動</span><span class="meter w"><i id="h-w"></i></span><b id="h-wn"></b></div></section>
+      <section class="dash"><button type="button" class="skillbtn" id="h-skill" style="--sk:${race.cars[race.mine].sp.sk.color}"><b>${esc(race.cars[race.mine].sp.sk.name)}</b><small></small></button><div class="speed"><span id="h-v">0.0</span> <small>km/h</small></div><div class="stat"><span>電量</span><span class="meter"><i id="h-bat"></i></span><b id="h-batn"></b></div><div class="stat"><span>晃動</span><span class="meter w"><i id="h-w"></i></span><b id="h-wn"></b></div></section>
       ${st().pole < 2 || (k === 'solo' && TIPS[def.id] && !(st().rank[def.id] <= 2)) ? '<p class="hint polehint" id="h-hint">車子開始晃，就按住這裡過彎</p>' : ''}<button type="button" class="polebtn" id="h-pole"><span>按一下起跑</span><small>綠燈亮的瞬間</small></button></div>`);
-    hud = { place: $('.place'), lap: $('#h-lap'), v: $('#h-v'), bat: $('#h-bat'), batn: $('#h-batn'), w: $('#h-w'), wn: $('#h-wn'), pole: $('#h-pole'), call: $('#h-call'), hint: $('#h-hint'), lamps: $('.lamps'), dots: [...document.querySelectorAll('.map circle:not(.loop)')], n: 0 };
+    hud = { place: $('.place'), lap: $('#h-lap'), v: $('#h-v'), bat: $('#h-bat'), batn: $('#h-batn'), w: $('#h-w'), wn: $('#h-wn'), pole: $('#h-pole'), skill: $('#h-skill'), call: $('#h-call'), hint: $('#h-hint'), lamps: $('.lamps'), dots: [...document.querySelectorAll('.map circle:not(.loop)')], n: 0 };
+    hud.skill.onpointerdown = e => { e.preventDefault(); skill(); }; hud.skill.onclick = e => { if (!e.detail) skill(); }; // 一手按住導桿時，另一指也要按得到，所以不等 click
     const p = hud.pole; p.oncontextmenu = e => e.preventDefault();
     p.addEventListener('pointerdown', e => { e.preventDefault(); try { p.setPointerCapture(e.pointerId); } catch (x) { /* 有些瀏覽器不支援 */ } down(); });
     for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) p.addEventListener(n, up);
@@ -193,6 +194,7 @@
   function onEvent(t, i, c) {
     if (!race) return; const me = i === race.mine, name = i >= 0 ? race.entrants[i].name : '';
     if (t === 'out') { if (me) { SOUND.crash(); markCrash(c); call(c.dnf ? '第三次出軌，退賽' : '出軌了！', 2200); } else call(name + ' 出軌'); }
+    if (t === 'skill') { const n = c.sp.sk.name; if (me) { SOUND.skill(); call(n + '！', 1500, 'skill'); } else call(`${name}：${n}`, 1300); }
     if (t === 'land' && me) SOUND.land(c.hit || 4);
     if (t === 'lap' && me) call(c.lap === race.def.laps - 1 ? '最後一圈' : `第 ${c.lap + 1} 圈`, 1100, 'lap');
     if (t === 'left') call(name + ' 離線了', 1600);
@@ -205,6 +207,7 @@
     if (!race.cars[race.mine].launched && race.elapsed < 0.4) { const g = race.press(); if (g) { call({ perfect: '完美起跑！', good: '起跑不錯', early: '偷跑，罰停半秒', slow: '慢了一點' }[g], 1100); if (g === 'early') SOUND.bad(); else SOUND.good(); } return; }
     if (race.elapsed > 0) race.setPole(true);
   }
+  function skill() { if (race && race.mine >= 0) race.skill(); }
   function up() { if (race) race.setPole(false); }
   function tipFor(R, c) {
     const corner = c.log.filter(l => l.why === 'corner').length, slow = c.log.filter(l => l.why === 'loopslow').length, fast = c.log.filter(l => l.why === 'loopfast').length, jump = c.log.length - corner - slow - fast;
@@ -244,7 +247,9 @@
     hud.lamps.style.visibility = t > 1 ? 'hidden' : ''; if (now > callT && hud.call.textContent) hud.call.textContent = '';
     const v = t < 0 || c.done ? 0 : c.v, w = Math.min(1, c.w); hud.v.textContent = (v * KMH).toFixed(1); SOUND.engine(v); hud.bat.style.width = c.bat * 100 + '%'; hud.w.style.width = w * 100 + '%';
     race.cars.forEach((x, i) => { const p = S.pose(race.T, x.slot, x.s); hud.dots[i].setAttribute('cx', p.x.toFixed(1)); hud.dots[i].setAttribute('cy', (-p.y).toFixed(1)); });
+    if (c.sk > 0) hud.skill.style.setProperty('--left', c.sk / c.sp.sk.dur);
     if (hud.n++ % 8) return;
+    const sk = c.sk > 0 ? 'on' : c.skUsed ? 'used' : S.canSkill(c) ? 'ready' : 'wait'; if (hud.skill.dataset.s !== sk) { hud.skill.dataset.s = sk; hud.skill.disabled = sk === 'used' || sk === 'on'; hud.skill.lastElementChild.textContent = { on: '發動中', used: '這場用過了', ready: matchMedia('(pointer: coarse)').matches ? '每場一次' : '每場一次，按 X', wait: '起跑後才能用' }[sk]; }
     hud.batn.textContent = Math.round(c.bat * 100) + '%'; hud.wn.textContent = w > 0.6 ? '危險' : w > 0.2 ? '注意' : '穩'; hud.lap.textContent = `第 ${Math.min(race.def.laps, c.lap + 1)}/${race.def.laps} 圈`;
     const start = !c.launched && t < 0.4; hud.pole.firstElementChild.textContent = start ? '按一下起跑' : '導桿穩車'; hud.pole.lastElementChild.textContent = start ? '綠燈亮的瞬間' : c.pole > 0 ? `按住，剩 ${(c.pole * 4).toFixed(1)} 秒` : '用完了'; hud.pole.classList.toggle('on', c.poleOn);
     if (hud.hint) { hud.pole.classList.toggle('warn', t > 0 && !c.poleOn && !(c.wait > 0) && S.autoPole(c, 0.9)); if (c.done || c.pole < 0.5) { hud.hint.remove(); hud.hint = null; hud.pole.classList.remove('warn'); } }
@@ -273,7 +278,7 @@
   ui.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b || b.disabled || !act[b.dataset.act]) return; if (b.dataset.act !== 'buy') SOUND.click(); act[b.dataset.act](b.dataset.arg, b); });
   ui.addEventListener('input', e => { const k = e.target.dataset.paint; if (k) { STORE.paint(open, k, e.target.value); view.garage(STORE.lookOf(STORE.myCar(open))); } });
   ui.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'j-code') connect(false); if (e.key === 'Enter' && e.target.id === 'v-key') vaultIn(); });
-  addEventListener('keydown', e => { if (!race) return; if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) down(); } if (e.code === 'KeyC' && !e.repeat) { const b = ui.querySelector('[data-act=cam]'); if (b) act.cam('', b); } });
+  addEventListener('keydown', e => { if (!race) return; if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) down(); } if (e.code === 'KeyX' && !e.repeat) skill(); if (e.code === 'KeyC' && !e.repeat) { const b = ui.querySelector('[data-act=cam]'); if (b) act.cam('', b); } });
   addEventListener('keyup', e => { if (e.code === 'Space' && race) { e.preventDefault(); up(); } }); addEventListener('blur', up);
   if (VAULT.key) VAULT.start(); else if (!VAULT.cars().length) STORE.dropGuest();
   if (q.get('room')) joinUI(); else title();

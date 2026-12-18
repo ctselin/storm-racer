@@ -2,7 +2,7 @@
    自己擁有的車由本機計算並送出快照；別人的車用收到的快照往前推算，所以延遲不會讓車停住。 */
 (function (root) {
   const S = root.SIM || require('../sim.js').SIM, HZ = 120, DT = 1 / HZ, LIMIT = 240;
-  const KEYS = ['slot', 's', 'lap', 'v', 'y', 'vy', 'w', 'bat', 'pole', 'outs', 'wait', 'hold', 't', 'lapT', 'top', 'time', 'outV', 'form', 'load'], FLAGS = ['air', 'done', 'dnf', 'launched', 'poleOn'];
+  const KEYS = ['slot', 's', 'lap', 'v', 'y', 'vy', 'w', 'bat', 'pole', 'outs', 'wait', 'hold', 't', 'lapT', 'top', 'time', 'outV', 'form', 'load', 'sk', 'skUsed', 'skN', 'skK'], FLAGS = ['air', 'done', 'dnf', 'launched', 'poleOn'];
   class Race {
     /* o: { def, seed, entrants:[{ id, name, spec, look, slot, owner, bot, skill }], me, onEvent(type, index, car, info), send(snap) } */
     constructor(o) {
@@ -25,6 +25,7 @@
       const e = this.entrants[i], own = this.owns(i); let n = 0;
       while (c.tick < target && !c.done && n++ < HZ * LIMIT) {
         if (e.bot) c.poleOn = S.autoPole(c, c.lim);
+        if (e.bot && own && c.tick % 30 === 0 && S.autoSkill(this.T, c)) this.skill(i);
         const ev = S.step(this.T, c, DT, c.poleOn); c.tick++;
         if (c.t > LIMIT && !c.done) { c.done = true; c.dnf = true; }
         if (i === this.mine) this.maxLoad = Math.max(this.maxLoad, c.load || 0);
@@ -40,6 +41,10 @@
       const c = this.cars[this.mine]; if (!c || c.launched || this.elapsed < -3) return null;
       const g = S.launch(c, this.elapsed); if (this.o.send) this.o.send(this.snap(this.mine)); return g;
     }
+    // 放絕招。馬上送快照，對方畫面才會跟著衝
+    skill(i = this.mine) {
+      const c = this.cars[i]; if (!c || this.elapsed < 0 || !S.useSkill(c)) return false; this.emit('skill', i); if (this.o.send) this.o.send(this.snap(i)); return true;
+    }
     setPole(on) {
       const c = this.cars[this.mine]; if (!c || c.done || c.poleOn === on) return; c.poleOn = on; if (this.o.send) this.o.send(this.snap(this.mine));
     }
@@ -49,8 +54,9 @@
       const c = a && this.cars[a.i], e = c && this.entrants[a.i]; if (!c || e.owner !== from || this.owns(a.i) || c.done) return false;
       if (!Number.isInteger(a.tick) || a.tick < 0 || a.tick > HZ * (LIMIT + 10) || KEYS.some(k => !Number.isFinite(a[k]))) return false;
       if (a.s < 0 || a.s > this.T.len || a.lap < 0 || a.lap > this.def.laps || ![0, 1, 2].includes(a.slot)) return false;
-      const before = S.progress(this.T, c), wasOut = c.wait > 0;
+      const before = S.progress(this.T, c), wasOut = c.wait > 0, used = c.skUsed;
       for (const k of KEYS) c[k] = a[k]; for (const k of FLAGS) c[k] = !!a[k]; c.tick = a.tick;
+      c.skUsed = used || c.skUsed ? 1 : 0; c.sk = c.skUsed && c.sp.sk ? Math.min(c.sp.sk.dur, Math.max(0, c.sk)) : 0; if (c.skUsed && !used) this.emit('skill', a.i);
       c.laps = Array.isArray(a.laps) ? a.laps.slice(0, 20).map(Number).filter(Number.isFinite) : [];
       if (c.wait > 0 && !wasOut) this.emit('out', a.i);
       if (c.done) { this.emit('finish', a.i); return true; }

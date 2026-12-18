@@ -11,7 +11,7 @@
     get key() { return key; },
     cars: () => guests.filter(g => g.open),
     // 由讀到的檔案呼叫。只收 sim.js 已經有性能的編號
-    add(list) { for (const c of list) { const g = guests.find(x => x.id === c.id); if (!g) continue; Object.assign(g, { name: c.name, num: c.num, note: c.note, paint: c.paint, open: true }); SHELL07.FLEET[c.id] = c.shape; MODELS.SHELL[c.id] = { name: c.name, num: c.num }; } },
+    add(list) { for (const c of list) { const g = guests.find(x => x.id === c.id); if (!g) continue; Object.assign(g, { name: c.name, num: c.num, note: c.note, paint: c.paint, open: true }); if (c.skill) g.sk = { ...g.sk, name: c.skill }; SHELL07.FLEET[c.id] = c.shape; MODELS.SHELL[c.id] = { name: c.name, num: c.num }; } },
     async load(k) {
       let r; const stop = new AbortController(), t = setTimeout(() => stop.abort(), 15000);
       try { r = await fetch(URL_, { cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer', signal: stop.signal, headers: { Authorization: 'Bearer ' + k, Accept: 'application/vnd.github.raw+json' } });

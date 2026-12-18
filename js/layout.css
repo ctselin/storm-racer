@@ -63,6 +63,13 @@ path.crash{stroke:#ffb000}
 .dash{position:absolute;left:20px;bottom:20px;width:min(310px,50vw);display:flex;flex-direction:column;gap:6px}
 .speed{font-variant-numeric:tabular-nums}
 .polebtn{position:absolute;right:20px;bottom:20px;width:min(220px,40vw);height:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none}
+.skillbtn{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;width:100%;min-height:48px;padding:6px 12px;text-align:left;touch-action:none;user-select:none;-webkit-user-select:none}
+#ui .skillbtn{align-items:center;background:linear-gradient(90deg,var(--sk) calc(var(--left,0)*100%),#0000 0) #171d28;border:2px solid var(--sk);color:#fff}
+#ui .skillbtn[data-s=ready]{background:linear-gradient(110deg,color-mix(in srgb,var(--sk) 55%,#10141c),#171d28)}
+#ui .skillbtn[data-s=on]{box-shadow:0 0 16px var(--sk);text-shadow:0 1px 3px #000}
+#ui .skillbtn:is([data-s=used],[data-s=wait]){background:#171d28;border-color:#4a5262;color:#aab3c2}
+.skillbtn b{font-size:17px}.skillbtn small{font-size:13px}
+.part .sk{display:block;margin-top:2px;color:#ffd98a}
 .small{position:absolute;left:50%;top:16px;transform:translateX(-50%);display:flex;gap:8px}
 .small button{white-space:nowrap}
 .call{position:absolute;left:0;right:0;top:27%;text-align:center;pointer-events:none}

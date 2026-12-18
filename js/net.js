@@ -54,7 +54,7 @@
   const cleanName = s => String(s == null ? '' : s).replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, 8) || '玩家';
   const BOTS = ['電腦阿寶', '電腦小葉'];
   /* 事件：onroom(room)、onstart(info)、onsnap(from, snap)、ongone(id)、onresult(r)、onclose(原因) */
-  const VER = 4, OLD = '兩邊的遊戲版本不同，都重新整理網頁再試一次'; // 賽道或物理有改就加一，避免兩邊算出不同結果
+  const VER = 5, OLD = '兩邊的遊戲版本不同，都重新整理網頁再試一次'; // 賽道或物理有改就加一，避免兩邊算出不同結果
   class Room {
     constructor(link) { this.link = link; this.offset = 0; this.cb = {}; link.onmsg = (f, m) => { try { this.msg(f, m); } catch (e) { console.warn('略過一則看不懂的訊息', e); } }; link.onleave = id => this.gone(id); }
     static async host(link, name, car) {

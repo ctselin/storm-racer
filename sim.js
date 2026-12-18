@@ -66,7 +66,7 @@
   };
   for (const g of PARTS.body.guest) { const b = PARTS.body.items.find(p => p.id === g.as); Object.assign(g, { name: '私人車', num: b.num, price: 0, note: '', paint: b.paint }); }
   /* 絕招：每場一次。dur 秒數；fs 推力、vm 極速、cd 風阻、hold 抓地、cl 過彎耗損、g 空中重力都是倍數；stab 是加值。
-     turn 只在彎道有效，push 是額外加速度；kick 是每進一個新的彎就加的車速；tail 是最後幾秒收招，只剩抓地和穩定；pop 是上跳台時多給的起跳速度；spin 只影響畫面。私人車的名字放在私人檔 */
+     turn 只在彎道有效，push 是額外加速度；kick 是每進一個新的彎就加的車速；tail 是最後幾秒收招，只剩抓地和穩定；pop 是上跳台時多給的起跳速度；hop 是平地起飛的速度，前面沒有迴圈、跳台就飛，飛著的時候彎道也能越過；jet 是第一次飛行中的推力；spin 只影響畫面。私人車的名字放在私人檔 */
   const PLAIN = { fs: 1, vm: 1, cd: 1, hold: 1, cl: 1, g: 1, stab: 0, push: 0 };
   const SKILLS = {
     b1: { name: '順風', color: '#7fe3ff', dur: 4, fs: 1.45, vm: 1.12, hold: 1.2, stab: 2, note: '加速又不太會飛，哪裡都能用' },
@@ -74,7 +74,7 @@
     b3: { name: '鐵甲衝撞', color: '#ffb02e', dur: 4, fs: 1.55, vm: 1.09, hold: 1.2, stab: 6, note: '落地不晃，適合跳台和出彎' },
     b4: { name: '燕子迴旋', color: '#8fd0ff', dur: 4.5, fs: 1.35, vm: 1.08, hold: 1.45, cl: 0.1, note: '過彎幾乎不掉速' },
     b5: { name: '破浪', color: '#2fa4ff', dur: 5, tail: 1.2, cd: 0.2, vm: 1.1, fs: 1.15, hold: 1.18, note: '風阻變小，長直線用' },
-    k2: { name: '絕招', color: '#4f8cff', dur: 4.2, tail: 1.6, fs: 1.9, vm: 1.18, hold: 1.2, g: 0.6, stab: 8, pop: 4.5, spin: true, note: '直線爆衝；跳台前按，會旋轉飛出去' },
+    k2: { name: '絕招', color: '#4f8cff', dur: 4.2, tail: 1.6, fs: 1.9, vm: 1.18, hold: 1.2, g: 0.6, stab: 8, pop: 4.5, hop: 10, jet: 11, spin: true, note: '旋轉飛起來再爆衝，彎道也能飛過去；跳台前按飛更遠' },
     k6: { name: '絕招', color: '#ff4a55', dur: 4, turn: { hold: 1.6, cl: 0, push: 4.5 }, note: '彎道裡越跑越快，直線沒有效果' },
     k11: { name: '絕招', color: '#ffd12e', dur: 6, fs: 1.1, hold: 1.4, kick: 2.6, note: '每進一個彎就加速，連續彎最強' }
   };
@@ -275,13 +275,16 @@
     c.bat = Math.max(0, c.bat - sp.draw * dt / sp.cap);
     const lat = c.v * c.v * Math.abs(k) / den, hold = sp.hold * fx.hold * (holding ? 1.35 : 1), gap = c.y - ground(T, c.slot, q);
     c.load = lat / hold;
-    if (k) {
+    const fly = c.sk > 0 && sp.sk.hop && c.air; // 絕招飛行中，不受彎道影響
+    if (fly && c.skN === 1) a += sp.sk.jet;
+    if (k && !fly) {
       if (gap > 0.35) { c.w = 1; c.why = 'fly'; }
       else { a -= lat * sp.cl * fx.cl; if (lat > hold) { c.w += (lat / hold - 1) * dt * 5; c.why = 'corner'; } }
     }
-    if (!(lat > hold)) c.w = Math.max(0, c.w - dt * 1.1);
+    if (fly || !(lat > hold)) c.w = Math.max(0, c.w - dt * 1.1);
     c.v = Math.max(0.3, c.v + a * dt); c.top = Math.max(c.top, c.v);
-    const vy0 = c.air ? c.vy : c.v * slope + (c.sk > 0 && sp.sk.pop && slope > 0.15 && (T.kind[i] === 'H' || T.kind[i] === 'T') ? sp.sk.pop : 0);
+    let hop = 0; if (c.sk > 0 && sp.sk.hop && !c.skN && !c.air && clear(T, c.s, c.v * 0.85 + 3)) { hop = sp.sk.hop; c.skN = 1; }
+    const vy0 = hop || (c.air ? c.vy : c.v * slope + (c.sk > 0 && sp.sk.pop && slope > 0.15 && (T.kind[i] === 'H' || T.kind[i] === 'T') ? sp.sk.pop : 0));
     let ns = q + c.v * dt / den;
     const g1 = ground(T, c.slot, ns);
     c.vy = vy0 - G * fx.g * dt; const y1 = c.y + c.vy * dt;
@@ -295,7 +298,7 @@
           if (over > 0) { c.w += over * 0.16; c.why = 'jump'; }
         }
       }
-      c.air = false; c.y = g1;
+      c.air = false; c.y = g1; if (sp.sk.hop && c.skN === 1) c.skN = 2;
     }
     if (c.w >= 1) return out(T, c, q);
     if (ns >= T.len) {
@@ -306,6 +309,8 @@
   }
   // 電腦對手的導桿判斷：快甩出去才按
   const autoPole = (c, lim) => c.pole > 0 && (c.w > 0.25 || c.load > (lim || 0.95));
+  // 前面 d 的距離沒有迴圈、跳台、顛簸
+  const clear = (T, s, d) => { for (let e = 0; e <= d; e += 0.5) { const i = locate(T, s + e)[0]; if ('OHTB'.includes(T.kind[i])) return false; } return true; };
   // 電腦對手什麼時候用絕招：各試跑 7 秒，有用和沒用比一比，划算又不會飛才用。越接近終點越不挑
   function autoSkill(T, c) {
     if (!canSkill(c) || c.lap < 1 || c.air || c.w > 0.1) return false;

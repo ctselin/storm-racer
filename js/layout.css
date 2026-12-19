@@ -63,6 +63,12 @@ path.crash{stroke:#ffb000}
 .dash{position:absolute;left:20px;bottom:20px;width:min(310px,50vw);display:flex;flex-direction:column;gap:6px}
 .speed{font-variant-numeric:tabular-nums}
 .polebtn{position:absolute;right:20px;bottom:20px;width:min(220px,40vw);height:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none}
+.steer{position:absolute;right:20px;bottom:126px;width:min(220px,40vw);height:64px;display:flex;gap:8px}
+.steer button{flex:1;padding:0;font-size:26px;line-height:1;touch-action:none;user-select:none;-webkit-user-select:none}
+#ui .steer button.on{background:#f5f8fc;color:#121820}
+#ui .place.many li{height:28px;font-size:13px}#ui .place.many{gap:3px}
+.track[data-track=open]{--vx:100%;--vy:50%}
+.track[data-track=open] .rivals{flex-wrap:wrap}.track[data-track=open] .rivals figure{flex:1 1 30%}
 .skillbtn{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;width:100%;min-height:48px;padding:6px 12px;text-align:left;touch-action:none;user-select:none;-webkit-user-select:none}
 #ui .skillbtn{align-items:center;background:linear-gradient(90deg,var(--sk) calc(var(--left,0)*100%),#0000 0) #171d28;border:2px solid var(--sk);color:#fff}
 #ui .skillbtn[data-s=ready]{background:linear-gradient(110deg,color-mix(in srgb,var(--sk) 55%,#10141c),#171d28)}
@@ -111,6 +117,8 @@ body[data-screen=garage] #view{right:0;top:64px;bottom:calc(56% + 96px)}
 .polebtn{right:10px;bottom:10px}
 #ui .polehint{right:10px;bottom:116px;padding:6px 8px;font-size:14px}
 }
+@media(max-width:760px){.steer{right:10px;bottom:114px;height:58px}}
+@media(max-height:540px) and (orientation:landscape){.steer{bottom:92px;height:50px;width:30vw}}
 @media(max-height:520px){
 #ui .polehint{bottom:100px;padding:4px 8px;font-size:13px}
 .map svg{max-height:70px}

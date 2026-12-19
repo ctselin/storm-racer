@@ -42,7 +42,7 @@
     if (!free) d.money -= WIND_COST; d.customs.push(m); save(); return m;
   }
   function dropMotor(id) { d.customs = d.customs.filter(m => m.id !== id); for (const b of [d.build, d.openBuild]) if (b.motor === id) b.motor = 'm1'; save(); }
-  const unlocked = i => i === 0 || (d.rank[S.TRACKS[i - 1].id] || 9) <= 2;
+  const unlocked = i => i === 0 || !!S.TRACKS[i].open || (d.rank[S.TRACKS[i - 1].id] || 9) <= 2;
   // 名次有進步拿全額，重跑拿四成
   const prize = (track, rank) => { const base = track.prize[rank - 1] || 0; return rank < (d.rank[track.id] || 9) ? base : Math.round(base * 0.4 / 10) * 10; };
   function reward(track, rank, time) {

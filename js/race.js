@@ -2,14 +2,15 @@
    自己擁有的車由本機計算並送出快照；別人的車用收到的快照往前推算，所以延遲不會讓車停住。 */
 (function (root) {
   const S = root.SIM || require('../sim.js').SIM, HZ = 120, DT = 1 / HZ, LIMIT = 240;
-  const KEYS = ['slot', 's', 'lap', 'v', 'y', 'vy', 'w', 'bat', 'pole', 'outs', 'wait', 'hold', 't', 'lapT', 'top', 'time', 'outV', 'form', 'load', 'sk', 'skUsed', 'skN', 'skK'], FLAGS = ['air', 'done', 'dnf', 'launched', 'poleOn'];
+  const KEYS = ['slot', 's', 'lap', 'v', 'y', 'vy', 'w', 'bat', 'pole', 'outs', 'wait', 'hold', 't', 'lapT', 'top', 'time', 'outV', 'form', 'load', 'sk', 'skUsed', 'skN', 'skK', 'u', 'st'], FLAGS = ['air', 'done', 'dnf', 'launched', 'poleOn'];
   class Race {
     /* o: { def, seed, entrants:[{ id, name, spec, look, slot, owner, bot, skill }], me, onEvent(type, index, car, info), send(snap) } */
     constructor(o) {
       this.o = o; this.def = o.def; this.T = S.buildTrack(o.def); this.entrants = o.entrants; this.elapsed = -99; this.maxLoad = 0; this.over = false;
       this.cars = o.entrants.map((e, i) => {
         const r = S.rng(o.seed * 31 + i * 977 + 5), c = S.mkCar(e.spec, e.slot, r, e.skill);
-        c.y = S.ground(this.T, c.slot, 0); c.tick = 0; c.seen = 0; c.err = 0; c.poleOn = false; c.hold = 0;
+        c.y = S.ground(this.T, c.slot, 0); c.tick = 0; c.seen = 0; c.err = 0; c.poleOn = false; c.hold = 0; c.s = e.s0 || 0; if (c.s) c.y = S.ground(this.T, c.slot, c.s);
+        if (this.T.open) { c.rand = S.rng(o.seed * 13 + i * 71); c.mad = 0.25 + c.rand() * 0.5; }
         if (e.bot) { c.v = 3 + r() * 5; c.launched = true; c.lim = 0.9 + r() * 0.12; c.skill *= 0.975 + r() * 0.05; } return c; // 對手每場狀況不同，重跑才有變化
       });
       this.mine = o.entrants.findIndex(e => e.id === o.me);
@@ -18,12 +19,25 @@
     // sec：距離綠燈的秒數，負值是倒數中
     advance(sec) {
       this.elapsed = sec; const target = Math.floor(sec * HZ);
-      this.cars.forEach((c, i) => { if (target - c.tick > 0) this.run(c, i, target); });
+      if (this.T.open) this.mix(target); else this.cars.forEach((c, i) => { if (target - c.tick > 0) this.run(c, i, target); });
       if (!this.over && this.cars.every(c => c.done)) { this.over = true; this.emit('over', -1); }
     }
+    // 開放賽道：所有車一起往前走，每一格檢查碰撞
+    mix(target) {
+      let t = target; for (const c of this.cars) if (!c.done) t = Math.min(t, c.tick);
+      while (t < target && !this.cars.every(c => c.done)) {
+        t++; this.cars.forEach((c, i) => { if (c.tick < t) this.run(c, i, t); if (c.bump) { if (c.bump > 3) this.emit('wall', i, c.bump); c.bump = 0; } });
+        for (const [i, j, p] of S.collide(this.T, this.cars, n => this.owns(n))) {
+          this.emit('hit', i, { j, p }); if (!this.o.send) continue;
+          for (const n of [i, j]) if (this.owns(n) && this.cars[n].tick - (this.cars[n].sent || -99) > 8) { this.cars[n].sent = this.cars[n].tick; this.o.send(this.snap(n)); }
+        }
+      }
+    }
+    setSteer(v) { const c = this.cars[this.mine]; if (!this.T.open || !c || c.done || c.st === v) return; c.st = v; if (this.o.send) this.o.send(this.snap(this.mine)); }
     run(c, i, target) {
       const e = this.entrants[i], own = this.owns(i); let n = 0;
       while (c.tick < target && !c.done && n++ < HZ * LIMIT) {
+        if (e.bot && own && c.rand && c.tick % 18 === 0) c.st = S.steer(this.T, c, this.cars, c.mad, c.rand);
         if (e.bot) c.poleOn = S.autoPole(c, c.lim);
         if (e.bot && own && c.tick % 30 === 0 && S.autoSkill(this.T, c)) this.skill(i);
         const ev = S.step(this.T, c, DT, c.poleOn); c.tick++;
@@ -53,15 +67,15 @@
     apply(from, a) {
       const c = a && this.cars[a.i], e = c && this.entrants[a.i]; if (!c || e.owner !== from || this.owns(a.i) || c.done) return false;
       if (!Number.isInteger(a.tick) || a.tick < 0 || a.tick > HZ * (LIMIT + 10) || KEYS.some(k => !Number.isFinite(a[k]))) return false;
-      if (a.s < 0 || a.s > this.T.len || a.lap < 0 || a.lap > this.def.laps || ![0, 1, 2].includes(a.slot)) return false;
-      const before = S.progress(this.T, c), wasOut = c.wait > 0, used = c.skUsed;
+      if (a.s < 0 || a.s > this.T.len || a.lap < 0 || a.lap > this.def.laps || !(this.T.open ? Math.abs(a.slot) <= this.T.open && Math.abs(a.u) < 60 && Math.abs(a.st) <= 1 : [0, 1, 2].includes(a.slot))) return false;
+      const side = c.slot, before = S.progress(this.T, c), wasOut = c.wait > 0, used = c.skUsed;
       for (const k of KEYS) c[k] = a[k]; for (const k of FLAGS) c[k] = !!a[k]; c.tick = a.tick;
       c.skUsed = used || c.skUsed ? 1 : 0; c.sk = c.skUsed && c.sp.sk ? Math.min(c.sp.sk.dur, Math.max(0, c.sk)) : 0; if (c.skUsed && !used) this.emit('skill', a.i);
       c.laps = Array.isArray(a.laps) ? a.laps.slice(0, 20).map(Number).filter(Number.isFinite) : [];
       if (c.wait > 0 && !wasOut) this.emit('out', a.i);
       if (c.done) { this.emit('finish', a.i); return true; }
       const target = Math.floor(this.elapsed * HZ); if (c.tick < target) this.run(c, a.i, target);
-      const d = before - S.progress(this.T, c); c.err = Math.abs(d) < 8 ? d : 0; return true;
+      const d = before - S.progress(this.T, c); c.err = Math.abs(d) < 8 ? d : 0; if (this.T.open) c.errD = (c.errD || 0) + side - c.slot; return true;
     }
     drop(owner) { this.cars.forEach((c, i) => { if (this.entrants[i].owner === owner && !c.done) { c.done = true; c.dnf = true; c.left = true; this.emit('left', i); } }); }
     finishAll() { this.cars.forEach((c, i) => { if (!c.done) this.run(c, i, HZ * (LIMIT + 5)); }); }

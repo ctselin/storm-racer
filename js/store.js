@@ -1,7 +1,7 @@
 /* 存檔：獎金、零件、改裝、成績。只放在玩家自己的瀏覽器 */
 (function () {
   const KEY = 'bf4-save', hex = /^#[0-9a-f]{6}$/i, S = SIM;
-  const fresh = () => ({ v: 1, name: '', money: 300, owned: Object.values(S.START), build: { ...S.START }, openBuild: { ...S.START, chassis: 'c3', body: 'b2', motor: 'm4', gear: 'g2', tire: 't2', roller: 'r3', battery: 'e2', extra: 'x1' }, customs: [], paints: {}, rank: {}, best: {}, test: {}, pity: {}, pole: 0, sound: true, music: true, slots: [null, null, null], cam: 0 });
+  const fresh = () => ({ v: 1, name: '', money: 300, owned: Object.values(S.START), build: { ...S.START }, openBuild: { ...S.START, chassis: 'c3', body: 'b2', motor: 'm4', gear: 'g2', tire: 't2', roller: 'r3', battery: 'e2', extra: 'x1' }, customs: [], paints: {}, rank: {}, best: {}, test: {}, pity: {}, lost: {}, pole: 0, sound: true, music: true, slots: [null, null, null], cam: 0 });
   const defaults = fresh(), isObject = x => x !== null && typeof x === 'object' && !Array.isArray(x);
   let d = defaults;
   try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && j.v === 1) d = { ...defaults, ...j }; } catch (e) { /* 沒有存檔或無法讀取 */ }
@@ -21,7 +21,7 @@
   }
   cleanRecords('rank', n => Number.isInteger(n) && n > 0);
   for (const key of ['best', 'test']) cleanRecords(key, n => Number.isFinite(n) && n > 0);
-  cleanRecords('pity', n => Number.isInteger(n) && n >= 0);
+  for (const key of ['pity', 'lost']) cleanRecords(key, n => Number.isInteger(n) && n >= 0);
   const customs = list => (Array.isArray(list) ? list : []).slice(0, 3).map(cleanMotor).filter(Boolean);
   function cleanMotor(m) {
     if (!m) return null;
@@ -90,9 +90,10 @@
   const bossOpen = track => d.rank[track] === 1;
   const bossLevel = track => Math.min(3, stars(track) + 1);
   const sureIn = track => SURE - (d.pity[track] || 0); // 再贏幾場一定掉
+  const bossEase = track => 1 - 0.02 * Math.min(5, d.lost[track] || 0); // 每輸一次魔王弱 2%，最多 10%，打贏就恢復
   const bossPrize = (track, rank) => Math.round((track.prize[rank - 1] || 0) * 0.4 / 10) * 10;
   function bossReward(track, rank, level, roll) {
-    const got = bossPrize(track, rank), r = S.rareOf(track.id), had = stars(track.id); let drop = null; d.money += got;
+    const got = bossPrize(track, rank), r = S.rareOf(track.id), had = stars(track.id); let drop = null; d.money += got; d.lost[track.id] = rank === 1 ? 0 : Math.min(5, (d.lost[track.id] || 0) + 1);
     if (rank === 1 && level === had + 1 && level <= 3) {
       if (roll < CHANCE || sureIn(track.id) <= 1) {
         drop = S.find(r.cat, r.id + level); d.owned.push(drop.id); d.pity[track.id] = 0;
@@ -101,5 +102,5 @@
     }
     save(); return { got, drop, cat: r.cat, miss: rank === 1 && !drop && had < 3 };
   }
-  window.STORE = { stars, allStars, bossOpen, bossLevel, sureIn, bossReward, get d() { return d; }, save, stock, paint, unpaint, buildOf, myCar, cleanCar, specOf, lookOf, owns, buy, equip, saveSlot, loadSlot, inSlot, slotCar, addMotor, dropMotor, dropGuest, unlocked, prize, reward, WIND_COST, reset() { d = fresh(); save(); } };
+  window.STORE = { stars, allStars, bossOpen, bossLevel, bossEase, sureIn, bossReward, get d() { return d; }, save, stock, paint, unpaint, buildOf, myCar, cleanCar, specOf, lookOf, owns, buy, equip, saveSlot, loadSlot, inSlot, slotCar, addMotor, dropMotor, dropGuest, unlocked, prize, reward, WIND_COST, reset() { d = fresh(); save(); } };
 })();

@@ -206,8 +206,8 @@
     curBoss = boss ? STORE.bossLevel(S.TRACKS[i].id) : 0;
     const def = S.TRACKS[i]; curTrack = i; const list = [ent('me', '你', STORE.myCar(false), 1, 'me')];
     if (boss) {
-      const mine = STORE.myCar(false), b = S.bossOf(def.id, curBoss, mine.build), car = STORE.cleanCar({ build: b.build, motor: def.open ? mine.motor : null, paint: { color: b.color, stripe: b.stripe, accent: '#ffd400' } }), r = S.RIVALS[def.id][1];
-      if (def.open) { list.push(ent('boss', b.name, car, 0, 'me', true, b.skill)); fill(list, mine, 'me', 0.95); } else list.push(ent('r1', r.name, rivalCar(r), 0, 'me', true, r.skill), ent('boss', b.name, car, 2, 'me', true, b.skill));
+      const mine = STORE.myCar(false), b = S.bossOf(def.id, curBoss, mine.build), power = b.skill * STORE.bossEase(def.id), car = STORE.cleanCar({ build: b.build, motor: def.open ? mine.motor : null, paint: { color: b.color, stripe: b.stripe, accent: '#ffd400' } }), r = S.RIVALS[def.id][1];
+      if (def.open) { list.push(ent('boss', b.name, car, 0, 'me', true, power)); fill(list, mine, 'me', 0.86 * STORE.bossEase(def.id)); } else list.push(ent('r1', r.name, rivalCar(r), 0, 'me', true, r.skill), ent('boss', b.name, car, 2, 'me', true, power));
     } else if (def.open && !test) fill(list, STORE.myCar(false), 'me'); else if (!test) S.RIVALS[def.id].forEach((r, n) => list.push(ent('r' + n, r.name, rivalCar(r), n * 2, 'me', true, r.skill)));
     begin(def, list, Math.floor(Math.random() * 1e9), 'me', test ? 'test' : 'solo');
     if (boss) call(`${list.find(e => e.id === 'boss').name} ${curBoss} 級`, 3800);
@@ -263,7 +263,7 @@
     if (c.pole < 0.98) st().pole++; STORE.save(); const crashes = c.log.map(l => crashAt(R.T, l));
     closeRace(); if (rank === 1 && k !== 'test' && !c.dnf) SOUND.win();
     const drop = loot && loot.drop, lootCard = !loot ? '' : drop ? `<div class="drop"><b>掉落特別零件！</b><strong>${drop.name} ${star(drop.star)}</strong><span>${drop.note}</span>${st().build[loot.cat] === drop.id ? '<span>已經自動換上</span>' : B('wear', '馬上裝上', 'pri', loot.cat + ':' + drop.id)}</div>`
-      : loot.miss ? `<p class="hint">這次沒掉零件。${STORE.sureIn(def.id) === 1 ? '下一次打贏一定掉！' : `再贏 ${STORE.sureIn(def.id)} 場以內一定掉。`}</p>` : rank > 1 || c.dnf ? `<p class="hint">要跑第一名才會掉特別零件。</p>` : '';
+      : loot.miss ? `<p class="hint">這次沒掉零件。${STORE.sureIn(def.id) === 1 ? '下一次打贏一定掉！' : `再贏 ${STORE.sureIn(def.id)} 場以內一定掉。`}</p>` : rank > 1 || c.dnf ? `<p class="hint">要跑第一名才會掉特別零件。魔王下次會稍微變弱，再挑戰看看！</p>` : '';
     const first = k === 'solo' && !curBoss && rank === 1 && !c.dnf && prize.up ? `<p class="hint">開放魔王賽了！打贏魔王會掉特別零件「${S.rareOf(def.id).name}」，這個買不到。</p>` : '';
     const head = k === 'test' ? (c.time ? '試跑完成' : '試跑沒跑完') : c.dnf ? '退賽了' : rank === 1 ? '第一名！' : `第 ${rank} 名`;
     draw('result', `<div class="page"><div class="result stack"><h2>${head}</h2><p>${def.name}${k === 'test' && st().test[def.id] ? `，試跑最佳 ${sec(st().test[def.id])}` : ''}</p><table><thead><tr><th>名次</th><th>車手</th><th>時間</th><th>最快單圈</th><th>出軌</th></tr></thead><tbody>${list.map((r, n) => `<tr class="${r.i === me ? 'me' : ''}"><td>${n + 1}</td><td>${esc(r.name)}</td><td>${r.dnf ? '未完賽' : sec(r.time)}</td><td>${sec(r.best)}</td><td>${r.outs} 次</td></tr>`).join('')}</tbody></table>${prize ? `<p class="prize">${prize.got ? '獎金 +' + yuan(prize.got) : '前三名才有獎金'}${prize.rec ? '，破了自己的紀錄' : ''}</p>` : ''}${lootCard}${first}${crashes.length ? `<div class="crashes">${svgMap(def.id, [], crashes)}<ul>${crashes.map(l => `<li>第 ${l.lap} 圈，${whyText(l.why)}</li>`).join('')}</ul></div>` : ''}<p class="tip">${tipFor(R, c)}</p><div class="row">${k === 'net' ? B('lobby', '回房間', 'hot') : `${B(k === 'test' ? 'test' : curBoss ? 'boss' : 'solo', curBoss && k === 'solo' ? '再打一次' : '再跑一次', 'hot', curTrack)}${B('garage', '改車', 'pri')}${B('map', '選關')}`}</div></div></div>`);

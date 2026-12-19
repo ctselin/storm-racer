@@ -16,7 +16,7 @@
       { id: 'b5', name: '黑潮', num: '99', price: 3200, mass: 16, drag: 0.69, hold: 7, stab: 0, vm: 1.07, fs: 0.895, note: '極速最高，但起步慢', paint: '#15171d #1e8fd0 #d9dde6' }],
       guest: [
       { id: 'k2', as: 'b2', mass: 17, drag: 0.81, hold: 0, stab: -0.15, vm: 1.035, fs: 0.97 },
-      { id: 'k4', as: 'b2', mass: 17, drag: 0.77, hold: 3, stab: -0.05, vm: 1.035, fs: 0.99 },
+      { id: 'k4', as: 'b2', mass: 17, drag: 0.77, hold: 7, stab: 0.1, vm: 1.035, fs: 1 },
       { id: 'k5', as: 'b5', mass: 16, drag: 0.69, hold: 7, stab: 0, vm: 1.07, fs: 0.895 },
       { id: 'k6', as: 'b4', mass: 20, drag: 0.89, hold: 7, stab: 0, vm: 0.985, fs: 1 },
       { id: 'k7', as: 'b4', mass: 20, drag: 0.84, hold: 11, stab: 0.05, vm: 0.99, fs: 1.01 },
@@ -26,9 +26,9 @@
       { id: 'k13', as: 'b4', mass: 18, drag: 0.8, hold: 16, stab: 0.2, vm: 0.98, fs: 1.08 },
       { id: 'k9', as: 'b3', mass: 25, drag: 0.87, hold: 5, stab: 0.1, vm: 1.01, fs: 1.04 },
       { id: 'k10', as: 'b3', mass: 20, drag: 0.83, hold: 9, stab: 0.25, vm: 1.01, fs: 1.03 },
-      { id: 'k14', as: 'b1', mass: 21, drag: 0.85, hold: 5, stab: 0.1, vm: 1.005, fs: 1.01 },
+      { id: 'k14', as: 'b1', mass: 20, drag: 0.82, hold: 8, stab: 0.2, vm: 1.005, fs: 1.02 },
       { id: 'k15', as: 'b1', mass: 20, drag: 0.78, hold: 9, stab: 0.4, vm: 1.01, fs: 1.02 },
-      { id: 'k16', as: 'b3', mass: 26, drag: 0.87, hold: 6, stab: 0.1, vm: 1.01, fs: 1.01 },
+      { id: 'k16', as: 'b3', mass: 23, drag: 0.83, hold: 10, stab: 0.25, vm: 1.01, fs: 1.03 },
       { id: 'k17', as: 'b5', mass: 19, drag: 0.7, hold: 3, stab: -0.15, vm: 1.03, fs: 0.97 },
       { id: 'k3', as: 'b3', mass: 32, drag: 0.89, hold: 8, stab: 0.35, vm: 1.01, fs: 1.1 },
       { id: 'k18', as: 'b5', mass: 20, drag: 0.8, hold: 10, stab: -0.05, vm: 1.01, fs: 1.03 },
@@ -538,15 +538,15 @@
   }
 
   /* 魔王賽：每條賽道一個魔王，車上就裝著那條賽道的特別零件。三個等級對應三顆星。
-     skill 由 tools/boss.js 調出來，改零件、賽道、物理後要重跑 */
+     skill 照「開得普通、車子不同」的玩家調，三級的目標勝率約 50%、40%、30%；大亂鬥人多，約再打八折 */
   const BOSS = {
-    shop: ['文具店老闆', '#ff8a1f', '#17181c', [0.927, 'c1 b1 m4 gs1 t2 r2 e2 x0'], [0.927, 'c4 b5 m5 gs2 ts1 rs1 es1 x0'], [0.897, 'cs2 b5 ms2 gs3 ts2 rs2 es2 x0']],
-    temple: ['夜市炸彈客', '#b3161f', '#ffd400', [0.9, 'c1 b2 m5 g1 ts1 r2 e1 x0'], [0.981, 'cs1 b4 m5 gs1 ts2 rs1 es1 x0'], [0.801, 'cs2 b4 ms2 gs2 ts3 rs2 es2 x0']],
-    school: ['體育組長', '#0f7a4a', '#ffffff', [1.005, 'c1 b3 m5 g1 t2 r3 e1 xs1'], [0.812, 'cs1 b4 m5 g2 t4 rs1 e2 xs2'], [0.808, 'cs2 b4 ms2 g1 ts2 rs2 es2 xs3']],
-    river: ['河堤車神', '#0b5fa8', '#7fe3ff', [0.994, 'c4 b2 m2 g4 t1 r4 es1 x0'], [0.988, 'cs1 b4 m5 gs1 ts1 rs1 es2 x2'], [0.981, 'cs2 b4 ms2 gs2 ts2 rs2 es3 xs2']],
-    roof: ['頂樓樓管', '#5b2a86', '#ffd400', [0.906, 'c4 b4 m5 g2 t4 rs1 e3 x0'], [0.934, 'cs1 b4 ms1 g4 ts1 rs2 es1 x2'], [0.893, 'cs2 b4 ms2 g3 ts2 rs3 es2 xs2']],
-    storm: ['颱風眼', '#17181c', '#39d0ff', [0.97, 'c4 b5 ms1 g1 t2 r2 e2 x3'], [0.962, 'cs1 b3 ms2 g2 ts1 r4 e1 xs1'], [1.026, 'cs2 b1 ms3 g4 ts2 r2 e1 xs2']],
-    open: ['砂石車阿彪', '#c9a227', '#17181c', [0.9], [0.947], [0.912]]
+    shop: ['文具店老闆', '#ff8a1f', '#17181c', [0.927, 'c1 b1 m4 gs1 t2 r2 e2 x0'], [0.855, 'c4 b5 m5 gs2 ts1 rs1 es1 x0'], [0.846, 'cs2 b5 ms2 gs3 ts2 rs2 es2 x0']],
+    temple: ['夜市炸彈客', '#b3161f', '#ffd400', [0.886, 'c1 b2 m5 g1 ts1 r2 e1 x0'], [0.707, 'cs1 b4 m5 gs1 ts2 rs1 es1 x0'], [0.71, 'cs2 b4 ms2 gs2 ts3 rs2 es2 x0']],
+    school: ['體育組長', '#0f7a4a', '#ffffff', [0.866, 'c1 b3 m5 g1 t2 r3 e1 xs1'], [0.782, 'cs1 b4 m5 g2 t4 rs1 e2 xs2'], [0.802, 'cs2 b4 ms2 g1 ts2 rs2 es2 xs3']],
+    river: ['河堤車神', '#0b5fa8', '#7fe3ff', [0.889, 'c4 b2 m2 g4 t1 r4 es1 x0'], [0.673, 'cs1 b4 m5 gs1 ts1 rs1 es2 x2'], [0.665, 'cs2 b4 ms2 gs2 ts2 rs2 es3 xs2']],
+    roof: ['頂樓樓管', '#5b2a86', '#ffd400', [0.863, 'c4 b4 m5 g2 t4 rs1 e3 x0'], [0.856, 'cs1 b4 ms1 g4 ts1 rs2 es1 x2'], [0.884, 'cs2 b4 ms2 g3 ts2 rs3 es2 xs2']],
+    storm: ['颱風眼', '#17181c', '#39d0ff', [0.93, 'c4 b5 ms1 g1 t2 r2 e2 x3'], [0.962, 'cs1 b3 ms2 g2 ts1 r4 e1 xs1'], [1.026, 'cs2 b1 ms3 g4 ts2 r2 e1 xs2']],
+    open: ['砂石車阿彪', '#c9a227', '#17181c', [0.85], [0.9], [0.9]]
   };
   // 大亂鬥的電腦車都跟玩家同零件，魔王也是，所以要給 mine
   function bossOf(track, level, mine) {

@@ -179,7 +179,7 @@
     p.addEventListener('pointerdown', e => { e.preventDefault(); try { p.setPointerCapture(e.pointerId); } catch (x) { /* 有些瀏覽器不支援 */ } down(); });
     for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) p.addEventListener(n, up);
     held = []; document.querySelectorAll('.steer button').forEach(b => { const v = +b.dataset.st; b.oncontextmenu = e => e.preventDefault(); b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (x) { /* 同上 */ } steer(v, true); }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(n, () => steer(v, false)); });
-    document.querySelector('.place').classList.toggle('many', entrants.length > 3); if (race.T.open) call('按 ◀ ▶ 撞人或閃開', 3800);
+    document.querySelector('.place').classList.toggle('many', entrants.length > 3); if (race.T.open) call('按 ◀ ▶ 撞人，開絕招撞更猛', 3800);
   }
   const ent = (id, name, car, slot, owner, bot, skill) => ({ id, name, look: STORE.lookOf(car), spec: STORE.specOf(car), slot, owner, bot: !!bot, skill: skill || 1 });
   // 開放賽道：補滿六台。電腦車的零件跟 base 這台一樣；前三個位子在後排，其他在前排
@@ -200,7 +200,7 @@
   function call(s, t, kind) { hud.call.textContent = s; hud.call.dataset.kind = kind || ''; callT = performance.now() + (t || 1200); }
   function onEvent(t, i, c, x) {
     if (!race) return; const me = i === race.mine, name = i >= 0 ? race.entrants[i].name : '';
-    if (t === 'out') { if (me) { SOUND.crash(); markCrash(c); call(c.dnf ? '第三次出軌，退賽' : race.T.open ? '被撞飛了！馬上回來' : '出軌了！', 2200); } else call(name + (race.T.open ? ' 飛出去了' : ' 出軌')); }
+    if (t === 'out') { if (me) { SOUND.crash(); markCrash(c); call(c.dnf ? '第三次出軌，退賽' : race.T.open ? '被撞飛了！馬上回來' : '出軌了！', 2200); } else if (race.T.open && c.by === race.mine && c.t - c.byT < 1) call(`你把「${name}」撞飛了！`, 1800); else call(name + (race.T.open ? ' 飛出去了' : ' 出軌')); }
     if (t === 'skill') { const n = c.sp.sk.name; if (me) { SOUND.skill(); call(n + '！', 1500, 'skill'); } else call(`${name}：${n}`, 1300); }
     if (t === 'hit' && (me || x.j === race.mine)) SOUND.hit(x.p); if (t === 'hit') view.spark(i, x.j, x.p); if (t === 'wall' && me) SOUND.hit(x * 0.5);
     if (t === 'land' && me) SOUND.land(c.hit || 4);

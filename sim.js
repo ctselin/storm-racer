@@ -141,7 +141,7 @@
       segs: [['S', 30], ['O', 3.5], ['S', 7], ['O', 3.5], ['S', 18], ['L', 90, 8], ['S', 8], ['L', 90, 7], ['S', 5], ['R', 180, 6.5], ['B', 18], ['L', 90, 8], ['S', null], ['L', 90, 8], ['S', 6], ['H', 9, 1.1], ['H', 9, 1.1], ['H', 9, 1.1], ['S', 14], ['C', 14], ['S', null], ['L', 90, 8], ['S', 6], ['T', 20, 1.5], ['S', 26], ['L', 90, 8], ['S', 4]] },
     // open = 馬路半寬。不分車道，車子的 slot 就是離中線多遠（左正），可以互撞，出軌不限次數
     { id: 'open', open: 2.6, name: '公路大亂鬥', laps: 3, theme: 'river', prize: [1200, 700, 400],
-      desc: '不分車道的寬馬路，六台車混在一起，可以撞來撞去。被撞飛很快就回來，不會退賽。',
+      desc: '不分車道的寬馬路，六台車混在一起，可以撞來撞去。開絕招可以把人撞飛。被撞飛很快就回來，不會退賽。',
       segs: [['S', 26], ['H', 10, 1.1], ['S', 14], ['L', 90, 10], ['S', 10], ['L', 90, 10], ['S', 10], ['R', 90, 10], ['S', 6], ['L', 90, 10], ['S', null], ['L', 90, 10], ['S', 8], ['B', 12], ['S', null], ['L', 90, 10], ['S', 6]] }
   ];
 
@@ -322,38 +322,44 @@
     c.s = ns; return ev;
   }
   // ---- 開放賽道：橫向移動、碰撞、電腦怎麼推車 ----
-  const HALF = 0.45, LONG = 1.15, WIDE = 0.86; // 車身半寬（含導輪）、碰撞用的長與寬
+  const HALF = 0.45, LONG = 1.15, WIDE = 0.86, HIT = 2; // 車身半寬（含導輪）、碰撞用的長與寬
   function drift(T, c, dt, k, lat, hold) {
     const lim = T.open - HALF, grip = c.air ? 0.15 : 1;
     let a = c.st * 17 * grip + Math.sin(c.t * (0.5 + c.form % 0.01 * 40) + c.form * 900) * 1.6 * grip;
     if (k && !c.air) a -= Math.sign(k) * Math.max(0, lat - hold * 0.45) * 0.13; // 彎道把車往外甩
+    if (c.sk > 0) c.w = Math.min(c.w, 0.6); // 開放賽道：絕招發動中不會飛出去
     c.u = (c.u + a * dt) * Math.exp(-(c.air ? 0.4 : 2.6) * dt); c.slot += c.u * dt;
     if (Math.abs(c.slot) > lim) { // 撞到護欄彈回來
       const side = Math.sign(c.slot), hit = Math.max(0, c.u * side); c.slot = side * lim; c.u = -side * hit * 0.45; c.v *= 1 - Math.min(0.06, hit * 0.01) - 0.02 * dt; if (hit > 2) c.bump = hit;
     }
   }
   /* 兩兩檢查。own(i) 為真的車才會被改動：連線時各人只算自己的車，對方的車等他的快照。
-     重的車撞人比較有利；起跑 2 秒內怎麼撞都不會飛，4 秒後才是全力；過彎時被撞更容易飛。回傳 [[i, j, 力道]…] */
+     重的車撞人比較有利；起跑 2 秒內怎麼撞都不會飛，4 秒後才是全力；過彎時被撞更容易飛。
+     主動撞過去的人晃得少，被撞的人晃得多（看兩邊各出多少速度）。開絕招的人像四倍重、撞不倒，用力撞到誰誰就飛。回傳 [[i, j, 力道]…] */
   function collide(T, cars, own) {
     const ev = [], solid = c => !c.done && !(c.wait > 0) && !(c.hold > 0);
     for (let i = 0; i < cars.length; i++) for (let j = i + 1; j < cars.length; j++) {
       const A = cars[i], B = cars[j], oa = own(i), ob = own(j); if ((!oa && !ob) || !solid(A) || !solid(B)) continue;
       let ds = B.s - A.s; if (ds > T.len / 2) ds -= T.len; else if (ds < -T.len / 2) ds += T.len;
       const dd = B.slot - A.slot, ox = LONG - Math.abs(ds), oy = WIDE - Math.abs(dd); if (ox <= 0 || oy <= 0 || Math.abs(A.y - B.y) > 0.4) continue;
-      const ma = A.sp.mass, mb = B.sp.mass, sum = ma + mb, pa = !ob ? 1 : !oa ? 0 : mb / sum, pb = 1 - pa; let pow = 0;
-      const shake = (c, other, p) => { const f = Math.max(0, Math.min(1, (c.t - 2) / 2)) * p * Math.pow(other.sp.mass / c.sp.mass, 1.5) * (0.6 + Math.min(1.2, c.load || 0)) / (1 + 0.12 * (c.sp.stab + fxOf(c, 0).stab)); c.w += f; if (f > 0.04) c.why = 'hit'; };
+      const ram = c => c.sk > 0, ma = A.sp.mass * (ram(A) ? 4 : 1), mb = B.sp.mass * (ram(B) ? 4 : 1), sum = ma + mb, pa = !ob ? 1 : !oa ? 0 : mb / sum, pb = 1 - pa; let pow = 0;
+      const shake = (c, other, p, mine, his, hard) => { // mine、his：自己和對方各往對方衝多快
+        if (ram(c)) return; if (hard && ram(other) && c.t > 2) { c.w += 1.5; c.why = 'hit'; return; }
+        const f = HIT * Math.max(0.1, his / Math.max(0.01, mine + his)) * Math.max(0, Math.min(1, (c.t - 2) / 2)) * p * Math.pow(other.sp.mass / c.sp.mass, 1.5) * (0.6 + Math.min(1.2, c.load || 0)) / (1 + 0.12 * (c.sp.stab + fxOf(c, 0).stab)); c.w += f; if (f > 0.04) c.why = 'hit'; };
+      const va = Math.max(0, A.u * (dd < 0 ? -1 : 1)), vb = Math.max(0, -B.u * (dd < 0 ? -1 : 1));
       if (oy / WIDE < ox / LONG) { // 側面
         const n = dd < 0 ? -1 : 1, rel = (B.u - A.u) * n, lim = T.open - HALF;
         if (rel < 0.6) { const p = 1.5 * (0.6 - rel) / 1.5; pow = Math.max(0, -rel); if (oa) A.u -= n * p * mb / sum * 1.2; if (ob) B.u += n * p * ma / sum * 1.2; }
-        if (oa) { A.slot = Math.max(-lim, Math.min(lim, A.slot - n * oy * pa)); if (pow > 0.8) shake(A, B, (pow - 0.8) * 0.36); }
-        if (ob) { B.slot = Math.max(-lim, Math.min(lim, B.slot + n * oy * pb)); if (pow > 0.8) shake(B, A, (pow - 0.8) * 0.36); }
+        if (oa) { A.slot = Math.max(-lim, Math.min(lim, A.slot - n * oy * pa)); if (pow > 0.8) shake(A, B, (pow - 0.8) * 0.36, va, vb, true); }
+        if (ob) { B.slot = Math.max(-lim, Math.min(lim, B.slot + n * oy * pb)); if (pow > 0.8) shake(B, A, (pow - 0.8) * 0.36, vb, va, true); }
       } else { // 前後追撞：後車掉速、前車被頂出去
         const n = ds < 0 ? -1 : 1, rel = (B.v - A.v) * n;
         if (rel < 0) { const p = -1.4 * rel; pow = -rel; if (oa) A.v = Math.max(0.3, A.v - n * p * mb / sum); if (ob) B.v = Math.max(0.3, B.v + n * p * ma / sum); const side = dd < 0 ? -1 : 1, kick = Math.min(1.6, pow * 0.25); if (oa) A.u -= side * kick * mb / sum; if (ob) B.u += side * kick * ma / sum; }
         const put = (c, x) => { if (c.s + x > 0 && c.s + x < T.len) c.s += x; };
-        if (oa) { put(A, -n * ox * pa); if (pow > 2) shake(A, B, (pow - 2) * (n < 0 ? 0.14 : 0.05)); }
-        if (ob) { put(B, n * ox * pb); if (pow > 2) shake(B, A, (pow - 2) * (n > 0 ? 0.14 : 0.05)); }
+        if (oa) { put(A, -n * ox * pa); if (pow > 2) shake(A, B, (pow - 2) * 0.1, n < 0 ? 0 : 1, n < 0 ? 1 : 0, true); }
+        if (ob) { put(B, n * ox * pb); if (pow > 2) shake(B, A, (pow - 2) * 0.1, n > 0 ? 0 : 1, n > 0 ? 1 : 0, true); }
       }
+      if (pow > 0.8) { A.by = j; B.by = i; A.byT = A.t; B.byT = B.t; }
       if (pow > 1) ev.push([i, j, pow]);
     }
     return ev;

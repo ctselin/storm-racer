@@ -2,7 +2,7 @@
    自己擁有的車由本機計算並送出快照；別人的車用收到的快照往前推算，所以延遲不會讓車停住。 */
 (function (root) {
   const S = root.SIM || require('../sim.js').SIM, HZ = 120, DT = 1 / HZ, LIMIT = 240;
-  const KEYS = ['slot', 's', 'lap', 'v', 'y', 'vy', 'w', 'bat', 'pole', 'outs', 'wait', 'hold', 't', 'lapT', 'top', 'time', 'outV', 'form', 'load', 'sk', 'skUsed', 'skN', 'skK', 'u', 'st'], FLAGS = ['air', 'done', 'dnf', 'launched', 'poleOn'];
+  const KEYS = ['slot', 's', 'lap', 'v', 'y', 'vy', 'w', 'bat', 'pole', 'outs', 'wait', 'hold', 't', 'lapT', 'top', 'time', 'outV', 'form', 'load', 'sk', 'skUsed', 'skN', 'skK', 'slow', 'aid', 'u', 'st'], FLAGS = ['air', 'done', 'dnf', 'launched', 'poleOn'];
   class Race {
     /* o: { def, seed, entrants:[{ id, name, spec, look, slot, owner, bot, skill }], me, onEvent(type, index, car, info), send(snap) } */
     constructor(o) {
@@ -19,8 +19,26 @@
     // sec：距離綠燈的秒數，負值是倒數中
     advance(sec) {
       this.elapsed = sec; const target = Math.floor(sec * HZ);
-      if (this.T.open) this.mix(target); else this.cars.forEach((c, i) => { if (target - c.tick > 0) this.run(c, i, target); });
+      if (this.T.open) this.mix(target); else { // 一格一格一起走，絕招的影響才不會隨畫面更新頻率改變
+        let t = target; for (const c of this.cars) if (!c.done) t = Math.min(t, c.tick);
+        while (t < target && !this.cars.every(c => c.done)) { t++; this.cars.forEach((c, i) => { if (c.tick < t) this.run(c, i, t); }); this.foes(); }
+      }
       if (!this.over && this.cars.every(c => c.done)) { this.over = true; this.emit('over', -1); }
+    }
+    /* 會牽涉到別台車的絕招。每個人只改自己擁有的車，再用快照告訴別人，連線時兩邊才會一致：
+       被干擾由「被影響的車」的主人判定；超車加速和鎖定由「用絕招的車」的主人判定 */
+    foes() {
+      if (this.cars.every(c => !(c.sk > 0))) return; const T = this.T, pos = this.cars.map(c => S.progress(T, c));
+      this.cars.forEach((c, i) => {
+        if (!this.owns(i) || c.done) return; let send = false; const e = c.sp.sk, hit = c.hitBy = c.hitBy || {};
+        this.cars.forEach((a, j) => {
+          if (a === c) return; const t = S.hurtBy(T, c, a), again = a.sp.sk.foe && a.sp.sk.foe.kind === 'trail'; if (!t || (hit[j] && !again)) return;
+          if (c.slow < t - 0.4) { c.slow = t; send = true; } if (!hit[j]) { hit[j] = true; this.emit('hurt', i, { j }); }
+        });
+        if (S.MAIN(c) && !(c.wait > 0) && e.bite) { const was = c.ahead; c.ahead = this.cars.map((a, j) => a !== c && !a.done && pos[j] > pos[i]); if (was) was.forEach((w, j) => { if (w && !c.ahead[j] && !this.cars[j].done) { c.v += e.bite; c.skN++; c.sk = Math.min(e.dur, c.sk + 0.7); send = true; this.emit('bite', i, { j }); } }); }
+        if (S.MAIN(c) && e.lock) { let best = -1, gap = e.lock.far; this.cars.forEach((a, j) => { const d = pos[j] - pos[i]; if (a !== c && !a.done && d > 0 && d < gap) { gap = d; best = j; } }); const on = best >= 0 ? best + 1 : 0; if (on !== c.skK) { c.skK = on; send = true; } }
+        if (send && this.o.send) this.o.send(this.snap(i));
+      });
     }
     // 開放賽道：所有車一起往前走，每一格檢查碰撞
     mix(target) {
@@ -31,6 +49,7 @@
           this.emit('hit', i, { j, p }); if (!this.o.send) continue;
           for (const n of [i, j]) if (this.owns(n) && this.cars[n].tick - (this.cars[n].sent || -99) > 8) { this.cars[n].sent = this.cars[n].tick; this.o.send(this.snap(n)); }
         }
+        this.foes();
       }
     }
     setSteer(v) { const c = this.cars[this.mine]; if (!this.T.open || !c || c.done || c.st === v) return; c.st = v; if (this.o.send) this.o.send(this.snap(this.mine)); }
@@ -57,7 +76,7 @@
     }
     // 放絕招。馬上送快照，對方畫面才會跟著衝
     skill(i = this.mine) {
-      const c = this.cars[i]; if (!c || this.elapsed < 0 || !S.useSkill(c)) return false; this.emit('skill', i); if (this.o.send) this.o.send(this.snap(i)); return true;
+      const c = this.cars[i]; if (!c || this.elapsed < 0 || !S.useSkill(c)) return false; if (c.sp.sk.bite) { const p = S.progress(this.T, c); c.ahead = this.cars.map(a => a !== c && !a.done && S.progress(this.T, a) > p); } this.emit('skill', i); if (this.o.send) this.o.send(this.snap(i)); return true;
     }
     setPole(on) {
       const c = this.cars[this.mine]; if (!c || c.done || c.poleOn === on) return; c.poleOn = on; if (this.o.send) this.o.send(this.snap(this.mine));
@@ -71,6 +90,8 @@
       const side = c.slot, before = S.progress(this.T, c), wasOut = c.wait > 0, used = c.skUsed;
       for (const k of KEYS) c[k] = a[k]; for (const k of FLAGS) c[k] = !!a[k]; c.tick = a.tick;
       c.skUsed = used || c.skUsed ? 1 : 0; c.sk = c.skUsed && c.sp.sk ? Math.min(c.sp.sk.dur, Math.max(0, c.sk)) : 0; if (c.skUsed && !used) this.emit('skill', a.i);
+      c.slow = Math.min(3, Math.max(0, c.slow)); c.aid = c.aid ? 1 : 0;
+      if (c.skUsed && c.sp.sk && c.sp.sk.foe) { if (!used) c.skAt = c.tick; c.sk = Math.min(c.sk, Math.max(0.05, c.sp.sk.dur + 0.3 - (c.tick - c.skAt) / HZ)); } // 會影響別人的絕招，從第一次收到算起，不能一直重新計時
       c.laps = Array.isArray(a.laps) ? a.laps.slice(0, 20).map(Number).filter(Number.isFinite) : [];
       if (c.wait > 0 && !wasOut) this.emit('out', a.i);
       if (c.done) { this.emit('finish', a.i); return true; }

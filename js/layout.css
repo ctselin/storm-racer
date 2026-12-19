@@ -72,6 +72,7 @@ path.crash{stroke:#ffb000}
 .skillbtn{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;width:100%;min-height:48px;padding:6px 12px;text-align:left;touch-action:none;user-select:none;-webkit-user-select:none}
 #ui .skillbtn{align-items:center;background:linear-gradient(90deg,var(--sk) calc(var(--left,0)*100%),#0000 0) #171d28;border:2px solid var(--sk);color:#fff}
 #ui .skillbtn[data-s=ready]{background:linear-gradient(110deg,color-mix(in srgb,var(--sk) 55%,#10141c),#171d28)}
+#ui .skillbtn.aim{border-color:#3dff8a;box-shadow:0 0 14px #3dff8a}
 #ui .skillbtn[data-s=on]{box-shadow:0 0 16px var(--sk);text-shadow:0 1px 3px #000}
 #ui .skillbtn:is([data-s=used],[data-s=wait]){background:#171d28;border-color:#4a5262;color:#aab3c2}
 .skillbtn b{font-size:17px}.skillbtn small{font-size:13px}
@@ -135,3 +136,11 @@ body[data-screen=garage] #view{right:0;top:64px;bottom:calc(56% + 96px)}
 .lamps i{width:36px;height:36px}
 .title{justify-content:flex-start}
 }
+/* 三個存檔格 */
+.slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.slot{display:flex;flex-direction:column;gap:6px;padding:8px;background:linear-gradient(160deg,#1d2431,#141923);border:1px solid #343c4b;border-radius:6px;color:#f2f4f8;min-width:0}
+.slot.on{border-color:#e0364a;box-shadow:inset 0 0 0 1px #e0364a}
+.slot img,.slot .empty{width:100%;aspect-ratio:3/2;object-fit:contain;background:#0e121a;border-radius:4px}
+.slot .empty{display:grid;place-content:center;color:#98a2b3;font-size:14px}
+.slot b{font-size:14px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slot button{width:100%;min-height:44px;padding:4px 6px;font-size:14px}

@@ -82,7 +82,7 @@
   const rareOf = track => RARE.find(r => r.track === track);
   const lookId = (cat, id) => (find(cat, id) || {}).look || id;
   /* 絕招：每場一次。dur 秒數；fs 推力、vm 極速、cd 風阻、hold 抓地、cl 過彎耗損、g 空中重力都是倍數；stab 是加值。
-     turn 只在彎道有效，push 是額外加速度；kick 是每進一個新的彎就加的車速；tail 是最後幾秒收招，只剩抓地和穩定；pop 是上跳台時多給的起跳速度；hop 是平地起飛的速度，前面沒有迴圈、跳台就飛，飛著的時候彎道也能越過；jet 是第一次飛行中的推力；steady 是過彎類：加速不超過過得去的速度，收招時太快會先減速；spin 只影響畫面。私人車的名字放在私人檔 */
+     turn 只在彎道有效，push 是額外加速度；kick 是每進一個新的彎就加的車速；tail 是最後幾秒收招，只剩抓地和穩定；pop 是上跳台時多給的起跳速度；hop 是平地起飛的速度，前面沒有迴圈、跳台就飛，飛著的時候彎道也能越過；jet 是第一次飛行中的推力；steady 是過彎類：加速不超過過得去的速度，收招時太快會先減速；spin 只影響畫面；warp 是離開跑道飛到別段（far 最遠飛多遠、cap 最多省多少路）；wall 是貼著側牆跑，彎道和起伏都當成平的直線。私人車的名字放在私人檔 */
   const PLAIN = { fs: 1, vm: 1, cd: 1, hold: 1, cl: 1, g: 1, stab: 0, push: 0 };
   const SKILLS = {
     b1: { name: '順風', color: '#7fe3ff', dur: 4, fs: 1.45, vm: 1.12, hold: 1.2, stab: 2, note: '加速又不太會飛，哪裡都能用' },
@@ -92,6 +92,23 @@
     b5: { name: '破浪', color: '#2fa4ff', dur: 5, tail: 1.2, cd: 0.2, vm: 1.1, fs: 1.15, hold: 1.18, note: '風阻變小，長直線用' },
     k2: { name: '絕招', color: '#4f8cff', dur: 4.2, tail: 1.6, fs: 1.9, vm: 1.18, hold: 1.2, g: 0.6, stab: 8, pop: 4.5, hop: 10, jet: 11, spin: true, note: '旋轉飛起來再爆衝，彎道也能飛過去；跳台前按飛更遠' },
     k6: { name: '絕招', color: '#ff4a55', dur: 5.5, tail: 1.5, steady: true, hold: 1.6, stab: 5, turn: { hold: 1.6, cl: 0, push: 6.5, stab: 5 }, note: '彎道裡越跑越快又不會甩出去，直線沒有效果' },
+    k5: { name: '絕招', color: '#35d0ff', dur: 5, tail: 1.6, steady: true, fs: 1.15, hold: 1.5, stab: 6, warp: { far: 40, cap: 24, v: 1.15 }, note: '捲起龍捲風離開跑道，直接飛到另一段落地。看準綠色落點再按，沒近路只會小飛一段；迴圈不能跳過' },
+    k9: { name: '絕招', color: '#ffb52e', dur: 5.5, tail: 1.3, steady: true, fs: 1.3, vm: 1.06, hold: 1.5, stab: 6, wall: true, note: '貼著側牆跑，彎道全部變成直線，也不怕跳台。連續彎前按最划算' },
+    k4: { name: '絕招', color: '#5f9bff', dur: 6.5, tail: 1.5, steady: true, look: true, fs: 1.15, vm: 1.25, hold: 1.4, stab: 6, rise: { p0: 8, p: 10, max: 26 }, note: '直線越長衝得越快，快到彎道才自動收招。長直線的起點按最好' },
+    k7: { name: '絕招', color: '#7dffb0', dur: 9, tail: 1.5, steady: true, look: true, fs: 1.28, vm: 1.04, hold: 1.3, cl: 0.6, stab: 8, guard: true, note: '算好前面的路線，發動中怎麼跑都不會出軌。難跑的路段前按' },
+    k8: { name: '絕招', color: '#3fe0a0', dur: 7, tail: 1.5, steady: true, look: true, fs: 1.1, hold: 1.6, stab: 5, cl: 0.2, drift: { v0: 1.2, v: 3.6, max: 4.5 }, note: '甩尾過彎時集氣，出彎一次放出來。彎越長，衝得越猛' },
+    k12: { name: '絕招', color: '#ffe14d', dur: 6, tail: 1.4, steady: true, look: true, fs: 1.12, hold: 1.6, stab: 5, cl: 0.3, cut: 1.3, note: '像閃電一樣切過彎道內側，彎道的路程變短。連續彎前按最划算' },
+    k13: { name: '絕招', color: '#ff5a3c', dur: 6, tail: 1.4, steady: true, look: true, fs: 1.35, vm: 1.08, hold: 1.4, stab: 6, bite: 4, note: '每超過一台車就再加速一次。緊跟在別人後面時按最好' },
+    k10: { name: '絕招', color: '#ff8a3c', dur: 4.6, tail: 1.6, steady: true, look: true, fs: 1.5, vm: 1.1, hold: 1.4, stab: 6, push: 2, down: true, note: '噴射加速，跑得越快抓地越強，彎道也全速通過' },
+    k14: { name: '絕招', color: '#8fc4ff', dur: 3.4, tail: 1.4, steady: true, look: true, fs: 1.3, vm: 1.1, hold: 1.4, stab: 6, blast: 11, foe: { kind: 'back', near: 0, far: 18, t: 2 }, note: '往後面開一砲，自己往前衝，後面的車會變慢' },
+    k15: { name: '絕招', color: '#5ad8ff', dur: 7, tail: 1.5, steady: true, look: true, fs: 1.15, vm: 1.03, cd: 0.7, hold: 1.3, stab: 13, turn: { fs: 1.1, hold: 1.6, cl: 0.4, stab: 13 }, both: true, glide: 5, note: '車身自動變形：直線破風、彎道抓地、空中滑翔，什麼路都快' },
+    k16: { name: '絕招', color: '#b08cff', dur: 5.5, tail: 1.5, steady: true, look: true, fs: 1.4, vm: 1.05, hold: 1.35, stab: 5, foe: { kind: 'trail', t: 0.9 }, note: '一路灑下黑沙，後面的車開進來會打滑變慢' },
+    k17: { name: '絕招', color: '#b9f03a', dur: 5, tail: 1.5, steady: true, look: true, fs: 1.5, vm: 1.1, cd: 0.5, hold: 1.3, stab: 6, foe: { kind: 'side', far: 3, t: 2 }, note: '車身兩側捲出風刃，靠近的車都會變慢，自己超車不減速' },
+    k3: { name: '絕招', color: '#ffc23c', dur: 4.4, tail: 1.5, steady: true, look: true, fs: 1.35, vm: 1.06, hold: 1.4, stab: 9, slam: { at: 0.55, v: 9 }, foe: { kind: 'quake', far: 11, t: 2.4 }, note: '抬起車頭往下砸，附近的車都會被震慢，自己彈射出去' },
+    k18: { name: '絕招', color: '#ff4a6a', dur: 5.5, tail: 1.4, steady: true, look: true, fs: 1.3, vm: 1.08, hold: 1.4, stab: 5, lock: { far: 45, push: 8 }, note: '鎖定前面的車，一路把自己拉過去。前面有車時才最強' },
+    k19: { name: '絕招', color: '#58a8ff', dur: 5, tail: 1.6, steady: true, look: true, fs: 2.1, vm: 1.25, hold: 1.4, stab: 9, charge: true, note: '比賽中一直存電，越晚按越強，跑完七成就存滿' },
+    k20: { name: '絕招', color: '#ffd23c', dur: 6, tail: 1.5, steady: true, look: true, fs: 1.45, vm: 1.06, hold: 2.2, stab: 12, cl: 0.6, glue: true, note: '影子搭檔和自己合體，牢牢吸住賽道，跳台也不會飛起來' },
+    k21: { name: '絕招', color: '#e8a84a', dur: 7, tail: 1.5, steady: true, look: true, fs: 1.28, hold: 1.4, stab: 14, rough: 11, note: '掀起沙暴，上坡、跳台、顛簸路面都不減速，反而加速' },
     k11: { name: '絕招', color: '#ffd12e', dur: 7.5, tail: 1.5, steady: true, fs: 1.1, hold: 1.6, stab: 5, kick: 3.4, note: '每進一個彎就加速，而且抓得很穩，連續彎最強' }
   };
   for (const id in SKILLS) { const k = SKILLS[id]; k.id = id; k.tail = k.tail || 0; k.turn = k.turn ? { ...PLAIN, ...k.turn } : null; for (const n in PLAIN) if (!(n in k)) k[n] = PLAIN[n]; k.after = { ...PLAIN, hold: k.hold, stab: k.stab, cl: k.cl, g: k.g }; }
@@ -251,18 +268,86 @@
   const G = 45, MAX_OUT = 3;
   function mkCar(sp, slot, rand, skill) {
     return { sp, slot, s: 0, lap: 0, v: 0, y: 0, vy: 0, air: false, w: 0, bat: 1, pole: 1, outs: 0, wait: 0, t: 0, done: false, dnf: false,
-      laps: [], lapT: 0, log: [], top: 0, sk: 0, skUsed: 0, skN: 0, skK: 0, u: 0, st: 0, // u 橫向速度、st 推車方向（1 左、-1 右），只有開放賽道用
+      laps: [], lapT: 0, log: [], top: 0, sk: 0, skUsed: 0, skN: 0, skK: 0, slow: 0, aid: 0, u: 0, st: 0, // u 橫向速度、st 推車方向（1 左、-1 右），只有開放賽道用
       skill: skill || 1, form: 0.988 + rand() * 0.024 };
   }
   // 絕招現在的效果；沒在用就是 PLAIN，數值完全不變
-  const fxOf = (c, k) => { const e = c.sp.sk; return !(c.sk > 0) || !e ? PLAIN : c.sk <= e.tail ? e.after : e.turn ? (k ? e.turn : e.after) : e; };
+  const MAIN = c => c.sk > 0 && c.sk > c.sp.sk.tail;
+  // 地形、存電量會影響效果的絕招，在這裡換算成當下的倍數
+  function liveFx(T, c, k, i) {
+    const e = c.sp.sk, fx = fxOf(c, k); if (!MAIN(c)) return fx;
+    if (e.charge) return { ...fx, fs: 1 + (e.fs - 1) * c.skK, vm: 1 + (e.vm - 1) * c.skK };
+    if (e.rise) return { ...fx, push: k || !c.skN ? 0 : Math.min(e.rise.max, e.rise.p0 + e.rise.p * c.skK) };
+    if (e.glide && c.air) return { ...fx, push: e.glide, g: 0.85 };
+    if (e.rough && 'HTB'.includes(T.kind[i])) return { ...fx, push: e.rough };
+    if (e.lock && c.skK > 0) return { ...fx, push: e.lock.push };
+    return fx;
+  }
+  // 前面的彎道和迴圈撐得住多快，提早煞車才來得及。f 是抓地用到幾倍
+  function ahead(T, c, q, o, f) {
+    const sp = c.sp; let lim = 1e9; for (let d = 1; d <= 40; d += 1.5) { const z = locate(T, q + d)[0], k = T.k[z]; if (k) lim = Math.min(lim, Math.sqrt(Math.pow(cornerV(sp, k, 1 - k * o, f), 2) + 26 * d)); if (T.kind[z] === 'O') { const l = loopAt(T, (q + d) % T.len); if (l) lim = Math.min(lim, Math.sqrt(0.9 * l.r * (150 + 32 * sp.stab) + 26 * d)); } }
+    return lim;
+  }
+  // 絕招發動後的一次性動作，以及跟著時間走的計數
+  function tickSkill(T, c, dt, k, q) {
+    const e = c.sp.sk; if (!MAIN(c)) return;
+    if (e.blast && !c.skN) { c.skN = 1; c.v += e.blast; }
+    if (e.charge && !c.skN) { c.skN = 1; c.skK = 0.35 + 0.65 * Math.min(1, progress(T, c) / (T.len * T.def.laps) / 0.7); }
+    if (e.foe && e.foe.kind === 'trail' && !c.skN) { c.skN = 1; c.skK = progress(T, c); }
+    if (e.slam && !c.skN && e.dur - c.sk >= e.slam.at) { c.skN = 1; c.v += e.slam.v; }
+    if (e.rise) { if (k) { if (c.skN) c.sk = e.tail; else c.sk += dt; } else { c.skN = 1; c.skK += dt; } } // 彎道裡按的，出彎才開始
+    if (e.drift) { if (k) { c.skK = Math.min(2, c.skK + dt); } else if (c.skK > 0) { c.v += Math.min(e.drift.max, e.drift.v0 + e.drift.v * c.skK); c.skK = 0; c.skN++; } }
+  }
+  // 被別人的絕招干擾：只會變慢。迴圈前面不減速，不然會從上面掉下來
+  const slowed = (T, c, q) => c.slow > 0 && !T.loops.some(l => (l.s + l.len - q + T.len) % T.len < l.len + 45);
+  // 車 c 有沒有被車 a 的絕招影響到；回傳要變慢幾秒
+  function hurtBy(T, c, a) {
+    const e = a.sp.sk, f = e && e.foe; if (!f || !MAIN(a) || a.wait > 0 || a.done || c.done || c.wait > 0 || c.sk > 0 || c.t < 1) return 0;
+    const d = progress(T, a) - progress(T, c); // 正的表示 a 在前面
+    if (f.kind === 'back') return d > f.near && d < f.far ? f.t : 0;
+    if (f.kind === 'trail') return a.skN && d > 1 && progress(T, c) >= a.skK ? f.t : 0;
+    if (f.kind === 'side') return Math.abs(d) < f.far ? f.t : 0;
+    return a.skN && Math.abs(d) < f.far ? f.t : 0;
+  }
+  const fxOf = (c, k) => { const e = c.sp.sk; return !(c.sk > 0) || !e ? PLAIN : c.sk <= e.tail ? e.after : e.turn ? (k ? e.turn : e.both ? e : e.after) : e; };
   const cornerV = (sp, k, den, f) => Math.sqrt(f * sp.hold * den / Math.abs(k)); // 抓地用到 f 倍時的車速
   const canSkill = c => !!c.sp.sk && !c.skUsed && !c.done && !(c.wait > 0) && !(c.hold > 0) && c.t > 0;
-  function useSkill(c) { if (!canSkill(c)) return false; c.sk = c.sp.sk.dur; c.skUsed = 1; c.skN = 0; c.skK = 0; return true; }
+  function useSkill(c) { if (!canSkill(c)) return false; c.sk = c.sp.sk.dur; c.skUsed = 1; c.skN = 0; c.skK = 0; c.slow = 0; return true; }
+  /* 飛越絕招。航線只由起飛點 s0 和車道決定，連線時兩邊算出來才會一樣。
+     在前面的路段找省最多路的落點：要是平的直線，不能跳過迴圈，也不能越過終點線。回傳 { s0, s1, len 直線距離, save 省多少路, top 最高點, a, b } */
+  const flat = (T, s) => T.kind[locate(T, s)[0]] === 'S';
+  function warpPlan(T, sk, slot, s0) {
+    if (loopAt(T, s0)) return null; const a = pose(T, slot, s0); let best = null;
+    for (let s1 = s0 + 8; s1 < T.len - 1 && s1 - s0 < T.len * 0.6; s1++) {
+      if (T.loops.some(l => l.s + l.len > s0 && l.s < s1 + 2)) break; if (!flat(T, s1) || !flat(T, s1 + 3)) continue;
+      const b = pose(T, slot, s1), len = Math.hypot(b.x - a.x, b.y - a.y), save = s1 - s0 - len; if (len < 6 || len > sk.warp.far || save > sk.warp.cap) continue;
+      const score = save + len * 0.02; if (!best || score > best.score) best = { s0, s1, len, save, score, a, b };
+    }
+    if (!best) return null; const { b } = best, n = best.len; best.top = 2.4 + n * 0.08;
+    for (const l of T.loops) { const u = Math.max(0, Math.min(1, ((l.x - a.x) * (b.x - a.x) + (l.y - a.y) * (b.y - a.y)) / n / n)); if (Math.hypot(a.x + (b.x - a.x) * u - l.x, a.y + (b.y - a.y) * u - l.y) < l.r + 5) best.top = Math.max(best.top, l.r * 2 + 3); } // 旁邊有迴圈就飛高一點
+    return best;
+  }
+  const planOf = (T, c) => { const p = c.plan; return p && p.s0 === c.skK && p.slot === c.slot ? p : c.plan = { ...warpPlan(T, c.sp.sk, c.slot, c.skK), slot: c.slot }; };
+  const flying = c => !!(c.sp.sk && c.sp.sk.warp && c.skN === 1 && c.sk > 0);
+  const walling = c => !!(c.sp.sk && c.sp.sk.wall && c.sk > c.sp.sk.tail && !(c.wait > 0));
+  // 飛行中在哪裡、朝哪個方向。u 是飛了多少（0 到 1）
+  function flyPose(T, c) {
+    const p = planOf(T, c); if (!p.b) return null; const u = Math.max(0, Math.min(1, (c.s - p.s0) / (p.s1 - p.s0))), near = (x, y) => { let d = y - x; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; };
+    const dir = Math.atan2(p.b.y - p.a.y, p.b.x - p.a.x), th = u < 0.5 ? p.a.th + near(p.a.th, dir) * ease(Math.min(1, u / 0.25)) : p.b.th + near(p.b.th, dir) * ease(Math.min(1, (1 - u) / 0.25));
+    return { u, x: p.a.x + (p.b.x - p.a.x) * u, y: p.a.y + (p.b.y - p.a.y) * u, th, dir, h: p.a.h + (p.b.h - p.a.h) * u + p.top * Math.sin(Math.PI * u), plan: p };
+  }
+  // 側牆要貼哪一邊（1 左、-1 右）：彎道的外側。直線上看前面 14 以內的彎，沒有就看剛過的彎
+  function wallSide(T, s) { for (let d = 0; d < 14; d += 1) { const k = T.k[locate(T, s + d)[0]]; if (k) return -Math.sign(k); } for (let d = 0; d < 60; d += 2) { const k = T.k[locate(T, s - d)[0]]; if (k) return -Math.sign(k); } return 1; }
+  function stepFly(T, c, dt) {
+    const p = planOf(T, c); if (!p.b) { c.skN = 2; c.air = false; return null; } c.s += c.v * c.sp.sk.warp.v * dt * (p.s1 - p.s0) / p.len; c.sk = Math.max(c.sk, c.sp.sk.tail + 0.01); c.w = 0; c.load = 0; c.vy = 0; c.u = 0; c.holding = false;
+    c.bat = Math.max(0, c.bat - c.sp.draw * dt / c.sp.cap); c.top = Math.max(c.top, c.v); if (c.s < p.s1) { c.air = true; c.y = flyPose(T, c).h; return null; }
+    c.s = p.s1; c.y = ground(T, c.slot, c.s); c.air = false; c.skN = 2; c.sk = c.sp.sk.tail; c.hit = 5; return 'land';
+  }
   // 360 度迴圈：太慢會從上面掉下來，太快會壓不住晃出去；掉下來就從迴圈後面再出發
   function stepLoop(T, c, dt, pole, lp, q) {
     const sp = c.sp, ph = (q - lp.s) / lp.len * 2 * Math.PI, holding = pole && c.pole > 0; if (holding) c.pole = Math.max(0, c.pole - dt / 4); c.holding = holding;
-    const volt = 0.8 + 0.2 * Math.sqrt(c.bat), f = c.form * c.skill, cen = c.v * c.v / lp.r, fx = fxOf(c, 0);
+    const volt = 0.8 + 0.2 * Math.sqrt(c.bat), f = c.form * c.skill, e = sp.sk, safe = e && c.sk > 0 && (e.guard || e.glue); if (c.aid) { c.v = Math.max(c.v, Math.sqrt(G * lp.r) * 1.08); } // 被干擾過的車，保證過得了下一組迴圈
+    if (safe) c.v = Math.max(Math.sqrt(G * lp.r) * 1.08, Math.min(c.v, Math.sqrt(0.95 * lp.r * (150 + 32 * sp.stab)))); const cen = c.v * c.v / lp.r, fx = liveFx(T, c, 0, 0);
     c.bat = Math.max(0, c.bat - sp.draw * dt / sp.cap);
     c.load = cen / ((150 + 32 * (sp.stab + fx.stab)) * (holding ? 1.35 : 1));
     if (c.air && c.y - ground(T, c.slot, q) > 0.35) { c.w = 1; c.why = 'fly'; }
@@ -270,7 +355,7 @@
     else if (c.load > 1) { c.w += (c.load - 1) * dt * 5; c.why = 'loopfast'; } else c.w = Math.max(0, c.w - dt * 1.1);
     if (c.w >= 1) return out(T, c, q);
     const a = (sp.fs * fx.fs * f * volt * (1 - c.v / (sp.vm * fx.vm * volt * f)) - sp.roll - sp.cd * fx.cd * c.v * c.v) / sp.mass - G * 0.35 * Math.sin(ph) - (holding ? 5 : 0);
-    c.v = Math.max(0.3, c.v + a * dt); c.top = Math.max(c.top, c.v); c.s = q + c.v * dt; c.air = false; c.vy = 0; c.y = ground(T, c.slot, c.s); return null;
+    c.v = Math.max(0.3, c.v + a * dt); c.top = Math.max(c.top, c.v); c.s = q + c.v * dt; c.air = false; c.vy = 0; c.y = ground(T, c.slot, c.s); if (c.aid && c.s >= lp.s + lp.len && !T.loops.some(l => l.s > lp.s && l.s < c.s + 45)) c.aid = 0; return null;
   }
   function out(T, c, q) {
     c.outs++; c.log.push({ lap: c.lap + 1, why: c.why, v: c.v, s: q }); c.outV = c.v; c.v = 0; c.sk = 0; c.w = 0; c.air = false; c.wait = T.wait; c.y = ground(T, c.slot, q);
@@ -279,45 +364,52 @@
   }
   function step(T, c, dt, pole) {
     if (c.done) return null;
-    c.t += dt; c.lapT += dt;
+    c.t += dt; c.lapT += dt; if (c.slow > 0) c.slow = Math.max(0, c.slow - dt);
     if (c.hold > 0) { c.hold -= dt; return null; }
     if (c.wait > 0) { c.wait -= dt; if (c.wait <= 0) { const l = loopAt(T, c.s); if (l) c.s = l.s + l.len + 0.3; c.w = 0; c.y = ground(T, c.slot, c.s); c.vy = 0; c.air = false; if (T.open) { c.v = 9; c.u = 0; c.slot *= 0.4; } return 'back'; } return null; }
     if (c.sk > 0) c.sk = Math.max(0, c.sk - dt);
-    const sp = c.sp, [i, , , q] = locate(T, c.s), k = T.k[i], fx = fxOf(c, k), o = offset(T, c.slot, q), den = 1 - k * o;
-    const lp = loopAt(T, q); if (lp) return stepLoop(T, c, dt, pole, lp, q);
+    if (c.sk > c.sp.sk.tail && c.sp.sk.warp && !c.skN && !c.air && !loopAt(T, c.s) && warpPlan(T, c.sp.sk, c.slot, c.s)) { c.skK = c.s; c.skN = 1; c.v = Math.max(c.v, 10); }
+    if (flying(c)) return stepFly(T, c, dt);
+    const wall = walling(c), sp = c.sp, [i, , , q] = locate(T, c.s), k = wall ? 0 : T.k[i], o = offset(T, c.slot, q), den = 1 - k * o, lp = loopAt(T, q); if (c.sk > 0) tickSkill(T, c, dt, k, q);
+    if (lp) return stepLoop(T, c, dt, pole, lp, q);
+    const fx = liveFx(T, c, k, i), es = sp.sk || {}, main = MAIN(c), glue = main && !!es.glue; let brake = false;
     const e = 0.05, slope = (ground(T, c.slot, q + e) - ground(T, c.slot, q - e)) / (2 * e);
     let ev = null;
     const holding = pole && c.pole > 0; if (holding) c.pole = Math.max(0, c.pole - dt / 4); c.holding = holding;
     let a = -sp.cd * fx.cd * c.v * c.v / sp.mass + fx.push;
     if (c.sk > sp.sk.tail && sp.sk.kick) { if (k && k !== c.skK) { c.skN++; c.v += Math.min(sp.sk.kick, Math.max(0, cornerV(sp, k, den, 1.2) - c.v)); } c.skK = k; }
-    if (c.sk > 0 && sp.sk.steady) { // 過彎類絕招：發動中不超過抓地上限，收招時連前面的彎也先減好速
-      const late = c.sk <= sp.sk.tail; let lim = k ? cornerV(sp, k, den, late ? 0.95 : 1.25) : 1e9;
-      if (late) for (let d = 1; d <= 9; d += 2) { const z = locate(T, q + d)[0]; if (T.k[z]) lim = Math.min(lim, cornerV(sp, T.k[z], 1 - T.k[z] * o, 0.95) + d * 0.5); }
-      if (c.v > lim) { a -= 16; if (late && k && c.sk < 0.05) c.sk = 0.05; }
+    if (c.sk > 0 && sp.sk.steady && !wall) { // 過彎類絕招：發動中不超過抓地上限，收招時連前面的彎也先減好速
+      const late = c.sk <= sp.sk.tail, most = late ? 0.95 : es.down ? 1e9 : es.glue ? 1.9 : 1.25; let lim = k ? cornerV(sp, k, den, most) : 1e9;
+      if (es.look) { lim = Math.min(lim, ahead(T, c, q, o, most)); if (c.v > lim) { brake = true; if (es.rise && main && c.skN && c.skK > 0.3) c.sk = es.tail; } }
+      else if (late) for (let d = 1; d <= 9; d += 2) { const z = locate(T, q + d)[0]; if (T.k[z]) lim = Math.min(lim, cornerV(sp, T.k[z], 1 - T.k[z] * o, 0.95) + d * 0.5); }
+      if (c.v > lim) { if (!brake) a -= 16; if (late && k && c.sk < 0.05) c.sk = 0.05; }
     }
     if (!c.air) {
       const volt = 0.8 + 0.2 * Math.sqrt(c.bat), f = c.form * c.skill;
       a += sp.fs * fx.fs * f * volt * (1 - c.v / (sp.vm * fx.vm * volt * f)) / sp.mass - sp.roll / sp.mass - G * 0.35 * slope;
-      if (slope > 0.08) a -= sp.brake;
+      if (slope > 0.08 && !wall && !glue && !(main && es.rough)) a -= sp.brake; if (main && es.rough && slope > 0) a += G * 0.35 * slope;
       if (holding) a -= 5;
     }
     c.bat = Math.max(0, c.bat - sp.draw * dt / sp.cap);
-    const lat = c.v * c.v * Math.abs(k) / den, hold = sp.hold * fx.hold * (holding ? 1.35 : 1), gap = c.y - ground(T, c.slot, q);
+    const lat = c.v * c.v * Math.abs(k) / den, hold = sp.hold * fx.hold * (holding ? 1.35 : 1) + (main && es.down ? lat * 0.9 : 0), gap = c.y - ground(T, c.slot, q);
     c.load = lat / hold;
-    const fly = c.sk > 0 && sp.sk.hop && c.air; // 絕招飛行中，不受彎道影響
-    if (fly && c.skN === 1) a += sp.sk.jet;
+    const fly = c.sk > 0 && c.air && (sp.sk.hop || es.glide || es.rough); // 絕招飛行中，不受彎道影響
+    if (fly && sp.sk.hop && c.skN === 1) a += sp.sk.jet;
     if (k && !fly) {
       if (gap > 0.35) { c.w = 1; c.why = 'fly'; }
       else { a -= lat * sp.cl * fx.cl; if (lat > hold) { c.w += (lat / hold - 1) * dt * 5; c.why = 'corner'; } }
     }
+    if (brake) a = Math.min(a, -13);
+    if (slowed(T, c, q)) { c.aid = T.loops.length ? 1 : 0; if (c.v > 11) a = Math.min(a, 0) - 7; }
     if (fly || !(lat > hold)) c.w = Math.max(0, c.w - dt * 1.1);
     c.v = Math.max(0.3, c.v + a * dt); c.top = Math.max(c.top, c.v);
     let hop = 0; if (c.sk > 0 && sp.sk.hop && !c.skN && !c.air && clear(T, c.s, c.v * 0.85 + 3)) { hop = sp.sk.hop; c.skN = 1; }
     const vy0 = hop || (c.air ? c.vy : c.v * slope + (c.sk > 0 && sp.sk.pop && slope > 0.15 && (T.kind[i] === 'H' || T.kind[i] === 'T') ? sp.sk.pop : 0));
-    let ns = q + c.v * dt / den;
+    let ns = q + c.v * dt / den * (main && es.cut && k ? es.cut : 1);
     const g1 = ground(T, c.slot, ns);
     c.vy = vy0 - G * fx.g * dt; const y1 = c.y + c.vy * dt;
-    if (y1 > g1 + (c.air ? 0 : 0.004)) { c.y = y1; c.air = true; }
+    if (wall || glue) { c.y = g1; c.vy = 0; c.air = false; c.w = 0; } // 貼牆：不會彈起來
+    else if (y1 > g1 + (c.air ? 0 : 0.004)) { c.y = y1; c.air = true; }
     else {
       if (c.air) {
         const e2 = 0.05, sl = (ground(T, c.slot, ns + e2) - ground(T, c.slot, ns - e2)) / (2 * e2), hit = c.v * sl - c.vy;
@@ -329,7 +421,9 @@
       }
       c.air = false; c.y = g1; if (sp.sk.hop && c.skN === 1) c.skN = 2;
     }
-    if (T.open) drift(T, c, dt, k, lat, hold);
+    if (T.open && wall) { c.u = 0; c.slot += (wallSide(T, ns) * (T.open - HALF) - c.slot) * Math.min(1, dt * 5); } // 開放賽道真的靠到護欄邊
+    else if (T.open) drift(T, c, dt, k, lat, hold);
+    if (c.sk > 0 && es.guard) c.w = Math.min(c.w, 0.5);
     if (c.w >= 1) return out(T, c, q);
     if (ns >= T.len) {
       ns -= T.len; c.lap++; if (!T.open) c.slot = (c.slot + 1) % 3; c.laps.push(c.lapT); c.lapT = 0; ev = 'lap';
@@ -382,7 +476,7 @@
   }
   // 電腦推車：旁邊有車就擠、前面有車就繞或頂上去、平常走彎道內側。mad 0 到 1 是兇的程度
   function steer(T, c, cars, mad, r) {
-    if (c.air || c.wait > 0) return 0; let near = null, best = 9;
+    if (c.air || c.wait > 0 || walling(c)) return 0; let near = null, best = 9;
     for (const o of cars) { if (o === c || o.done || o.wait > 0) continue; let ds = o.s - c.s; if (ds > T.len / 2) ds -= T.len; else if (ds < -T.len / 2) ds += T.len; if (ds > -1.2 && ds < 4 && Math.abs(ds) < best) { best = Math.abs(ds); near = [ds, o.slot - c.slot]; } }
     let want = 0, ahead = 0; for (let d = 2; d < 14; d += 3) { const k = T.k[locate(T, c.s + d)[0]]; if (k) { ahead = k; break; } } want = Math.sign(ahead) * 1.1;
     if (near) {
@@ -466,5 +560,5 @@
     while (!c.done && n++ < 120 * 240) { if (use && !c.skUsed && use(T, c)) useSkill(c); step(T, c, 1 / 120, autoPole(c, 0.9)); }
     return c;
   }
-  root.SIM = { PARTS, SKILLS, useSkill, canSkill, autoSkill, WIRES, START, TRACKS, RIVALS, RARE, rareOf, lookId, BOSS, bossOf, botFor, crowd, collide, steer, LW, find, windMotor, spec, topSpeed, SHIFT, ease, loopAt, flatTrack, buildTrack, locate, offset, lift, ground, pose, rng, mkCar, step, autoPole, launch, progress, rank, simulate };
+  root.SIM = { PARTS, SKILLS, useSkill, canSkill, autoSkill, WIRES, START, TRACKS, RIVALS, RARE, rareOf, lookId, BOSS, bossOf, botFor, crowd, collide, steer, LW, find, windMotor, spec, topSpeed, SHIFT, ease, loopAt, flatTrack, buildTrack, locate, offset, lift, ground, pose, warpPlan, flying, flyPose, MAIN, hurtBy, walling, wallSide, rng, mkCar, step, autoPole, launch, progress, rank, simulate };
 })(typeof window === 'undefined' ? module.exports : window);

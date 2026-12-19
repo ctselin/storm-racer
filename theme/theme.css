@@ -46,6 +46,7 @@ body[data-screen=title] #view{visibility:hidden}
 .track:is([data-track=river],:not([data-track]):nth-child(4)){--vx:100%;--vy:50%}
 .track:is([data-track=roof],:not([data-track]):nth-child(5)){--vx:0%;--vy:100%}
 .track:is([data-track=storm],:not([data-track]):nth-child(6)){--vx:100%;--vy:100%}
+.track[data-track=open]:before{background:linear-gradient(0deg,#121b28a8,transparent 34%),url(studio07/port-07.webp) center/cover}
 .track h2,.card h2,dialog h2{font-size:21px;letter-spacing:.025em;font-weight:900}
 .track h2:before{content:counter(course,decimal-leading-zero);font:italic 800 22px var(--numbers);color:#ff5361;margin-right:12px}
 .track svg{position:absolute;right:12px;top:12px;width:29%;height:auto;max-height:110px;background:#10141ac9;padding:9px;border:1px solid #ffffff42;border-radius:4px}
@@ -123,6 +124,14 @@ circle.loop{stroke:var(--gold);fill:#0c111b;filter:drop-shadow(0 0 1px #090d16)}
 .polebtn{font-size:23px;line-height:1.5;box-shadow:inset 0 -4px #0003}
 .polebtn small{font-size:14px;font-weight:500}
 .polebtn.on{background:#f5f8fc;color:#121820}
+/* 公路橫屏時在方向鍵和起跑鍵之間留出觸控間隔。 */
+@media(max-height:540px) and (orientation:landscape){
+  #ui .steer{bottom:106px}
+  #ui .steer button{min-height:46px}
+}
+@media(max-height:540px) and (max-width:760px) and (orientation:landscape){
+  #ui .steer{bottom:96px}
+}
 .small{width:max-content}
 .small [data-act=fast][aria-pressed=true]{color:#211807;background:linear-gradient(115deg,#ffe597,#ffbb3f);border-color:#fff1bf;box-shadow:inset 0 -4px #c07816,0 2px 8px #0006}
 .small [data-act=fast]:before{content:"";display:inline-block;width:12px;height:10px;margin-right:4px;background:currentColor;clip-path:polygon(0 0,50% 50%,50% 0,100% 50%,50% 100%,50% 50%,0 100%)}

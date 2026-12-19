@@ -228,7 +228,303 @@
     return MODELS.batch(g);
   }
 
+  // 第七關。場景與道路分開，沿用 ROAD.stage 傳入的實際路寬和中心線。
+  function portStage(){
+    const scene=new T3.Scene(),dispose=studio(scene);
+    scene.background=lin('#c3ddf0');
+    scene.fog=new T3.Fog(lin('#d6e2e8'),19,83);
+    const sun=lights(scene,{ground:'#b4b6c3',hemi:.52,sun:'#fff0d4',sunI:1.06});
+    sun.position.set(-8,13,7);sun.shadow.normalBias=.009;sun.shadow.bias=-.00027;
+    const fill=new T3.DirectionalLight(lin('#cfe5ff'),.33);
+    fill.position.set(6,3,-9);scene.add(fill);
+    const water=MODELS.graphic(256,256,c=>{
+      const r=SIM.rng(770);
+      c.fillStyle='#326579';c.fillRect(0,0,256,256);
+      for(let i=0;i<1800;i++){
+        c.fillStyle=r()>.4?'#c1edff26':'#0e405c33';
+        c.fillRect(r()*256,r()*256,1+r()*20,1);
+      }
+    });
+    water.wrapS=water.wrapT=T3.RepeatWrapping;water.repeat.set(28,28);
+    const bay=mesh(new T3.PlaneGeometry(260,260),mat('#ffffff',{map:water,roughness:.47,envMapIntensity:.33}),22,-1.7,-28);
+    bay.rotation.x=-Math.PI/2;bay.castShadow=false;scene.add(bay);
+    // 俯視鏡頭在橋面上方，隱藏跨線結構以免看不到車。
+    let viaduct;
+    scene.onBeforeRender=(_,sc,cam)=>{
+      if(!viaduct)viaduct=sc.getObjectByName('port-viaduct');
+      if(viaduct)viaduct.visible=cam.position.y<4.45;
+    };
+    return {scene,sun,dispose};
+  }
+
+  function road(T){
+    const root=new T3.Group(),W=T.open,n=T.n,rand=SIM.rng(707);
+    root.name='port-circuit';
+    const texture=(w,h,fn)=>{
+      const t=MODELS.graphic(w,h,fn);t.wrapT=t.wrapS=T3.RepeatWrapping;return t;
+    };
+    const finish=(color,map=null,roughness=.8,metalness=0)=>new T3.MeshStandardMaterial({
+      color:lin(color),map,roughness,metalness,envMapIntensity:.28,side:T3.DoubleSide
+    });
+    const pave=texture(768,1024,(c,w,h)=>{
+      const a=c.createImageData(w,h),d=a.data;
+      for(let x=0;x<w;x++){
+        const edge=Math.min(x,w-x);
+        const tone=75+4*Math.sin(x*.06)+3*Math.sin(x*.158)-Math.max(0,34-edge)*.58;
+        for(let y=0;y<h;y++){
+          const j=(x+y*w)*4,v=tone+32*(rand()+rand()-1)+2*Math.sin(y*Math.PI/128);
+          d[j]=v-3;d[j+1]=v;d[j+2]=v+6;d[j+3]=255;
+        }
+      }
+      c.putImageData(a,0,0);
+      for(let i=0;i<42;i++){
+        const x=75+rand()*618;
+        c.fillStyle='#0b10151a';c.fillRect(x,0,1+rand()*7,h);
+      }
+      for(const s of [0,1]){
+        c.save();if(s){c.translate(w,0);c.scale(-1,1)}
+        c.fillStyle='#deddd3';c.fillRect(31,0,9,h);
+        c.fillStyle='#ffac21';c.fillRect(18,0,4,h);
+        for(let j=0;j<4;j++){
+          c.fillStyle='#1c2229';c.fillRect(2,256*j+5,12,74);
+          c.fillStyle='#93969b';for(let k=0;k<10;k++)c.fillRect(2,256*j+8+7*k,12,2);
+        }
+        c.restore();
+      }
+      for(let j=0;j<2;j++){
+        c.fillStyle='#ffd162';c.fillRect(w/2-4,j*512,8,236);
+        c.fillStyle='#2f303460';c.fillRect(0,256+j*512,w,2);
+      }
+      for(let i=0;i<2400;i++){
+        c.fillStyle='#32343d64';c.fillRect(rand()*w,rand()*h,rand()*2,rand()*5);
+      }
+    });
+    const shoulder=texture(64,256,(c,w,h)=>{
+      c.fillStyle='#e8e8df';c.fillRect(0,0,w,h);c.fillStyle='#d72132';c.fillRect(0,0,w,h/2);
+      for(let i=0;i<h;i+=16){c.fillStyle='#191c2638';c.fillRect(0,i,w,2);c.fillStyle='#ffffff40';c.fillRect(0,i+2,w,1)}
+    });
+    const steel=texture(96,512,(c,w,h)=>{
+      const g=c.createLinearGradient(0,0,w,0);
+      ['#51616c','#dfe4e0','#88939a','#657581','#f1f3ef','#798892'].forEach((v,i)=>g.addColorStop(i/5,v));
+      c.fillStyle=g;c.fillRect(0,0,w,h);c.fillStyle='#445364';c.fillRect(0,0,w,5);
+      for(let i=0;i<3;i++)for(const x of [20,76]){
+        c.fillStyle='#48505a';c.beginPath();c.arc(x,15+i*12,4,0,Math.PI*2);c.fill();
+      }
+    });
+    const asphalt=finish('#ffffff',pave),kerb=finish('#ffffff',shoulder),rail=finish('#ffffff',steel,.38,.38);
+    const concrete=finish('#747e86'),cap=finish('#c9d1d7',null,.35,.35);
+    // 以距離分配 UV，閉合處重用起點。一次建立整圈，沒有逐幀路面運算。
+    const samples=[0];
+    for(let i=1;i<n;i++){
+      const prev=samples[samples.length-1],next=(i+1)%n;
+      if(i-prev>=6||T.th[i]!==T.th[prev]||T.th[i]!==T.th[next]||
+         T.h[i]!==T.h[prev]||T.h[i]!==T.h[next])samples.push(i);
+    }
+    samples.push(n);
+    function strip(profile,m,repeat=0){
+      const pos=[],uv=[],idx=[],k=profile.length,cycles=repeat?Math.round(T.len/repeat):1;
+      for(let row=0;row<samples.length;row++){
+        const i=samples[row];
+        const j=i%n,a=T.th[j],x=T.x[j],z=-T.y[j],v=i===n?cycles:T.s[j]/T.len*cycles;
+        for(let b=0;b<k;b++){
+          const [offset,h,u]=profile[b],q=row*k+b;
+          pos.push(x-offset*Math.sin(a),T.h[j]+h,z-offset*Math.cos(a));uv.push(u,v);
+          if(i&&b)idx.push(q-k-1,q,q-1,q-k-1,q-k,q);
+        }
+      }
+      const g=new T3.BufferGeometry();
+      g.setAttribute('position',new T3.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T3.Float32BufferAttribute(uv,2));
+      g.setIndex(idx);g.computeVertexNormals();const o=new T3.Mesh(g,m);o.receiveShadow=true;root.add(o);
+    }
+    strip([[W,0,0],[-W,0,1]],asphalt,8);
+    for(const s of [-1,1]){
+      const at=(d,h,u)=>[s*(W+d),h,u];
+      strip([at(-.14,.004,0),at(0,.038,.62),at(.13,.038,1)],kerb,2.5);
+      strip([at(.02,.065,0),at(.02,.31,1)],rail,3.6);
+      strip([at(.02,.313,0),at(.13,.313,1)],cap);
+      strip([at(.13,.31,0),at(.13,-.26,1),at(-.32,-.26,1)],concrete);
+    }
+    // 起點格紋、發車框和跳台箭頭都在平直路段，寬度隨 T.open 變化。
+    const marking=(s,len,draw)=>{
+      const p=SIM.pose(T,0,s),tex=texture(768,512,draw);
+      const m=new T3.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
+      const o=new T3.Mesh(new T3.PlaneGeometry(W*2-.57,len),m);
+      o.rotation.set(-Math.PI/2,0,p.th-Math.PI/2);o.position.set(p.x,p.h+.009,-p.y);root.add(o);
+    };
+    marking(1.3,5,(c,w,h)=>{
+      c.fillStyle='#252931';c.fillRect(0,365,w,54);
+      for(let i=0;i<18;i++)for(let j=0;j<2;j++){
+        c.fillStyle=(i+j)%2?'#171b23':'#faf9ef';c.fillRect(i*w/18,365+j*27,w/18+.25,27);
+      }
+      for(let j=0;j<2;j++)for(let i=0;i<3;i++){
+        const x=w/2+(i-1)*1.4*w/(2*W-.57),y=286-246*j;
+        c.strokeStyle='#fffff1';c.lineWidth=7;c.stroke(new Path2D('M'+(x-90)+' '+(y+61)+'v-61h180v61'));
+      }
+    });
+    for(const [s] of T.hills)marking(s-2,3.9,(c,w)=>{
+      for(let i=0;i<3;i++)for(let j=0;j<3;j++){
+        c.fillStyle=['#ffe178','#ffb221','#ff691a'][i];const x=w*(j+.5)/3;
+        c.fill(new Path2D('M'+x+' '+(16+166*i)+'l102 75v49l-102 -75 -102 75v-49Z'));
+      }
+    });
+    // 各彎入口的短煞車痕從直線帶進彎道，沿用道路取樣，避免跨彎懸空。
+    const skid=finish('#1e2128',texture(128,512,(c,w,h)=>{
+      const noise=SIM.rng(84);
+      for(const x of [12,98])for(let j=0;j<18;j++){
+        const g=c.createLinearGradient(0,0,0,h);
+        g.addColorStop(0,'#0000');g.addColorStop(.42,'#0009');g.addColorStop(1,'#0000');
+        c.fillStyle=g;c.fillRect(x+j,0,.45+noise()*.55,h);
+      }
+    }));
+    skid.transparent=true;skid.opacity=.54;skid.depthWrite=false;
+    skid.polygonOffset=true;skid.polygonOffsetFactor=-1;
+    const marks=[],coords=[],faces=[];
+    for(let i=1;i<n;i++){
+      const bend=SIM.pose(T,0,T.s[i]).k;
+      if(!bend||SIM.pose(T,0,T.s[i-1]).k)continue;
+      const sign=Math.sign(bend);
+      for(let j=0;j<=40;j++){
+        const t=j/40,q=marks.length/3;
+        for(const d of [-.46,.46]){
+          const p=SIM.pose(T,d+sign*(t*t*1.6-1.15),T.s[i]-2.5+8*t);
+          marks.push(p.x,p.h+.005,-p.y);coords.push(d<0?0:1,t);
+        }
+        if(j)faces.push(q-2,q-1,q,q,q-1,q+1);
+      }
+    }
+    if(faces.length){
+      const g=new T3.BufferGeometry();
+      g.setAttribute('position',new T3.Float32BufferAttribute(marks,3));
+      g.setAttribute('uv',new T3.Float32BufferAttribute(coords,2));g.setIndex(faces);g.computeVertexNormals();
+      root.add(new T3.Mesh(g,skid));
+    }
+    const batches=new Map();
+    const cube=new T3.BoxGeometry(1,1,1),cone=new T3.CylinderGeometry(.14,.5,1,10);
+    const enamel=finish('#ffffff',null,.53,.13),paint=finish('#ffffff');
+    const light=new T3.MeshBasicMaterial({color:0xffffff});
+    const bridge=new T3.Group();bridge.name='port-viaduct';root.add(bridge);
+    const dummy=new T3.Object3D();
+    function put(x,y,z,w,h,d,color,yaw=0,m=paint,geo=cube,parent=root){
+      const key=[geo.id,m.id,parent.id].join('/');
+      if(!batches.has(key))batches.set(key,{geo,m,parent,data:[]});
+      dummy.position.set(x,y,z);dummy.scale.set(w,h,d);dummy.rotation.set(0,yaw,0);dummy.updateMatrix();
+      batches.get(key).data.push([dummy.matrix.clone(),lin(color)]);
+    }
+    const spot=(s,offset,h,w,l,d,col,m=paint,geo=cube)=>{
+      const p=SIM.pose(T,offset,s);put(p.x,p.h+h,-p.y,w,l,d,col,p.th,m,geo);
+    };
+    const signs=(title,bg,fg,arrow=false)=>new T3.MeshBasicMaterial({map:texture(768,128,(c,w,h)=>{
+      c.fillStyle=bg;c.fillRect(0,0,w,h);
+      c.fillStyle=fg;c.fillRect(0,0,w,7);c.fillRect(0,h-7,w,7);
+      c.font='italic 900 82px Arial';c.textAlign='center';c.fillText(title,w/2,94,arrow?460:700);
+      if(arrow)for(const a of [0,1])for(let j=0;j<3;j++){
+        c.save();c.translate(a*623+6+41*j,22);c.fill(new Path2D('M0 0h26l26 42 -26 42H0l26 -42Z'));c.restore();
+      }
+    })});
+    const red=signs('STORM  RACER','#cf1735','#fff6ed'),navy=signs('PORT   /   07','#102432','#96eced',true);
+    const left=signs('‹‹‹   LEFT   ‹‹‹','#162236','#ffce39'),right=signs('›››  RIGHT  ›››','#162236','#ffce39');
+    for(const s of [-1,1]){
+      for(let d=.45;d<T.len;d+=1.8){
+        spot(d,s*(W+.105),.12,.095,.46,.12,'#525e68',enamel);
+        spot(d,s*(W+.07),.35,.115,.075,.105,s>0?'#ffcb4b':'#f94330',light);
+      }
+      for(let d=3;d<T.len;d+=6){
+        const p=SIM.pose(T,s*(W-.45),d);
+        put(p.x,(p.h-1.88)/2,-p.y,.47,p.h+1.56,.54,'#8f979b',p.th);
+      }
+      for(let d=1;d<T.len;d+=7){
+        const p=SIM.pose(T,0,d),bend=p.k*s<-.01;
+        if(!bend && (d+6)%14!==0)continue;
+        const off=s*(W+.32);
+        for(const t of [-1,1]){
+          spot(d+t,off,.25,.085,1,.09,'#414b55');
+          spot(d+t,s*(W+.2),-.18,.15,.11,.37,'#66727c');
+        }
+        spot(d,off,.64,2.76,.5,.08,'#ffffff',bend?(p.k>0?left:right):s>0?red:navy);
+      }
+      for(const d of [3,4,5,19,20,21,22,23,39,40,41,95,96,97,142,143,144,183,184,185,210,211]){
+        const z=s*(W+.42);
+        spot(d,z,-.035,.53,.16,.78,'#6c7780');
+        spot(d,z,.08,.34,.075,.34,'#2c333c');
+        spot(d,z,.316,.28,.42,.28,'#fa5019',paint,cone);
+        spot(d,z,.34,.215,.086,.215,'#fff3dd',paint,cone);
+      }
+    }
+    // 斜向吊臂與貨櫃碼頭留在護欄以外。
+    const boxes=['#b33831','#204065','#cc7a27','#087782','#536373'];
+    const freight=finish('#ffffff',texture(256,128,(c,w,h)=>{
+      c.fillStyle='#ebebeb';c.fillRect(0,0,w,h);
+      for(let j=4;j<w;j+=9){
+        c.fillStyle='#aaa';c.fillRect(j,4,3,120);c.fillStyle='#fff';c.fillRect(j+3,4,1,120);
+      }
+      c.strokeStyle='#777';c.lineWidth=6;c.strokeRect(0,0,w,h);
+      c.fillStyle='#ffffffaa';c.fillRect(23,22,48,8);c.fillRect(23,36,31,5);
+    }),.65,.18);
+    const facade=finish('#ffffff',texture(256,512,(c,w,h)=>{
+      const randLight=SIM.rng(201),glass=c.createLinearGradient(0,0,0,h);
+      glass.addColorStop(0,'#d1e1ec');glass.addColorStop(.67,'#6888a6');glass.addColorStop(1,'#4a6583');
+      c.fillStyle=glass;c.fillRect(0,0,w,h);
+      for(let y=0;y<h;y+=20){
+        for(let x=0;x<w;x+=16){
+          c.fillStyle=randLight()>.95?'#ffefbbbf':randLight()>.6?'#effaff40':'#2935464d';
+          c.fillRect(x,y,14,16);
+        }
+        c.fillStyle='#cdd9dc';c.fillRect(0,y+16,w,3);
+      }
+      for(let x=0;x<w;x+=64){c.fillStyle='#dee6eb';c.fillRect(x,0,4,h)}
+    }));
+    function quay(x,z,w,d){
+      put(x,-.99,z,w,1.42,d,'#697683');
+      for(let xx=x-w/2+2;xx<x+w/2-1.8;xx+=4.4){
+        for(let i=0;i<2;i++){
+          const h=1+Math.floor(rand()*3);
+          for(let j=0;j<h;j++){
+            const zz=z+(i-.5)*2.2;
+            put(xx,.42+j*1.45,zz,4.15,1.4,2,boxes[Math.floor(rand()*boxes.length)],0,freight);
+            for(const k of [-1,1])put(xx+k*1.85,.42+j*1.45,zz,.06,1.43,2.04,'#b1aca1',0,enamel);
+          }
+        }
+      }
+    }
+    quay(38,11,37,9);quay(5,-43,26,9);quay(40,-16,23,8);quay(56,-43,28,8);
+    for(const x of [26,47,64]){
+      const z=x===64?-45:12;
+      for(const dx of [-2.6,2.6]){
+        put(x+dx,4.55,z,.48,10.1,.6,'#cf4834');
+        put(x+dx,8.3,z,.56,.56,12,'#d9462d');
+      }
+      put(x,9.5,z,6.1,.72,.8,'#ee633e');put(x,8.2,z-5.6,5.8,.64,.7,'#e95b30');
+      put(x,6.2,z-5.6,.07,3.9,.08,'#192737');put(x,4.25,z-5.6,1.1,.25,.32,'#faaa28');
+    }
+    for(let i=0;i<58;i++){
+      const a=i*2.4,r=58+rand()*14,x=22+r*Math.cos(a),z=-28+r*Math.sin(a),h=5+rand()*23;
+      put(x,h/2-2,z,4+rand()*5,h,5,i%2?'#96acbc':'#d6dde2',0,facade);
+      put(x,h-1.55,z,3,1.2,3,'#4f7183');
+    }
+    // 高架橫跨發車直線，橋底淨空 4.9；橋墩不放在任何可行駛區。
+    const vi=(x,y,z,w,h,d,color,m=paint)=>put(x,y,z,w,h,d,color,0,m,cube,bridge);
+    for(const z of [6,-6,-18,-30,-42,-50,-62]){
+      vi(13,1.42,z,1.4,6.1,1.15,'#88949d');vi(13,4.53,z,5.3,.82,1.4,'#a2adb5');
+      vi(13,.22,z,1.55,.62,1.28,'#e69527');
+    }
+    vi(13,5.22,-28,6.4,.62,92,'#829398');
+    for(const x of [9.85,16.15]){
+      vi(x,5.69,-28,.27,.48,92,'#c1c9cb');
+      vi(x,5.32,-28,.31,.18,92,'#ea5c35');
+    }
+    const gate=signs('STORM   /   07','#0b263e','#fff4d2',true);
+    put(9.58,5.18,0,7.75,1.28,.15,'#ffffff',-Math.PI/2,gate,cube,bridge);
+    put(16.42,5.18,-56,7.75,1.28,.15,'#ffffff',Math.PI/2,gate,cube,bridge);
+    for(const {geo,m,parent,data} of batches.values()){
+      const instances=new T3.InstancedMesh(geo,m,data.length);
+      data.forEach(([matrix,color],i)=>{instances.setMatrixAt(i,matrix);instances.setColorAt(i,color)});
+      instances.receiveShadow=true;instances.castShadow=m===paint||m===enamel||m===freight;
+      parent.add(instances);
+    }
+    return root;
+  }
   function stage(T,def=T.def){
+    if(def.id==='open')return portStage();
     const id=def.theme,[index,sky,ground,key,sunI,hemi,floor]=places[id]||places.shop;
     const sc=new T3.Scene(),dispose=studio(sc),r=SIM.rng(77);
     const c={ground,sun:key,hemi,sunI,floor,wall:'#a4a7ad',skirt:'#666974'};
@@ -393,5 +689,5 @@
     };
     return {scene:sc,sun,dispose,update};
   }
-  window.ART = Object.assign(window.ART || {}, { stage, garage, loop });
+  window.ART = Object.assign(window.ART || {}, { stage, garage, loop, road });
 })();

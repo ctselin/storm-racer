@@ -1,7 +1,7 @@
 /* 存檔：獎金、零件、改裝、成績。只放在玩家自己的瀏覽器 */
 (function () {
   const KEY = 'bf4-save', hex = /^#[0-9a-f]{6}$/i, S = SIM;
-  const fresh = () => ({ v: 1, name: '', money: 300, owned: Object.values(S.START), build: { ...S.START }, openBuild: { ...S.START, chassis: 'c3', body: 'b2', motor: 'm4', gear: 'g2', tire: 't2', roller: 'r3', battery: 'e2', extra: 'x1' }, customs: [], paints: {}, rank: {}, best: {}, test: {}, pole: 0, sound: true, cam: 0 });
+  const fresh = () => ({ v: 1, name: '', money: 300, owned: Object.values(S.START), build: { ...S.START }, openBuild: { ...S.START, chassis: 'c3', body: 'b2', motor: 'm4', gear: 'g2', tire: 't2', roller: 'r3', battery: 'e2', extra: 'x1' }, customs: [], paints: {}, rank: {}, best: {}, test: {}, pity: {}, pole: 0, sound: true, cam: 0 });
   let d = fresh();
   try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && j.v === 1) d = Object.assign(d, j); } catch (e) { /* 沒有存檔或無法讀取 */ }
   const customs = list => (Array.isArray(list) ? list : []).slice(0, 3).map(cleanMotor).filter(Boolean);
@@ -19,7 +19,7 @@
     const p = c.paint || {}, f = (x, y) => hex.test(x) ? x : y, o = stock(b.body);
     return { build: b, motor, paint: { color: f(p.color, o.color), stripe: f(p.stripe, o.stripe), accent: f(p.accent, o.accent) } };
   }
-  d.customs = customs(d.customs);   for (const key of ['build', 'openBuild']) for (const k in S.PARTS) if (!S.find(k, d[key][k]) && !(k === 'motor' && d.customs.some(m => m.id === d[key].motor))) d[key][k] = S.START[k];
+  d.customs = customs(d.customs);   for (const key of ['build', 'openBuild']) for (const k in S.PARTS) if ((!S.find(k, d[key][k]) || key === 'openBuild' && S.find(k, d[key][k]).star) && !(k === 'motor' && d.customs.some(m => m.id === d[key].motor))) d[key][k] = S.START[k];
   // 烤漆改成每款車殼各記一份；舊存檔調過的顏色留給當時裝的車殼
   { const p = {}, old = d.paint; if (old && JSON.stringify(old) !== JSON.stringify(stock('b1'))) d.paints = { [d.build.body]: old, [d.openBuild.body]: old, ...d.paints }; delete d.paint; for (const k in d.paints || {}) if (S.find('body', k)) p[k] = cleanCar({ build: { body: k }, paint: d.paints[k] }).paint; d.paints = p; }
   // 賽道改過形狀，舊的最佳時間就不能比了；名次與解鎖保留
@@ -30,11 +30,11 @@
   const paint = (open, key, value) => { const b = buildOf(open).body; d.paints[b] = { ...stock(b), ...d.paints[b], [key]: value }; save(); };
   const unpaint = open => { delete d.paints[buildOf(open).body]; save(); };
   const specOf = car => S.spec(car.build, car.motor ? [car.motor] : []);
-  const lookOf = car => ({ body: car.build.body, tire: car.build.tire, roller: car.build.roller, chassis: car.build.chassis, extra: car.build.extra, ...car.paint });
+  const lookOf = car => ({ body: car.build.body, ...Object.fromEntries(['tire', 'roller', 'chassis', 'extra'].map(k => [k, S.lookId(k, car.build[k])])), ...car.paint });
   const owns = id => d.owned.includes(id) || !!(S.find('body', id) || {}).open; // 私人車庫讀到的車直接能用
   const dropGuest = () => { for (const b of [d.build, d.openBuild]) if ((S.find('body', b.body) || {}).as) b.body = S.START.body; save(); };
-  function buy(cat, id) { const p = S.find(cat, id); if (!p || owns(id) || d.money < p.price) return false; d.money -= p.price; d.owned.push(id); save(); return true; }
-  function equip(cat, id, open) { if (!open && !owns(id) && !(cat === 'motor' && d.customs.some(m => m.id === id))) return false; buildOf(open)[cat] = id; save(); return true; }
+  function buy(cat, id) { const p = S.find(cat, id); if (!p || p.star || owns(id) || d.money < p.price) return false; d.money -= p.price; d.owned.push(id); save(); return true; }
+  function equip(cat, id, open) { if (open && (S.find(cat, id) || {}).star) return false; if (!open && !owns(id) && !(cat === 'motor' && d.customs.some(m => m.id === id))) return false; buildOf(open)[cat] = id; save(); return true; }
   const WIND_COST = 200;
   function addMotor(turns, wire, q, free) {
     if (d.customs.length >= 3 || (!free && d.money < WIND_COST)) return null;
@@ -47,7 +47,25 @@
   const prize = (track, rank) => { const base = track.prize[rank - 1] || 0; return rank < (d.rank[track.id] || 9) ? base : Math.round(base * 0.4 / 10) * 10; };
   function reward(track, rank, time) {
     const old = d.rank[track.id] || 9, got = prize(track, rank);
-    d.money += got; d.rank[track.id] = Math.min(old, rank); const rec = !!time && (!d.best[track.id] || time < d.best[track.id]); if (rec) d.best[track.id] = time; save(); return { got, rec };
+    d.money += got; d.rank[track.id] = Math.min(old, rank); const up = rank === 1 && old !== 1, rec = !!time && (!d.best[track.id] || time < d.best[track.id]); if (rec) d.best[track.id] = time; save(); return { got, rec, up };
   }
-  window.STORE = { get d() { return d; }, save, stock, paint, unpaint, buildOf, myCar, cleanCar, specOf, lookOf, owns, buy, equip, addMotor, dropMotor, dropGuest, unlocked, prize, reward, WIND_COST, reset() { d = fresh(); save(); } };
+  // 魔王賽：一般賽拿過冠軍才開放。打贏四成機率掉落，連兩次沒掉，第三次保證掉。等級 = 手上的星數 + 1，最多 3
+  const CHANCE = 0.4, SURE = 3;
+  const stars = track => { const r = S.rareOf(track); return [3, 2, 1].find(n => d.owned.includes(r.id + n)) || 0; };
+  const allStars = () => S.TRACKS.reduce((a, t) => a + stars(t.id), 0);
+  const bossOpen = track => d.rank[track] === 1;
+  const bossLevel = track => Math.min(3, stars(track) + 1);
+  const sureIn = track => SURE - (d.pity[track] || 0); // 再贏幾場一定掉
+  const bossPrize = (track, rank) => Math.round((track.prize[rank - 1] || 0) * 0.4 / 10) * 10;
+  function bossReward(track, rank, level, roll) {
+    const got = bossPrize(track, rank), r = S.rareOf(track.id), had = stars(track.id); let drop = null; d.money += got;
+    if (rank === 1 && level === had + 1 && level <= 3) {
+      if (roll < CHANCE || sureIn(track.id) <= 1) {
+        drop = S.find(r.cat, r.id + level); d.owned.push(drop.id); d.pity[track.id] = 0;
+        if (had && d.build[r.cat] === r.id + had) d.build[r.cat] = drop.id; // 正裝著低一星的，自動換成新的
+      } else d.pity[track.id] = (d.pity[track.id] || 0) + 1;
+    }
+    save(); return { got, drop, cat: r.cat, miss: rank === 1 && !drop && had < 3 };
+  }
+  window.STORE = { stars, allStars, bossOpen, bossLevel, sureIn, bossReward, get d() { return d; }, save, stock, paint, unpaint, buildOf, myCar, cleanCar, specOf, lookOf, owns, buy, equip, addMotor, dropMotor, dropGuest, unlocked, prize, reward, WIND_COST, reset() { d = fresh(); save(); } };
 })();

@@ -32,7 +32,9 @@
       { id: 'k17', as: 'b5', mass: 19, drag: 0.7, hold: 3, stab: -0.15, vm: 1.03, fs: 0.97 },
       { id: 'k3', as: 'b3', mass: 32, drag: 0.89, hold: 8, stab: 0.35, vm: 1.01, fs: 1.1 },
       { id: 'k18', as: 'b5', mass: 20, drag: 0.8, hold: 10, stab: -0.05, vm: 1.01, fs: 1.03 },
-      { id: 'k19', as: 'b3', mass: 25, drag: 0.84, hold: 7, stab: 0.75, vm: 1.005, fs: 1.05 }] },
+      { id: 'k19', as: 'b3', mass: 25, drag: 0.84, hold: 7, stab: 0.75, vm: 1.005, fs: 1.05 },
+      { id: 'k20', as: 'b5', mass: 22, drag: 0.78, hold: 11, stab: 0.15, vm: 1.015, fs: 1 },
+      { id: 'k21', as: 'b3', mass: 27, drag: 0.9, hold: 8, stab: 0.8, vm: 0.985, fs: 1.11 }] },
     motor: { name: '馬達', items: [
       { id: 'm1', name: '附贈馬達', price: 0, mass: 18, rpm: 14, tq: 14, draw: 0.8, note: '盒子裡那顆' },
       { id: 'm2', name: '扭力馬達', price: 600, mass: 18, rpm: 16, tq: 19, draw: 1.0, note: '爬坡、出彎快' },
@@ -65,6 +67,20 @@
       { id: 'x3', name: '制震錘＋煞車', price: 1600, mass: 16, stab: 2.4, brake: 9, note: '跳台專用' }] }
   };
   for (const g of PARTS.body.guest) { const b = PARTS.body.items.find(p => p.id === g.as); Object.assign(g, { name: '私人車', num: b.num, price: 0, note: '', paint: b.paint }); }
+  /* 特別零件：買不到，只能打魔王賽掉落。一條賽道一個，三顆星，每顆星是一個獨立 id（例 gs1、gs2、gs3）。
+     look 是外形和圖示借用的一般零件。零件免費模式不能裝 */
+  const RARE = [
+    { cat: 'gear', id: 'gs', track: 'shop', look: 'g3', name: '老師傅手磨齒', mass: 2, ratio: 3.7, fs: [1.08, 1.13, 1.18], note: '3.7:1，極速齒卻很有力' },
+    { cat: 'tire', id: 'ts', track: 'temple', look: 't2', name: '夜市熔膠胎', mass: 8, dia: 27, hold: [13, 16, 19], stab: [0.6, 0.8, 1], note: '直徑 27 mm，黏在地上' },
+    { cat: 'extra', id: 'xs', track: 'school', look: 'x3', name: '體育組避震架', mass: [12, 10, 8], stab: [2.6, 3, 3.4], brake: [8, 7, 6], note: '落地最穩，又比制震錘輕' },
+    { cat: 'battery', id: 'es', track: 'river', look: 'e3', name: '河堤高壓電池', mass: [47, 45, 43], volt: [1.085, 1.1, 1.115], cap: [160, 170, 180], note: '電壓最高，跑到最後都有力' },
+    { cat: 'roller', id: 'rs', track: 'roof', look: 'r4', name: '頂樓懸浮導輪', mass: 8, hold: [71, 75, 79], cl: [0.018, 0.014, 0.01], note: '過彎像沒有摩擦' },
+    { cat: 'motor', id: 'ms', track: 'storm', look: 'm5', name: '颱風眼馬達', mass: 18, rpm: [24.5, 25.5, 26.5], tq: [21, 22, 23], draw: [1.5, 1.45, 1.4], note: '轉速、扭力都最強，又省電' },
+    { cat: 'chassis', id: 'cs', track: 'open', look: 'c4', name: '公路裝甲底盤', mass: [63, 61, 59], hold: [17, 19, 21], stab: [4, 4.3, 4.6], loss: [0.885, 0.87, 0.855], note: '很穩，撞車時不容易被撞飛' }];
+  for (const c in PARTS) PARTS[c].rare = [];
+  for (const r of RARE) for (let n = 1; n <= 3; n++) { const p = { ...r, id: r.id + n, star: n, price: 0 }; for (const k in p) if (Array.isArray(p[k])) p[k] = p[k][n - 1]; PARTS[r.cat].rare.push(p); }
+  const rareOf = track => RARE.find(r => r.track === track);
+  const lookId = (cat, id) => (find(cat, id) || {}).look || id;
   /* 絕招：每場一次。dur 秒數；fs 推力、vm 極速、cd 風阻、hold 抓地、cl 過彎耗損、g 空中重力都是倍數；stab 是加值。
      turn 只在彎道有效，push 是額外加速度；kick 是每進一個新的彎就加的車速；tail 是最後幾秒收招，只剩抓地和穩定；pop 是上跳台時多給的起跳速度；hop 是平地起飛的速度，前面沒有迴圈、跳台就飛，飛著的時候彎道也能越過；jet 是第一次飛行中的推力；steady 是過彎類：加速不超過過得去的速度，收招時太快會先減速；spin 只影響畫面。私人車的名字放在私人檔 */
   const PLAIN = { fs: 1, vm: 1, cd: 1, hold: 1, cl: 1, g: 1, stab: 0, push: 0 };
@@ -80,7 +96,7 @@
   };
   for (const id in SKILLS) { const k = SKILLS[id]; k.id = id; k.tail = k.tail || 0; k.turn = k.turn ? { ...PLAIN, ...k.turn } : null; for (const n in PLAIN) if (!(n in k)) k[n] = PLAIN[n]; k.after = { ...PLAIN, hold: k.hold, stab: k.stab, cl: k.cl, g: k.g }; }
   for (const p of PARTS.body.items.concat(PARTS.body.guest)) p.sk = SKILLS[p.id] || SKILLS[p.as]; // 還沒有專屬絕招的私人車，先用代用車的
-  const find = (cat, id) => PARTS[cat].items.find(p => p.id === id) || (PARTS[cat].guest || []).find(p => p.id === id);
+  const find = (cat, id) => PARTS[cat].items.find(p => p.id === id) || (PARTS[cat].guest || []).find(p => p.id === id) || PARTS[cat].rare.find(p => p.id === id);
   const START = { chassis: 'c1', body: 'b1', motor: 'm1', gear: 'g1', tire: 't1', roller: 'r1', battery: 'e1', extra: 'x0' };
 
   // 手繞馬達：圈數少轉速高、圈數多扭力大；粗線有力但耗電又重
@@ -105,7 +121,7 @@
     const mf = Math.pow(160 / mass, 0.45);
     return { p, mass,
       vm: p.motor.rpm * p.battery.volt * p.tire.dia / p.gear.ratio * 0.262 * p.body.vm,
-      fs: p.motor.tq * p.battery.volt * p.gear.ratio / p.tire.dia * 900 / p.chassis.loss * p.body.fs,
+      fs: p.motor.tq * p.battery.volt * p.gear.ratio / p.tire.dia * 900 / p.chassis.loss * p.body.fs * (p.gear.fs || 1),
       cd: p.body.drag, roll: 0.8 * mass * p.chassis.loss,
       hold: (p.roller.hold + p.tire.hold + p.chassis.hold + p.body.hold) * mf,
       cl: p.roller.cl, stab: p.chassis.stab + p.tire.stab + p.extra.stab + p.body.stab,
@@ -377,7 +393,7 @@
   }
   // 開放賽道的電腦車：零件跟玩家一樣，只換車殼，所以新手和高手都有得拚
   const CROWD = [['機車行阿凱', '#e8452c', '#ffe14d', 'b3', 0.985], ['外送小飛', '#1fa36b', '#ffffff', 'b4', 0.985], ['釣蝦場大雄', '#3b4cca', '#ffb02e', 'b1', 1], ['夜班護士小敏', '#f2f2f2', '#e84a8a', 'b2', 0.97], ['貨車司機老陳', '#2a2d36', '#ff8a1f', 'b5', 0.985]];
-  const crowd = (build, n) => CROWD.slice(0, n).map(([name, color, stripe, body, skill]) => ({ name, color, stripe, skill, build: { ...build, body } }));
+  const crowd = (build, n, k = 1) => CROWD.slice(0, n).map(([name, color, stripe, body, skill]) => ({ name, color, stripe, skill: skill * k, build: { ...build, body } }));
   // 電腦對手的導桿判斷：快甩出去才按
   const autoPole = (c, lim) => c.pole > 0 && (c.w > 0.25 || c.load > (lim || 0.95));
   // 前面 d 的距離沒有迴圈、跳台、顛簸
@@ -427,10 +443,28 @@
     return { ...r, build: Object.fromEntries(Object.keys(PARTS).map((k, i) => [k, ids[i]])), skill: n % 2 ? 0.95 : 0.92 };
   }
 
+  /* 魔王賽：每條賽道一個魔王，車上就裝著那條賽道的特別零件。三個等級對應三顆星。
+     skill 由 tools/boss.js 調出來，改零件、賽道、物理後要重跑 */
+  const BOSS = {
+    shop: ['文具店老闆', '#ff8a1f', '#17181c', [0.927, 'c1 b1 m4 gs1 t2 r2 e2 x0'], [0.927, 'c4 b5 m5 gs2 ts1 rs1 es1 x0'], [0.897, 'cs2 b5 ms2 gs3 ts2 rs2 es2 x0']],
+    temple: ['夜市炸彈客', '#b3161f', '#ffd400', [0.9, 'c1 b2 m5 g1 ts1 r2 e1 x0'], [0.981, 'cs1 b4 m5 gs1 ts2 rs1 es1 x0'], [0.801, 'cs2 b4 ms2 gs2 ts3 rs2 es2 x0']],
+    school: ['體育組長', '#0f7a4a', '#ffffff', [1.005, 'c1 b3 m5 g1 t2 r3 e1 xs1'], [0.812, 'cs1 b4 m5 g2 t4 rs1 e2 xs2'], [0.808, 'cs2 b4 ms2 g1 ts2 rs2 es2 xs3']],
+    river: ['河堤車神', '#0b5fa8', '#7fe3ff', [0.994, 'c4 b2 m2 g4 t1 r4 es1 x0'], [0.988, 'cs1 b4 m5 gs1 ts1 rs1 es2 x2'], [0.981, 'cs2 b4 ms2 gs2 ts2 rs2 es3 xs2']],
+    roof: ['頂樓樓管', '#5b2a86', '#ffd400', [0.906, 'c4 b4 m5 g2 t4 rs1 e3 x0'], [0.934, 'cs1 b4 ms1 g4 ts1 rs2 es1 x2'], [0.893, 'cs2 b4 ms2 g3 ts2 rs3 es2 xs2']],
+    storm: ['颱風眼', '#17181c', '#39d0ff', [0.97, 'c4 b5 ms1 g1 t2 r2 e2 x3'], [0.962, 'cs1 b3 ms2 g2 ts1 r4 e1 xs1'], [1.026, 'cs2 b1 ms3 g4 ts2 r2 e1 xs2']],
+    open: ['砂石車阿彪', '#c9a227', '#17181c', [0.9], [0.947], [0.912]]
+  };
+  // 大亂鬥的電腦車都跟玩家同零件，魔王也是，所以要給 mine
+  function bossOf(track, level, mine) {
+    const [name, color, stripe, ...lv] = BOSS[track], r = rareOf(track), [skill, b] = lv[level - 1], ids = (b || '').split(' ');
+    const build = b ? Object.fromEntries(Object.keys(PARTS).map((k, i) => [k, ids[i]])) : { ...mine, body: 'b3', [r.cat]: r.id + level };
+    return { name: '魔王 ' + name, color, stripe, skill, build, boss: true };
+  }
+
   function simulate(T, sp, slot, seed, skill, use) { // use：什麼時候放絕招，(T, c) => 真假
     const c = mkCar(sp, slot, rng(seed), skill); let n = 0;
     while (!c.done && n++ < 120 * 240) { if (use && !c.skUsed && use(T, c)) useSkill(c); step(T, c, 1 / 120, autoPole(c, 0.9)); }
     return c;
   }
-  root.SIM = { PARTS, SKILLS, useSkill, canSkill, autoSkill, WIRES, START, TRACKS, RIVALS, botFor, crowd, collide, steer, LW, find, windMotor, spec, topSpeed, SHIFT, ease, loopAt, flatTrack, buildTrack, locate, offset, lift, ground, pose, rng, mkCar, step, autoPole, launch, progress, rank, simulate };
+  root.SIM = { PARTS, SKILLS, useSkill, canSkill, autoSkill, WIRES, START, TRACKS, RIVALS, RARE, rareOf, lookId, BOSS, bossOf, botFor, crowd, collide, steer, LW, find, windMotor, spec, topSpeed, SHIFT, ease, loopAt, flatTrack, buildTrack, locate, offset, lift, ground, pose, rng, mkCar, step, autoPole, launch, progress, rank, simulate };
 })(typeof window === 'undefined' ? module.exports : window);

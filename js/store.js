@@ -2,13 +2,32 @@
 (function () {
   const KEY = 'bf4-save', hex = /^#[0-9a-f]{6}$/i, S = SIM;
   const fresh = () => ({ v: 1, name: '', money: 300, owned: Object.values(S.START), build: { ...S.START }, openBuild: { ...S.START, chassis: 'c3', body: 'b2', motor: 'm4', gear: 'g2', tire: 't2', roller: 'r3', battery: 'e2', extra: 'x1' }, customs: [], paints: {}, rank: {}, best: {}, test: {}, pity: {}, pole: 0, sound: true, cam: 0 });
-  let d = fresh();
-  try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && j.v === 1) d = Object.assign(d, j); } catch (e) { /* 沒有存檔或無法讀取 */ }
+  const defaults = fresh(), isObject = x => x !== null && typeof x === 'object' && !Array.isArray(x);
+  let d = defaults;
+  try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && j.v === 1) d = { ...defaults, ...j }; } catch (e) { /* 沒有存檔或無法讀取 */ }
+  // 逐欄修復存檔，保留其餘進度；只有獎金接受純數字文字
+  if (typeof d.money === 'string' && /^\d+$/.test(d.money)) d.money = Number(d.money);
+  if (!Number.isFinite(d.money) || d.money < 0) d.money = defaults.money;
+  if (typeof d.name !== 'string') d.name = defaults.name;
+  d.owned = Array.isArray(d.owned) ? d.owned.filter(id => typeof id === 'string') : defaults.owned;
+  for (const key of ['build', 'openBuild']) if (!isObject(d[key])) d[key] = defaults[key];
+  if (!Number.isInteger(d.pole) || d.pole < 0) d.pole = defaults.pole;
+  if (!Number.isInteger(d.cam) || d.cam < 0 || d.cam > 2) d.cam = defaults.cam;
+  if (typeof d.sound !== 'boolean') d.sound = defaults.sound;
+  function cleanRecords(key, valid) {
+    if (!isObject(d[key])) d[key] = defaults[key];
+    else for (const [id, value] of Object.entries(d[key])) if (!valid(value)) delete d[key][id];
+  }
+  cleanRecords('rank', n => Number.isInteger(n) && n > 0);
+  for (const key of ['best', 'test']) cleanRecords(key, n => Number.isFinite(n) && n > 0);
+  cleanRecords('pity', n => Number.isInteger(n) && n >= 0);
   const customs = list => (Array.isArray(list) ? list : []).slice(0, 3).map(cleanMotor).filter(Boolean);
   function cleanMotor(m) {
-    if (!m) return null; const w = m.wire | 0, t = Math.round(+m.turns), q = +m.q;
+    if (!m) return null;
+    let w, t, q;
+    try { w = m.wire | 0; t = Math.round(+m.turns); q = +m.q; } catch (e) { return null; }
     if (!S.WIRES[w] || !(t >= 20 && t <= S.WIRES[w].max) || !(q >= 0 && q <= 1)) return null;
-    return Object.assign(S.windMotor(t, w, q), { id: /^w\d{1,15}$/.test(m.id) ? m.id : 'w0' });
+    return Object.assign(S.windMotor(t, w, q), { id: typeof m.id === 'string' && /^w\d{1,15}$/.test(m.id) ? m.id : 'w0' });
   }
   const stock = id => { const [color, stripe, accent] = S.find('body', id).paint.split(' '); return { color, stripe, accent }; }; // 每款車殼的原廠配色
   // 別人傳來的車也走這裡：不合法的值一律換回預設
@@ -16,14 +35,15 @@
     c = c || {}; const b = {}, src = c.build || {}, motor = cleanMotor(c.motor);
     for (const k in S.PARTS) b[k] = S.find(k, src[k]) ? src[k] : S.START[k];
     if (motor) { motor.id = 'w0'; b.motor = 'w0'; }
-    const p = c.paint || {}, f = (x, y) => hex.test(x) ? x : y, o = stock(b.body);
+    const p = c.paint || {}, f = (x, y) => typeof x === 'string' && hex.test(x) ? x : y, o = stock(b.body);
     return { build: b, motor, paint: { color: f(p.color, o.color), stripe: f(p.stripe, o.stripe), accent: f(p.accent, o.accent) } };
   }
   d.customs = customs(d.customs);   for (const key of ['build', 'openBuild']) for (const k in S.PARTS) if ((!S.find(k, d[key][k]) || key === 'openBuild' && S.find(k, d[key][k]).star) && !(k === 'motor' && d.customs.some(m => m.id === d[key].motor))) d[key][k] = S.START[k];
   // 烤漆改成每款車殼各記一份；舊存檔調過的顏色留給當時裝的車殼
   { const p = {}, old = d.paint; if (old && JSON.stringify(old) !== JSON.stringify(stock('b1'))) d.paints = { [d.build.body]: old, [d.openBuild.body]: old, ...d.paints }; delete d.paint; for (const k in d.paints || {}) if (S.find('body', k)) p[k] = cleanCar({ build: { body: k }, paint: d.paints[k] }).paint; d.paints = p; }
   // 賽道改過形狀，舊的最佳時間就不能比了；名次與解鎖保留
-  d.rev = d.rev || {}; for (const t of S.TRACKS) if ((d.rev[t.id] || 1) !== (t.rev || 1)) { delete d.best[t.id]; delete d.test[t.id]; d.rev[t.id] = t.rev; }
+  if (!isObject(d.rev)) d.rev = {};
+  for (const t of S.TRACKS) if ((d.rev[t.id] || 1) !== (t.rev || 1)) { delete d.best[t.id]; delete d.test[t.id]; d.rev[t.id] = t.rev; }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) { /* 無痕模式 */ } };
   const buildOf = open => open ? d.openBuild : d.build;
   const myCar = open => { const b = buildOf(open), m = d.customs.find(x => x.id === b.motor); return cleanCar({ build: b, motor: m, paint: d.paints[b.body] }); };

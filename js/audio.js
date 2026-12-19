@@ -2,7 +2,9 @@
 (function () {
   let ac, eng, gain, out;
   const on = () => STORE.d.sound;
-  function init() { if (ac || !on()) return; const C = window.AudioContext || window.webkitAudioContext; if (!C) return; ac = new C(); out = ac.createGain(); out.gain.value = 0.5; out.connect(ac.destination); }
+  function sync() { if (!ac) return; try { Promise.resolve(document.hidden ? ac.suspend() : ac.resume()).catch(() => {}); } catch (e) {} }
+  function init() { if (ac || !on()) return; const C = window.AudioContext || window.webkitAudioContext; if (!C) return; ac = new C(); out = ac.createGain(); out.gain.value = 0.5; out.connect(ac.destination); if (document.hidden) sync(); }
+  document.addEventListener('visibilitychange', sync);
   function beep(f, len, type, vol, to) { init(); if (!ac || !on()) return; const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.type = type || 'square'; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + len); g.gain.setValueAtTime(vol || 0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + len); o.connect(g); g.connect(out); o.start(t); o.stop(t + len); }
   function noise(len, vol) { init(); if (!ac || !on()) return; const b = ac.createBuffer(1, ac.sampleRate * len, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 2; const s = ac.createBufferSource(), g = ac.createGain(); g.gain.value = vol; s.buffer = b; s.connect(g); g.connect(out); s.start(); }
   window.SOUND = {

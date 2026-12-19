@@ -4,8 +4,8 @@
   const T3 = THREE, S = SIM, N = 96, H = 0.3, TH = 0.05;
   // 迴圈上任一點：k 車道、u 進度 0..1、o 離車道中線多遠（左正）、h 離路面多高（往圈內）
   function at(T, l, k, u, o, h) {
-    const ph = u * 2 * Math.PI, c = Math.cos(l.th), n = Math.sin(l.th), w = S.SHIFT * S.ease(u) + S.offset(T, k, l.s) + o, f = (l.r - h) * Math.sin(ph);
-    return [l.x - n * w + c * f, l.r - (l.r - h) * Math.cos(ph), -(l.y + c * w + n * f)];
+    const ph = u * 2 * Math.PI, c = Math.cos(l.th), n = Math.sin(l.th), w = T.shift * S.ease(u) + S.offset(T, k, l.s) + o, f = (l.r - h) * Math.sin(ph);
+    return [l.x - n * w + c * f, (l.h || 0) + l.r - (l.r - h) * Math.cos(ph), -(l.y + c * w + n * f)];
   }
   function build(T, l) {
     const g = new T3.Group(), w = S.LW / 2, mat = (color, r) => new T3.MeshStandardMaterial({ color: new T3.Color(color).convertSRGBToLinear(), roughness: r || 0.45, side: T3.DoubleSide });

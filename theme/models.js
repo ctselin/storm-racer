@@ -756,13 +756,13 @@
     const {fm,wall,lip}=trackFinish(c);
     const ms=[wall,wall,wall],sk=mat(c.skirt||c.wall,{roughness:.63});
     for (let k = 0; k < 3; k++) {
-      const P = (i, full, o, y) => { const s = full === n ? T.len - 1e-4 : T.s[i], off = SIM.offset(T, k, s) + o, t = T.th[i]; return [T.x[i] - Math.sin(t) * off, y(i, s), -(T.y[i] + Math.cos(t) * off)]; };
+      const P = (i, full, o, y) => { const s = full === n ? T.len - 1e-4 : T.s[i], off = SIM.offset(T, k, s) + o, t = T.th[i]; return [T.x[i] - Math.sin(t) * off, y(i, s) + (T.bank ? T.bank[i] * o : 0), -(T.y[i] + Math.cos(t) * off)]; };
       const gy = (i, s) => T.h[i] + SIM.lift(T, k, s), w = LW / 2;
       strip((i, f) => P(i, f, -w, gy), (i, f) => P(i, f, w, gy), fm);
       for (const s of [-1, 1]) {
         strip((i, f) => P(i, f, s * (w - th), gy), (i, f) => P(i, f, s * (w - th), (a, q) => gy(a, q) + H), ms[k], 1);
         strip((i, f) => P(i, f, s * (w - th), (a, q) => gy(a, q) + H), (i, f) => P(i, f, s * w, (a, q) => gy(a, q) + H), lip);
-        strip((i, f) => P(i, f, s * w, (a, q) => gy(a, q) + H), (i, f) => P(i, f, s * w, (a, q) => q > T.cs && q < T.ce ? gy(a, q) - .07 : b), sk, 1);
+        strip((i, f) => P(i, f, s * w, (a, q) => gy(a, q) + H), (i, f) => P(i, f, s * w, (a, q) => q > T.cs && q < T.ce ? gy(a, q) - .07 : b + (T.e ? T.e[a] - (T.bank[a] ? 1.2 : 0) : 0)), sk, 1);
       }
     }
     // 起跑線

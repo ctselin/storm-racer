@@ -144,3 +144,24 @@ body[data-screen=garage] #view{right:0;top:64px;bottom:calc(56% + 96px)}
 .slot .empty{display:grid;place-content:center;color:#98a2b3;font-size:14px}
 .slot b{font-size:14px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .slot button{width:100%;min-height:44px;padding:4px 6px;font-size:14px}
+/* 團隊接力賽 */
+.myteam { max-width: 1120px; margin: 0 auto 18px; }
+.myteam .slots { grid-template-columns: repeat(3, 1fr); }
+.myteam .slot em { font-style: italic; font-weight: 900; color: #ffd400; }
+.myteam .slot select { width: 100%; min-height: 44px; background: #0d1017; color: inherit; border: 1px solid #3a4356; border-radius: 6px; font: inherit; }
+.foe { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center; padding: 10px 0; border-top: 1px solid #ffffff1f; }
+.foe small { display: block; opacity: .8; }
+.foe span { display: flex; gap: 4px; grid-column: 1; }
+.foe span img { width: 30%; max-width: 96px; }
+.foe button { grid-column: 2; grid-row: 1 / span 2; }
+.polebtn.pass { background: #ffd400; color: #14161c; }
+.track svg.up { position: static; width: 100%; height: 52px; max-height: none; padding: 0; background: #0d1017; border: 1px solid #ffffff1f; }
+
+/* 分合軌道的防禦鍵：在導桿鍵左邊，右手拇指滑過去就按得到 */
+.guardbtn{position:absolute;right:calc(20px + min(220px,40vw) + 10px);bottom:20px;width:96px;height:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none;padding:4px}
+#ui .guardbtn{background:#123a56;border:2px solid #5fd8ff;color:#fff}.guardbtn b{font-size:20px}.guardbtn small{font-size:13px}
+#ui .guardbtn[data-s=on]{background:#5fd8ff;color:#08202e}
+#ui .guardbtn:is([data-s=used],[data-s=off]){background:#171d28;border-color:#4a5262;color:#aab3c2}
+#ui .guardbtn[data-s=hot]{background:#e31b35;border-color:#fff;box-shadow:0 0 0 4px #ff3a52,0 0 22px #ff3a52}
+@media(max-width:760px){.guardbtn{right:10px;bottom:178px;width:min(220px,40vw);height:44px;flex-direction:row;gap:6px}}
+@media(max-height:540px) and (orientation:landscape){.guardbtn{right:calc(30vw + 30px);bottom:20px;width:78px;height:76px}}

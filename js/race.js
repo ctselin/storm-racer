@@ -11,7 +11,8 @@
         const r = S.rng(o.seed * 31 + i * 977 + 5), c = S.mkCar(e.spec, e.slot, r, e.skill);
         c.y = S.ground(this.T, c.slot, 0); c.tick = 0; c.seen = 0; c.err = 0; c.poleOn = false; c.hold = 0; c.s = e.s0 || 0; if (c.s) c.y = S.ground(this.T, c.slot, c.s);
         if (this.T.open) { c.rand = S.rng(o.seed * 13 + i * 71); c.mad = 0.25 + c.rand() * 0.5; }
-        if (e.bot) { c.v = 3 + r() * 5; c.launched = true; c.lim = 0.9 + r() * 0.12; c.skill *= 0.975 + r() * 0.05; } return c; // 對手每場狀況不同，重跑才有變化
+        if (e.bot) { c.v = 3 + r() * 5; c.launched = true; c.lim = 0.9 + r() * 0.12; c.luck = 0.975 + r() * 0.05; c.skill *= c.luck; }
+        if (e.team) { c.leg = 0; c.from = 0; c.to = this.T.marks[0]; c.dice = S.rng(o.seed * 7 + i * 131); } return c; // 對手每場狀況不同，重跑才有變化
       });
       this.mine = o.entrants.findIndex(e => e.id === o.me);
     }
@@ -33,7 +34,7 @@
         if (!this.owns(i) || c.done) return; let send = false; const e = c.sp.sk, hit = c.hitBy = c.hitBy || {};
         this.cars.forEach((a, j) => {
           if (a === c) return; const t = S.hurtBy(T, c, a), again = a.sp.sk.foe && a.sp.sk.foe.kind === 'trail'; if (!t || (hit[j] && !again)) return;
-          if (c.slow < t - 0.4) { c.slow = t; send = true; } if (!hit[j]) { hit[j] = true; this.emit('hurt', i, { j }); }
+          if (c.slow < t - 0.4) { c.slow = t; send = true; } if (!hit[j]) { hit[j] = true; if (T.line) { c.w += { back: 0.85, quake: 0.7 }[a.sp.sk.foe.kind] || 0.5; c.u += (c.slot < a.slot ? -1 : 1) * 4; c.why = 'hit'; c.by = j; c.byT = c.t; } this.emit('hurt', i, { j }); }
         });
         if (S.MAIN(c) && !(c.wait > 0) && e.bite) { const was = c.ahead; c.ahead = this.cars.map((a, j) => a !== c && !a.done && pos[j] > pos[i]); if (was) was.forEach((w, j) => { if (w && !c.ahead[j] && !this.cars[j].done) { c.v += e.bite; c.skN++; c.sk = Math.min(e.dur, c.sk + 0.7); send = true; this.emit('bite', i, { j }); } }); }
         if (S.MAIN(c) && e.lock) { let best = -1, gap = e.lock.far; this.cars.forEach((a, j) => { const d = pos[j] - pos[i]; if (a !== c && !a.done && d > 0 && d < gap) { gap = d; best = j; } }); const on = best >= 0 ? best + 1 : 0; if (on !== c.skK) { c.skK = on; send = true; } }
@@ -49,17 +50,34 @@
           this.emit('hit', i, { j, p }); if (!this.o.send) continue;
           for (const n of [i, j]) if (this.owns(n) && this.cars[n].tick - (this.cars[n].sent || -99) > 8) { this.cars[n].sent = this.cars[n].tick; this.o.send(this.snap(n)); }
         }
-        this.foes();
+        if (this.T.line) { // 接力大路：尾流、絕招震波
+          S.tow(this.T, this.cars); if (this.T.zones.length) { const top = Math.max(...this.cars.map(c => c.done ? this.T.goal : c.s)); for (const c of this.cars) if (!c.done && !(c.wait > 0)) c.tow += Math.max(0, Math.min(1, (top - c.s - 10) / 60)) * 2.6; } // 落後的隊伍會拿到一點推力，三隊才不會一下就拉開
+          for (const [a, b, hold] of S.shock(this.T, this.cars, n => this.owns(n), DT)) { if (hold) continue; const h = this.cars[b].blown = this.cars[b].blown || {}; if (!(h[a] > this.cars[b].t)) this.emit('blow', b, { j: a }); h[a] = this.cars[b].t + 1.5; }
+        }
+        this.foes(); if (this.T.zones.length) this.fight();
       }
     }
+    // 分合軌道：絕招會冷卻後再用、鎖定對手、防禦
+    fight() {
+      const F = S.FIGHT; this.cars.forEach((c, i) => {
+        for (const k of ['guard', 'rest', 'safe']) if (c[k] > 0) c[k] = Math.max(0, c[k] - DT);
+        if (c.skUsed && !(c.sk > 0)) { c.cool = (c.cool === undefined || c.cool === null ? F.cool : c.cool) - DT; if (c.cool <= 0) { c.skUsed = 0; c.cool = null; } }
+        if (c.duck > 0) { c.duck -= DT; if (c.duck <= 0) this.defend(i); }
+        const a = c.aim; if (!a) return; const o = this.cars[a.j]; if (c.done || c.wait > 0 || o.done || o.wait > 0 || o.leg !== a.leg || Math.abs(o.s - c.s) > F.far + 6 || S.walled(this.T, c, o) || S.flying(o) || S.flying(c) || o.safe > 0 || o.w >= 1) { c.aim = null; return; }
+        if ((a.t -= DT) > 0) return; c.aim = null;
+        if (o.guard > 0) { o.safe = 1.5; c.v *= 0.82; c.w = Math.min(0.8, c.w + 0.3); this.emit('block', a.j, { j: i }); return; }
+        o.safe = F.safe; o.by = i; o.byT = o.t; o.why = 'hit'; o.sk = Math.min(o.sk, 0); if (a.back) { o.slow = Math.max(o.slow, 1.5); o.v *= 0.8; o.w = Math.min(0.9, o.w + 0.4); } else o.w = 2; this.emit('strike', a.j, { j: i, back: a.back });
+      });
+    }
+    defend(i = this.mine) { const c = this.cars[i]; if (!c || !this.T.zones || !this.T.zones.length || this.elapsed < 0 || c.done || c.wait > 0 || c.rest > 0) return false; c.guard = S.FIGHT.guard; c.rest = S.FIGHT.rest; this.emit('guard', i); return true; }
     setSteer(v) { const c = this.cars[this.mine]; if (!this.T.open || !c || c.done || c.st === v) return; c.st = v; if (this.o.send) this.o.send(this.snap(this.mine)); }
     run(c, i, target) {
       const e = this.entrants[i], own = this.owns(i); let n = 0;
       while (c.tick < target && !c.done && n++ < HZ * LIMIT) {
         if (e.bot && own && c.rand && c.tick % 18 === 0) c.st = S.steer(this.T, c, this.cars, c.mad, c.rand);
         if (e.bot) c.poleOn = S.autoPole(c, c.lim);
-        if (e.bot && own && c.tick % 30 === 0 && S.autoSkill(this.T, c)) this.skill(i);
-        const ev = S.step(this.T, c, DT, c.poleOn); c.tick++;
+        if (e.bot && own && c.tick % 30 === 0 && (S.autoSkill(this.T, c) || this.T.line && S.canSkill(c) && S.legU(this.T, c) > 0.08 && c.rand() < 0.3 && (this.T.zones.length ? S.aimAt(this.T, this.cars, i) : this.cars.some(o => o !== c && S.reach(this.T, c, o))))) this.skill(i);
+        const ev = S.step(this.T, c, DT, c.poleOn); c.tick++; if (e.team && !c.done && !(c.wait > 0) && c.s >= c.to) this.relay(c, i);
         if (c.t > LIMIT && !c.done) { c.done = true; c.dnf = true; }
         if (i === this.mine) this.maxLoad = Math.max(this.maxLoad, c.load || 0);
         // 別人的車由對方宣布完賽，避免兩邊算出不同結果
@@ -69,6 +87,16 @@
       }
       if (c.done) c.tick = Math.max(c.tick, target);
     }
+    /* 接力：同一隊一次只有一台在跑，跑到交棒點就換下一台。電量、導桿、絕招都是新車自己的 */
+    relay(c, i) {
+      const e = this.entrants[i], grade = e.bot ? (c.dice() < 0.35 ? 'perfect' : 'good') : c.pass || 'none', m = e.team[++c.leg], s = c.to;
+      c.laps.push(c.lapT); c.lapT = 0; e.spec = c.sp = m.spec; e.look = m.look; c.skill = (m.skill || 1) * (c.luck || 1); c.s = c.from = s; c.to = this.T.marks[c.leg] || this.T.goal;
+      c.slot = e.slot; c.u = 0; c.tow = 0; c.boom = 0; Object.assign(c, { v: S.PASS[grade], y: S.ground(this.T, c.slot, s), vy: 0, air: false, w: 0, bat: 1, pole: 1, sk: 0, skUsed: 0, skN: 0, skK: 0, slow: 0, aid: 0, load: 0, plan: null, ahead: null, hitBy: {}, pass: null, err: 0, cool: null, aim: null, guard: 0, rest: 0, duck: 0, safe: 2 });
+      for (const a of this.cars) if (a.hitBy) delete a.hitBy[i]; this.emit('relay', i, { grade });
+    }
+    // 離交棒點還有幾秒；不是接力、最後一棒或還很遠就回傳 null
+    passIn() { const c = this.cars[this.mine]; if (!c || !this.entrants[this.mine].team || c.leg >= 2 || c.done || c.wait > 0 || c.pass) return null; const t = (c.to - c.s) / Math.max(1, c.v); return t < 1.1 ? t : null; }
+    passOn() { const t = this.passIn(); if (t === null) return null; return this.cars[this.mine].pass = S.passGrade(t); }
     emit(t, i, info) { if (this.o.onEvent) this.o.onEvent(t, i, this.cars[i], info); }
     press() { // 起跑
       const c = this.cars[this.mine]; if (!c || c.launched || this.elapsed < -3) return null;
@@ -76,7 +104,9 @@
     }
     // 放絕招。馬上送快照，對方畫面才會跟著衝
     skill(i = this.mine) {
-      const c = this.cars[i]; if (!c || this.elapsed < 0 || !S.useSkill(c)) return false; if (c.sp.sk.bite) { const p = S.progress(this.T, c); c.ahead = this.cars.map(a => a !== c && !a.done && S.progress(this.T, a) > p); } this.emit('skill', i); if (this.o.send) this.o.send(this.snap(i)); return true;
+      const c = this.cars[i]; if (!c || this.elapsed < 0 || !S.useSkill(c)) return false; if (c.sp.sk.bite) { const p = S.progress(this.T, c); c.ahead = this.cars.map(a => a !== c && !a.done && S.progress(this.T, a) > p); } this.emit('skill', i); if (this.o.send) this.o.send(this.snap(i));
+      if (this.T.zones.length) { c.cool = null; for (const o of this.cars) if (o.hitBy) delete o.hitBy[i]; const a = S.aimAt(this.T, this.cars, i); if (a) { const o = this.cars[a.j], e = this.entrants[a.j]; c.aim = { j: a.j, t: S.FIGHT.warn, back: a.back, leg: o.leg }; this.emit('aim', a.j, { j: i, back: a.back }); if (e.bot && !(o.rest > 0) && o.dice() < (e.ward || 0)) o.duck = Math.min(o.duck > 0 ? o.duck : 9, 0.15 + o.dice() * 0.4); } }
+      return true;
     }
     setPole(on) {
       const c = this.cars[this.mine]; if (!c || c.done || c.poleOn === on) return; c.poleOn = on; if (this.o.send) this.o.send(this.snap(this.mine));
@@ -99,7 +129,8 @@
       const d = before - S.progress(this.T, c); c.err = Math.abs(d) < 8 ? d : 0; if (this.T.open) c.errD = (c.errD || 0) + side - c.slot; return true;
     }
     drop(owner) { this.cars.forEach((c, i) => { if (this.entrants[i].owner === owner && !c.done) { c.done = true; c.dnf = true; c.left = true; this.emit('left', i); } }); }
-    finishAll() { this.cars.forEach((c, i) => { if (!c.done) this.run(c, i, HZ * (LIMIT + 5)); }); }
+    finishAll() { if (this.T.line) return this.mix(HZ * (LIMIT + 5)); // 接力：剩下的車要一起跑完，攻防和碰撞才算數
+      this.cars.forEach((c, i) => { if (!c.done) this.run(c, i, HZ * (LIMIT + 5)); }); }
     order() { return S.rank(this.T, this.cars).map(c => this.cars.indexOf(c)); }
     results() { return this.order().map((i, n) => { const c = this.cars[i]; return { rank: n + 1, i, id: this.entrants[i].id, name: this.entrants[i].name, time: c.time || 0, dnf: !!c.dnf, outs: c.outs, top: c.top, best: c.laps.length ? Math.min(...c.laps) : 0 }; }); }
   }

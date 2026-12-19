@@ -25,8 +25,12 @@
   }
   const GOOD = 8; // 省這麼多路才算近路，才顯示落點
   class Moves {
-    constructor(view) { this.v = view; this.set = view.race.entrants.map(e => { const k = e.spec.sk, o = k.warp ? tornado(k.color) : k.wall ? band(k.color) : null; if (o) view.stage.scene.add(o); return o; }); this.best = null; this.n = 0;
-      const me = view.race.entrants[view.race.mine]; if (me && me.spec.sk.warp) { this.target = target(); view.stage.scene.add(this.target); } }
+    constructor(view) { this.v = view; this.best = null; this.n = 0; this.set = []; view.race.entrants.forEach((e, i) => this.swap(i)); }
+    // 第 i 隊換了車（接力），或一開始建立
+    swap(i) {
+      const v = this.v, sc = v.stage.scene, k = v.race.entrants[i].spec.sk, drop = o => { if (o) { sc.remove(o); v.free(o); } }; drop(this.set[i]); const o = this.set[i] = k.warp ? tornado(k.color) : k.wall ? band(k.color) : null; if (o) sc.add(o);
+      if (i === v.race.mine) { drop(this.target); this.target = null; this.best = null; if (k.warp) { this.target = target(); sc.add(this.target); } }
+    }
     // 現在按下去會飛到哪裡（只算自己的車，每 6 格畫面算一次）
     aim() {
       const r = this.v.race, c = r.cars[r.mine], t = this.target; if (!t) return; if (this.n++ % 6 === 0) this.best = S.canSkill(c) && !c.air ? S.warpPlan(r.T, c.sp.sk, c.slot, c.s) : null;

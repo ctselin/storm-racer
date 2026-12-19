@@ -1,7 +1,7 @@
 /* 存檔：獎金、零件、改裝、成績。只放在玩家自己的瀏覽器 */
 (function () {
   const KEY = 'bf4-save', hex = /^#[0-9a-f]{6}$/i, S = SIM;
-  const fresh = () => ({ v: 1, name: '', money: 300, owned: Object.values(S.START), build: { ...S.START }, openBuild: { ...S.START, chassis: 'c3', body: 'b2', motor: 'm4', gear: 'g2', tire: 't2', roller: 'r3', battery: 'e2', extra: 'x1' }, customs: [], paints: {}, rank: {}, best: {}, test: {}, pity: {}, lost: {}, pole: 0, sound: true, music: true, slots: [null, null, null], cam: 0 });
+  const fresh = () => ({ v: 1, name: '', money: 300, owned: Object.values(S.START), build: { ...S.START }, openBuild: { ...S.START, chassis: 'c3', body: 'b2', motor: 'm4', gear: 'g2', tire: 't2', roller: 'r3', battery: 'e2', extra: 'x1' }, customs: [], paints: {}, rank: {}, best: {}, test: {}, pity: {}, lost: {}, pole: 0, sound: true, music: true, slots: [null, null, null], team: [0, 1, 2], relay: {}, cam: 0 });
   const defaults = fresh(), isObject = x => x !== null && typeof x === 'object' && !Array.isArray(x);
   let d = defaults;
   try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && j.v === 1) d = { ...defaults, ...j }; } catch (e) { /* 沒有存檔或無法讀取 */ }
@@ -21,6 +21,9 @@
   }
   cleanRecords('rank', n => Number.isInteger(n) && n > 0);
   for (const key of ['best', 'test']) cleanRecords(key, n => Number.isFinite(n) && n > 0);
+  for (const [k, v] of Object.entries(isObject(d.relay) ? d.relay : {})) if (!isObject(v) || !(Number.isFinite(v.best) && v.best > 0 || v.best === 0)) delete d.relay[k]; else d.relay[k] = { win: !!v.win, best: v.best };
+  if (!isObject(d.relay)) d.relay = {};
+  if (!Array.isArray(d.team) || d.team.length !== 3 || d.team.some(n => ![-1, 0, 1, 2].includes(n))) d.team = [0, 1, 2]; // 接力隊伍：第幾個存檔格，-1 是目前這台
   for (const key of ['pity', 'lost']) cleanRecords(key, n => Number.isInteger(n) && n >= 0);
   const customs = list => (Array.isArray(list) ? list : []).slice(0, 3).map(cleanMotor).filter(Boolean);
   function cleanMotor(m) {
@@ -70,6 +73,14 @@
   }
   const inSlot = (i, open) => { const x = d.slots[i], b = buildOf(open), p = myCar(open).paint; return !!x && Object.keys(S.PARTS).every(k => x.build[k] === b[k]) && ['color', 'stripe', 'accent'].every(k => x.paint[k] === p[k]); };
   const slotCar = i => { const x = d.slots[i]; return x && usable(x.build.body) ? cleanCar(x) : null; };
+  // 接力賽用的車：沒買過的零件換成目前裝著的；格子是空的或車還不能用就回傳 null
+  function teamCar(n) {
+    if (n < 0) return myCar(false); const x = d.slots[n]; if (!x || !usable(x.build.body) || !owns(x.build.body)) return null; const b = {}, mine = m => d.customs.find(y => y.id === m); let motor = null;
+    for (const k in S.PARTS) b[k] = owns(x.build[k]) || k === 'motor' && mine(x.build[k]) ? x.build[k] : d.build[k]; motor = mine(b.motor) || null;
+    return cleanCar({ build: b, motor, paint: x.paint });
+  }
+  // 接力賽獎金：第一次贏拿全額，之後四成；輸了拿一成。回傳 { got, rec, up }
+  function relayReward(key, base, win, time) { const r = d.relay[key] || { win: false, best: 0 }, up = win && !r.win, rec = time > 0 && (!r.best || time < r.best), got = Math.round(base * (up ? 1 : win ? 0.4 : 0.1) / 10) * 10; d.money += got; d.relay[key] = { win: r.win || win, best: rec ? time : r.best }; save(); return { got, rec, up }; }
   function addMotor(turns, wire, q, free) {
     if (d.customs.length >= 3 || (!free && d.money < WIND_COST)) return null;
     const m = cleanMotor({ turns, wire, q, id: 'w' + Date.now() }); if (!m) return null;
@@ -102,5 +113,5 @@
     }
     save(); return { got, drop, cat: r.cat, miss: rank === 1 && !drop && had < 3 };
   }
-  window.STORE = { stars, allStars, bossOpen, bossLevel, bossEase, sureIn, bossReward, get d() { return d; }, save, stock, paint, unpaint, buildOf, myCar, cleanCar, specOf, lookOf, owns, buy, equip, saveSlot, loadSlot, inSlot, slotCar, addMotor, dropMotor, dropGuest, unlocked, prize, reward, WIND_COST, reset() { d = fresh(); save(); } };
+  window.STORE = { stars, allStars, bossOpen, bossLevel, bossEase, sureIn, bossReward, get d() { return d; }, save, stock, paint, unpaint, buildOf, myCar, cleanCar, specOf, lookOf, owns, buy, equip, saveSlot, loadSlot, inSlot, slotCar, teamCar, relayReward, addMotor, dropMotor, dropGuest, unlocked, prize, reward, WIND_COST, reset() { d = fresh(); save(); } };
 })();

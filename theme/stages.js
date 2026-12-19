@@ -689,5 +689,5 @@
     };
     return {scene:sc,sun,dispose,update};
   }
-  window.ART = Object.assign(window.ART || {}, { stage, garage, loop, road });
+  window.ART = Object.assign(window.ART || {}, { stage, garage, loop, road, jumps, lights, studio });
 })();

@@ -64,6 +64,7 @@
   const owns = id => d.owned.includes(id) || !!(S.find('body', id) || {}).open; // 私人車庫讀到的車直接能用
   const dropGuest = () => { for (const b of [d.build, d.openBuild]) if ((S.find('body', b.body) || {}).as) b.body = S.START.body; save(); };
   function buy(cat, id) { const p = S.find(cat, id); if (!p || p.star || p.won || owns(id) || d.money < p.price) return false; d.money -= p.price; d.owned.push(id); save(); return true; }
+  function gift(id) { if (!S.find('body', id) || d.owned.includes(id)) return false; d.owned.push(id); save(); return true; } // 代碼送的車
   function equip(cat, id, open) { if (!S.find(cat, id) && !(cat === 'motor' && d.customs.some(m => m.id === id))) return false; if (open && (S.find(cat, id) || {}).star) return false; if ((S.find(cat, id) || {}).won && !owns(id)) return false; if (!open && !owns(id) && !(cat === 'motor' && d.customs.some(m => m.id === id))) return false; buildOf(open)[cat] = id; save(); return true; }
   const WIND_COST = 200;
   const usable = id => { const p = S.find('body', id); return !!p && (!p.as || !!p.open); }; // 私人車要連上車庫才能用
@@ -156,5 +157,5 @@
   function undo() { const o = localStorage.getItem(OLD); if (!o) return false; save(); const now = localStorage.getItem(KEY); put(KEY, o); put(OLD, now); shut = true; if (window.VAULT) VAULT.back(); return true; }
   // 兩份進度對照用的重點
   const brief = o => ({ name: typeof o.name === 'string' ? o.name.slice(0, 8) : '', money: Number.isFinite(+o.money) ? Math.max(0, Math.round(+o.money)) : 0, wins: isObject(o.rank) ? S.TRACKS.filter(t => !t.hide && o.rank[t.id] === 1).length : 0, parts: Array.isArray(o.owned) ? new Set(o.owned).size : 0 });
-  window.STORE = { pack, unpack, adopt, undo, oldSave, brief, stars, allStars, bossOpen, bossLevel, bossEase, sureIn, bossReward, get d() { return d; }, save, stock, paint, unpaint, buildOf, myCar, cleanCar, specOf, lookOf, owns, buy, equip, saveSlot, loadSlot, inSlot, slotCar, teamCar, legOpen, legClose, relayReward, addMotor, dropMotor, dropGuest, unlocked, prize, reward, WIND_COST, reset() { d = fresh(); save(); } };
+  window.STORE = { pack, unpack, adopt, undo, oldSave, brief, stars, allStars, bossOpen, bossLevel, bossEase, sureIn, bossReward, get d() { return d; }, save, stock, paint, unpaint, buildOf, myCar, cleanCar, specOf, lookOf, owns, buy, gift, equip, saveSlot, loadSlot, inSlot, slotCar, teamCar, legOpen, legClose, relayReward, addMotor, dropMotor, dropGuest, unlocked, prize, reward, WIND_COST, reset() { d = fresh(); save(); } };
 })();

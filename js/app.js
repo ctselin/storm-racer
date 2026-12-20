@@ -60,7 +60,7 @@
   function editLeg(n, free, from) { leaveLeg(); open = free; back = from; leg = { n, open: free, was: STORE.legOpen(n, free) }; garage(); }
   function title() {
     leaveLeg(); closeRace(); open = false;
-    draw('title', `<div class="title"><div><h1>飆風四驅</h1><p>改車、繞馬達，跟朋友分個高下</p></div><nav>${B('join', '跟朋友對戰', 'hot')}${B('map', '單人闖關')}${B('garage', '我的車庫')}${B('sound', st().sound ? '聲音：開' : '聲音：關')}${B('music', '音樂：' + (st().music ? '開' : '關'))}${B('move', '搬移進度（換手機、平板）')}</nav></div>`);
+    draw('title', `<div class="title"><div><h1>飆風四驅</h1><p>改車、繞馬達，跟朋友分個高下</p></div><nav>${B('join', '跟朋友對戰', 'hot')}${B('map', '單人闖關')}${B('garage', '我的車庫')}${B('sound', st().sound ? '聲音：開' : '聲音：關')}${B('music', '音樂：' + (st().music ? '開' : '關'))}${B('move', '搬移進度')}${window.CODES && CODES.show ? B('code', '輸入代碼') : ''}</nav></div>`);
     if (noTitle) view.clear(); else view.garage(STORE.lookOf(STORE.myCar(false))); // 主題用照片當首頁時不建 3D，開得比較快
   }
   const star = n => `<span class="stars" aria-label="${n} 顆星">${'★'.repeat(n)}<i>${'★'.repeat(3 - n)}</i></span>`;
@@ -167,6 +167,21 @@
       e('#w-go').textContent = '回車庫'; e('#w-x').hidden = true;
     };
     sync(); d.showModal();
+  }
+
+  // ---- 輸入代碼（朋友版）----
+  function codeUI() {
+    const d = document.createElement('dialog'), e = s => d.querySelector(s);
+    d.innerHTML = `<form class="stack"><h2>輸入代碼</h2><label for="c-in">代碼</label><input id="c-in" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false"><p id="c-msg" role="status"></p><button class="hot">送出</button><button type="button" id="c-x">關閉</button></form>`;
+    document.body.append(d); d.onclose = () => d.remove(); e('#c-x').onclick = () => d.close();
+    e('form').onsubmit = ev => {
+      ev.preventDefault(); const k = e('#c-in').value.normalize('NFKC').trim().toLowerCase(), id = Object.prototype.hasOwnProperty.call(CODES.list, k) ? CODES.list[k] : null, p = id && S.find('body', id);
+      if (!p) { SOUND.bad(); e('#c-msg').textContent = k ? '沒有這個代碼，再看一次有沒有打錯' : '先輸入代碼'; e('#c-in').select(); return; }
+      const first = STORE.gift(id); SOUND.good(); const look = { ...STORE.lookOf(STORE.myCar(false)), body: id, ...STORE.stock(id) };
+      d.innerHTML = `<div class="stack"><h2>${first ? `「${p.name}」來了！` : `「${p.name}」已經在你的車庫裡`}</h2><img class="gift" alt="${p.name}" src="${view.thumb(look)}"><p>${p.note}</p><button type="button" class="hot" id="c-go">開${p.name}進車庫</button><button type="button" id="c-x">先不用</button></div>`;
+      e('#c-x').onclick = () => d.close(); e('#c-go').onclick = () => { d.close(); act.garage(); STORE.equip('body', id, false); garage(); };
+    };
+    d.showModal();
   }
 
   // ---- 搬移進度 ----
@@ -456,7 +471,7 @@
     slotLoad(a) { const i = +a, miss = STORE.loadSlot(i, open); if (!miss) return toast(STORE.slotCar(i) ? '這裡還沒買這款上蓋，先買才能換上' : '這台車現在不能用，先連上私人車庫'); SOUND.good(); garage(); toast(miss.length ? `換上了，但這裡沒有「${miss.join('、')}」，先用原本的` : `換上第 ${i + 1} 格的車了`); }, unpaint() { STORE.unpaint(open); garage(); }, vaultIn, vaultRetry: () => VAULT.start(), vaultOut() { if (!confirm('這台裝置要登出私人車庫嗎？車子不會被刪，重新輸入金鑰就能拿回來。')) return; VAULT.logout(); STORE.dropGuest(); garage(); }, wind: windUI,
     relay, relayGo, test() { soloStart(curTrack, true); }, solo(a) { soloStart(+a || 0); }, boss(a) { soloStart(+a || 0, false, true); }, wear(a) { const [cat, id] = a.split(':'); if (STORE.equip(cat, id, false)) { SOUND.good(); tab = cat; open = false; back = 'map'; garage(); } }, join: () => joinUI(), enter: () => connect(false), host: () => connect(true),
     quit() { const r = room; room = null; if (r) r.leave(); joinUI(); }, lobby() { if (room) lobby(); else joinUI(); }, bot: () => room.addBot(), unbot: a => room.removeBot(a), start: () => room.start(), ready: () => room.setReady(!room.self.ready), mode: () => room.set('mode', room.room.mode === 'open' ? 'own' : 'open'), jump,
-    move() { incoming = null; moveUI(); }, moveOut() { moveOut(true); }, moveCopy() { moveOut(false); }, moveIn() { const v = $('#m-in').value; if (v.trim()) moveRead(v); else toast('先貼上搬移連結'); }, moveNo() { incoming = null; title(); },
+    code() { codeUI(); }, move() { incoming = null; moveUI(); }, moveOut() { moveOut(true); }, moveCopy() { moveOut(false); }, moveIn() { const v = $('#m-in').value; if (v.trim()) moveRead(v); else toast('先貼上搬移連結'); }, moveNo() { incoming = null; title(); },
     moveYes() { try { STORE.adopt(incoming); location.reload(); } catch (e) { toast('這個瀏覽器不能存檔，可能是無痕模式'); } }, moveBack() { try { if (STORE.undo()) location.reload(); } catch (e) { toast('還原失敗，這個瀏覽器不能存檔'); } },
     async invite() { const u = new URL(location.href); u.search = u.hash = ''; u.searchParams.set('room', room.room.code); if (q.get('net')) u.searchParams.set('net', q.get('net')); try { await navigator.clipboard.writeText(u.href); toast('連結複製好了，貼給朋友就行'); } catch (e) { toast('自己複製這個連結：' + u.href); } },
     cam(a, b) { view.camMode = (view.camMode + 1) % 3; st().cam = view.camMode; STORE.save(); b.textContent = '視角：' + CAM_NAMES[view.camMode]; b.blur(); },

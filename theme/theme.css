@@ -21,6 +21,7 @@ input{background:#0d1015;padding:6px 12px;accent-color:var(--red)}
 .bar h1{font-size:clamp(19px,2.1vw,26px);font-style:italic;font-weight:900;padding-left:14px;border-left:4px solid var(--red)}
 .money,.prize{color:var(--gold);font-weight:800;font-size:18px}
 .boot{margin:auto;font-size:24px}
+dialog .gift{display:block;width:100%;aspect-ratio:3/2;object-fit:contain}
 .saves{display:grid;grid-template-columns:1fr 1fr;gap:10px}.save{display:flex;flex-direction:column;gap:4px;padding:12px;border:1px solid var(--line);border-radius:4px;background:#0c1118;font-size:15px;overflow-wrap:anywhere}.save b{color:var(--gold)}
 .title .boot{margin:auto;padding:12px 22px;border-left:4px solid var(--red);border-radius:4px;background:#0c111bee;color:#f6f7fa;font-size:20px}
 /* 主視覺保留車頭、尾翼與兩組導輪 */
@@ -37,8 +38,8 @@ body[data-screen=garage] #ui{touch-action:pan-y;cursor:grab;user-select:none;-we
 .title p{color:#c4ccd7;margin-top:16px;letter-spacing:.09em;font-size:clamp(13px,1.24vw,21px)}
 .title nav{width:clamp(244px,23vw,400px);gap:9px;flex-flow:row wrap}.title nav button{flex:1 0 100%}
 .title nav button{position:relative;text-align:left;font-size:clamp(17px,1.46vw,25px);padding:0 22px;min-height:clamp(50px,7.5vh,72px);letter-spacing:.06em;border-radius:3px;transform:skew(-6deg)}
-.title nav button:not([data-act=sound],[data-act=music],[data-act=move]):after{content:"";width:9px;height:9px;position:absolute;right:24px;top:39%;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg)}
-.title nav :is([data-act=sound],[data-act=music],[data-act=move]){flex:1 0 40%;font-size:14px;color:#c2ccda;min-height:44px;box-shadow:none;border:0;background:none;padding:0 3px}
+.title nav button:not([data-act=sound],[data-act=music],[data-act=move],[data-act=code]):after{content:"";width:9px;height:9px;position:absolute;right:24px;top:39%;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg)}
+.title nav :is([data-act=sound],[data-act=music],[data-act=move],[data-act=code]){flex:1 0 40%;font-size:14px;color:#c2ccda;min-height:44px;box-shadow:none;border:0;background:none;padding:0 3px}
 /* 選關：各場地和 3D 賽道共用圖集 */
 .tracks{grid-template-columns:repeat(3,minmax(0,1fr))}
 .track,.card,.result{padding:18px}
@@ -212,7 +213,7 @@ dialog{padding:22px}dialog::backdrop{background:#03060bcc}
   .title p{margin-top:10px}.title nav{width:min(100%,380px);gap:7px}
   .title:before{background-position:86% 38%;background-size:min(158vw,84vh) auto;mask-image:linear-gradient(transparent 25%,black 31%,black 55%,transparent 63%)}
   .title:after{background:linear-gradient(0deg,#090c11,transparent 47%)}
-  .title nav button{min-height:clamp(45px,6.2vh,61px)}.title nav :is([data-act=sound],[data-act=music],[data-act=move]){text-align:center}
+  .title nav button{min-height:clamp(45px,6.2vh,61px)}.title nav :is([data-act=sound],[data-act=music],[data-act=move],[data-act=code]){text-align:center}
 }
 @media(max-height:540px) and (orientation:landscape){
   .title{padding:4vh 5vw;gap:4vh;justify-content:flex-start}.title nav{gap:5px;width:210px}

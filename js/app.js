@@ -9,10 +9,21 @@
   try { view = new View($('#canvas')); } catch (e) { ui.innerHTML = `<p class="boot">${window.View && window.THREE ? '這個瀏覽器開不了 3D 畫面，換一個瀏覽器試試。' : '遊戲檔案沒有載入完整，重新整理一次試試。'}</p>`; throw e; }
   function toast(s) { $('#toast').textContent = s; clearTimeout(toastT); toastT = setTimeout(() => { $('#toast').textContent = ''; }, 3800); }
 
+  // 車子小圖：沒畫過的先放同尺寸的底色，畫面出來後一格畫一張，換頁才不會卡住
+  let shots = [], shotRun = 0; const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+  const shot = (look, w = 600, alt = '') => { if (view.thumbs.has(JSON.stringify(look) + w)) return `<img alt="${alt}" src="${view.thumb(look, w)}">`; shots.push([look, w]); return `<img alt="${alt}" data-shot="${shots.length - 1}" src="${BLANK}">`; };
+  function shoot() {
+    const list = shots, run = ++shotRun; let i = 0; shots = []; if (!list.length) return;
+    const next = () => { if (run !== shotRun) return; const e = ui.querySelector(`[data-shot="${i}"]`); if (e) { e.src = view.thumb(...list[i]); e.removeAttribute('data-shot'); } if (++i < list.length) requestAnimationFrame(next); }; requestAnimationFrame(() => requestAnimationFrame(next));
+  }
+  // 首頁出來之後，先把選關縮圖和對戰頁的底圖抓好
+  function early() {
+    const list = [...S.TRACKS.filter(t => !t.hide).map(t => 'scene/card-' + t.id), 'scene/card-black', 'studio07/race-01'], next = () => { if (!list.length) return; const i = new Image(); i.onload = i.onerror = next; i.src = `theme/${list.shift()}.webp`; }; next(); next();
+  }
   function draw(name, html) { // 重畫同一個畫面時保留捲動位置與焦點
     const k = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.k : null, same = screen === name;
     const sc = same ? [...ui.querySelectorAll('.page,.garage')].map(e => e.scrollTop) : [];
-    screen = name; document.body.dataset.screen = name; ui.innerHTML = html; noTitle = flat(); $('#view').hidden = noTitle;
+    screen = name; document.body.dataset.screen = name; ui.innerHTML = html; noTitle = flat(); $('#view').hidden = noTitle; shoot();
     if (!same) return;
     ui.querySelectorAll('.page,.garage').forEach((e, i) => { e.scrollTop = sc[i] || 0; });
     const f = k && [...ui.querySelectorAll('[data-k]')].find(e => e.dataset.k === k); if (f) f.focus({ preventScroll: true });
@@ -39,7 +50,7 @@
   }
 
   const whyText = w => ({ corner: '彎道甩出去', loopslow: '迴圈速度不夠，掉下來', loopfast: '迴圈衝太快，晃出去', downhill: '下坡衝太快，晃出去', hit: '被撞飛', rail: '撞上護欄翻出去', recoil: '開路氣砲後座力太大，翻車' })[w] || '跳台落地不穩';
-  const crashMark = (m, k) => { const r = 3 * k, x = m.x, y = m.y; return `<path class="crash" d="M${(x - r).toFixed(1)} ${(y - r).toFixed(1)}L${(x + r).toFixed(1)} ${(y + r).toFixed(1)}M${(x + r).toFixed(1)} ${(y - r).toFixed(1)}L${(x - r).toFixed(1)} ${(y + r).toFixed(1)}" fill="none" stroke-width="${(2 * k).toFixed(2)}" stroke-linecap="round"><title>第 ${m.lap} 圈，${whyText(m.why)}</title></path>`; };
+  const crashMark = (m, k) => { const r = 3 * k, x = m.x, y = m.y, d = `M${(x - r).toFixed(1)} ${(y - r).toFixed(1)}L${(x + r).toFixed(1)} ${(y + r).toFixed(1)}M${(x + r).toFixed(1)} ${(y - r).toFixed(1)}L${(x - r).toFixed(1)} ${(y + r).toFixed(1)}`; return `<path class="crash under" d="${d}" fill="none" stroke-width="${(3.6 * k).toFixed(2)}" stroke-linecap="round"/><path class="crash" d="${d}" fill="none" stroke-width="${(2 * k).toFixed(2)}" stroke-linecap="round"><title>第 ${m.lap} 圈，${whyText(m.why)}</title></path>`; };
   const crashAt = (T, l) => { const p = S.pose(T, 1, l.s); return { ...l, x: p.x, y: -p.y * (T.line ? 3 : 1) }; };
 
   // ---- 標題、選關 ----
@@ -49,7 +60,7 @@
   function editLeg(n, free, from) { leaveLeg(); open = free; back = from; leg = { n, open: free, was: STORE.legOpen(n, free) }; garage(); }
   function title() {
     leaveLeg(); closeRace(); open = false;
-    draw('title', `<div class="title"><div><h1>飆風四驅</h1><p>改車、繞馬達，跟朋友分個高下</p></div><nav>${B('join', '跟朋友對戰', 'hot')}${B('map', '單人闖關')}${B('garage', '我的車庫')}${B('sound', st().sound ? '聲音：開' : '聲音：關')}${B('music', '音樂：' + (st().music ? '開' : '關'))}</nav></div>`);
+    draw('title', `<div class="title"><div><h1>飆風四驅</h1><p>改車、繞馬達，跟朋友分個高下</p></div><nav>${B('join', '跟朋友對戰', 'hot')}${B('map', '單人闖關')}${B('garage', '我的車庫')}${B('sound', st().sound ? '聲音：開' : '聲音：關')}${B('music', '音樂：' + (st().music ? '開' : '關'))}${B('move', '搬移進度（換手機、平板）')}</nav></div>`);
     if (noTitle) view.clear(); else view.garage(STORE.lookOf(STORE.myCar(false))); // 主題用照片當首頁時不建 3D，開得比較快
   }
   const star = n => `<span class="stars" aria-label="${n} 顆星">${'★'.repeat(n)}<i>${'★'.repeat(3 - n)}</i></span>`;
@@ -57,14 +68,14 @@
   function bossCard(t, i) {
     const r = S.rareOf(t.id), n = STORE.stars(t.id), lv = STORE.bossLevel(t.id), b = S.bossOf(t.id, lv, STORE.myCar(false).build), ok = STORE.bossOpen(t.id);
     const say = !ok ? '先拿到這條賽道的冠軍，才能挑戰魔王' : n === 3 ? '三顆星收齊了，還是可以再打' : STORE.sureIn(t.id) === 1 ? '下一次打贏，一定掉落！' : `打贏四成機率掉 ${lv} 星，最多再贏 ${STORE.sureIn(t.id)} 場一定掉`;
-    return `<div class="boss ${ok ? '' : 'shut'}"><img alt="" src="${view.thumb(STORE.lookOf(rivalCar(b)))}"><div><b>${b.name}${ok ? `　${lv} 級` : ''}</b><span class="loot">${S.PARTS[r.cat].name}「${r.name}」${star(n)}</span><small>${say}${S.PARTS.body.prize.filter(p => p.won === t.id && !STORE.owns(p.id)).map(p => `。第一次打贏，直接送「${p.name}」`).join('')}</small></div>${ok ? B('boss', '挑戰魔王', 'fight', i) : ''}</div>`;
+    return `<div class="boss ${ok ? '' : 'shut'}">${shot(STORE.lookOf(rivalCar(b)))}<div><b>${b.name}${ok ? `　${lv} 級` : ''}</b><span class="loot">${S.PARTS[r.cat].name}「${r.name}」${star(n)}</span><small>${say}${S.PARTS.body.prize.filter(p => p.won === t.id && !STORE.owns(p.id)).map(p => `。第一次打贏，直接送「${p.name}」`).join('')}</small></div>${ok ? B('boss', '挑戰魔王', 'fight', i) : ''}</div>`;
   }
   const rivalCar = v => STORE.cleanCar({ build: v.build, paint: { color: v.color, stripe: v.stripe, accent: '#ffd400' } });
   function map(go) {
     leaveLeg(); closeRace(); open = false;
     const card = (t, i) => {
       const ok = STORE.unlocked(i), r = st().rank[t.id];
-      const foes = ok ? `<div class="rivals">${S.RIVALS[t.id].map(v => `<figure><img alt="" src="${view.thumb(STORE.lookOf(rivalCar(v)))}"><figcaption>${v.name}</figcaption></figure>`).join('')}</div>` : '';
+      const foes = ok ? `<div class="rivals">${S.RIVALS[t.id].map(v => `<figure>${shot(STORE.lookOf(rivalCar(v)))}<figcaption>${v.name}</figcaption></figure>`).join('')}</div>` : '';
       return `<section data-track="${esc(t.id)}" class="track ${ok ? '' : 'lock'}"><h2>${t.name}</h2>${svgMap(t.id)}<p>${t.desc}</p>${ok && TIPS[t.id] && !(r <= 2) ? `<p class="hint">${TIPS[t.id]}</p>` : ''}${foes}<p><b>${t.laps} 圈，這次奪冠可領 ${yuan(STORE.prize(t, 1))}</b>${r === 1 ? '<br>已經拿過冠軍，重跑領四成' : ''}${r ? `<br>最佳名次第 ${r} 名${st().best[t.id] ? '，' + sec(st().best[t.id]) : ''}` : ''}</p><div class="go">${ok ? B('solo', '出賽', 'hot', i) : '<b>上一關拿到前兩名就能參加</b>'}</div>${ok ? bossCard(t, i) : ''}</section>`;
     };
     draw('map', `<header class="bar">${B('title', '回首頁')}<h1>單人闖關</h1><span class="money"><span class="got">特別零件 ★${STORE.allStars()}／${S.TRACKS.filter(t => !t.hide).length * 3}</span>　獎金 ${yuan(st().money)}</span>${B('garage', '改車', 'pri')}</header><div class="page"><nav class="jump">${B('jump', '一般賽道', '', 'one')}${B('jump', '接力賽道', '', 'relay')}</nav><div class="tracks" id="t-one">${S.TRACKS.map((t, i) => t.hide ? '' : card(t, i)).join('')}</div><h2 class="part2" id="t-relay">接力賽道</h2>${teamCard(st().relayFree)}<div class="tracks">${S.RELAYS.map(relayCard).join('')}</div></div>`);
@@ -158,6 +169,26 @@
     sync(); d.showModal();
   }
 
+  // ---- 搬移進度 ----
+  const moveLink = async () => { const u = new URL(location.href); u.search = ''; u.searchParams.set('openExternalBrowser', '1'); /* 在 LINE 裡點開時改用平常的瀏覽器，進度才會存對地方 */ u.hash = 'save=' + await STORE.pack(); return u.href; };
+  const briefCard = (t, b) => `<div class="save"><b>${t}</b><span>${b.name ? esc(b.name) : '還沒取名字'}</span><span>獎金 ${yuan(b.money)}</span><span>冠軍 ${b.wins} 關</span><span>零件 ${b.parts} 個</span></div>`;
+  let incoming = null;
+  function moveUI(msg) {
+    leaveLeg(); closeRace(); const old = STORE.oldSave();
+    draw('move', `<header class="bar">${B('title', '回首頁')}<h1>搬移進度</h1></header><div class="page"><div class="narrow stack">${msg ? `<p class="card" role="alert"><b>${esc(msg)}</b></p>` : ''}
+      ${incoming ? `<div class="card stack"><h2>要換成這份進度嗎？</h2><div class="saves">${briefCard('這台現在的', STORE.brief(st()))}${briefCard('搬過來的', STORE.brief(incoming))}</div><p>換過之後，這台現在的進度會留一份，隨時可以還原。</p>${B('moveYes', '換成搬過來的進度', 'hot')}${B('moveNo', '不要換')}</div>` : `
+      <div class="card stack"><h2>1. 在原本那台</h2><p>按下面的按鈕，把連結傳給自己，例如 LINE 的 Keep 筆記或 email。</p>${B('moveOut', navigator.share ? '傳送搬移連結' : '複製搬移連結', 'hot')}${navigator.share ? B('moveCopy', '只要複製連結') : ''}</div>
+      <div class="card stack"><h2>2. 在新的那台</h2><p>直接打開那條連結就可以。打不開的話，把連結貼在這裡。</p><label for="m-in">搬移連結</label><input id="m-in" autocomplete="off" autocapitalize="off" spellcheck="false">${B('moveIn', '看看這份進度', 'pri')}</div>
+      ${old ? `<div class="card stack"><h2>還原</h2><p>回到這台上次換掉的那份進度。</p>${briefCard('上次換掉的', STORE.brief(old))}${B('moveBack', '還原這份進度')}</div>` : ''}
+      <p class="note">連結裡有你的車庫、獎金和闖關進度，不要公開貼出來。兩台不會自動同步，<wbr>換裝置玩之前要再搬一次。</p>`}</div></div>`);
+  }
+  async function moveRead(text) { try { incoming = await STORE.unpack(text); moveUI(); } catch (e) { incoming = null; moveUI(e.message); } }
+  async function moveOut(share) {
+    const url = await moveLink(); if (share && navigator.share) { try { await navigator.share({ title: '飆風四驅 搬移進度', url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+    try { await navigator.clipboard.writeText(url); toast('連結複製好了，傳給自己，再到另一台打開'); } catch (e) { const i = $('#m-in'); if (i) { i.value = url; i.select(); } toast('沒辦法自動複製，請複製下面格子裡的連結'); }
+  }
+  const fromLink = () => { const m = /^#save=(.+)$/.exec(location.hash); if (!m) return false; history.replaceState(null, '', location.pathname + location.search); moveRead(m[1]); return true; }; // 讀完就從網址拿掉
+
   // ---- 好友房間 ----
   function joinUI(msg) {
     leaveLeg(); closeRace(); const code = (q.get('room') || '').replace(/\D/g, '').slice(0, 4);
@@ -165,7 +196,7 @@
       <div class="card stack"><label for="j-name"><b>你的名字</b></label><input id="j-name" maxlength="8" autocomplete="nickname" value="${esc(st().name)}" placeholder="最多 8 個字"></div>
       <div class="card stack"><h2>加入房間</h2><label for="j-code">朋友給你的 4 位數房號</label><input id="j-code" inputmode="numeric" maxlength="4" autocomplete="off" value="${esc(code)}">${B('enter', '加入', 'hot')}</div>
       <div class="card stack"><h2>自己開房間</h2><p>開好之後把房號或連結傳給朋友，一場最多 3 人。</p>${B('host', '開房間', 'pri')}</div>
-      <p>連線時，同房的人可以看到彼此的網路位址，請只跟認識的人玩。</p></div></div>`);
+      <p class="note">連線時，同房的人可以看到彼此的網路位址，<wbr>請只跟認識的人玩。</p></div></div>`);
   }
   async function connect(host) {
     if (busy) return; const code = $('#j-code').value.trim(); if (!host && !/^\d{4}$/.test(code)) return toast('房號是 4 個數字');
@@ -186,11 +217,11 @@
     warm(r.track);
   }
   // 在房間等人時先把賽道的圖下載好，行動網路也能一開賽就看到完整場景。清單由 AI-Studio/工具-賽道圖清單.cjs 產生
-  const warmed = {};
+  const warmed = {}; let queue = [], loads = 0;
   const PICS = {"shop":"floor-shop r-shop-capsule r-shop-counter r-shop-door r-shop-fair r-shop-goods r-shop-pages r-shop-stock r-shop-stone r-shop-sundries r-shop-wall","temple":"floor-temple r-temple-bulbs r-temple-eave r-temple-floor r-temple-goods r-temple-hall r-temple-inox r-temple-lantern r-temple-menu r-temple-pillar r-temple-ridge r-temple-roof r-temple-sky r-temple-snack r-temple-urban","school":"floor-school r-pool-awning r-pool-board r-pool-fence r-pool-float r-pool-locker r-pool-ring r-pool-sky r-pool-steps r-pool-tile r-pool-treeline r-pool-wall r-pool-water","river":"floor-river r-river-bank r-river-bark r-river-bush r-river-far r-river-gravel r-river-path r-river-pigeon r-river-sky r-river-stone r-river-tree r-river-wall r-river-water","storm":"cls-back cls-bag cls-ball cls-ceiling cls-divider cls-floor cls-front cls-globe cls-hall-end cls-hall-view cls-mop cls-podium cls-window cls-wood","roof":"floor-roof r-roof-carousel r-roof-fence r-roof-flag r-roof-floor r-roof-horse r-roof-house r-roof-kiosk r-roof-metal r-roof-parapet r-roof-parking r-roof-sky r-roof-tank r-roof-tower-a r-roof-tower-b","black":"back-forest back-meadow bark boulder boulders forest forest-near glow-near grass hollow hollowin logend lone-tree meadow meadow-near stream-near streambed trunks"};
   function warm(track) {
-    const list = warmed[track] ? [] : (PICS[track] || '').split(' ').filter(Boolean); warmed[track] = true;
-    let n = 0; const next = () => { if (n < list.length) { const i = new Image(); i.onload = i.onerror = next; i.src = `theme/scene/${list[n++]}.webp`; } }; next(); next(); next(); // 一次三張，不搶連線的頻寬
+    queue = (PICS[track] || '').split(' ').filter(n => n && !warmed[n]); // 換賽道就丟掉還沒抓的舊清單
+    const next = () => { while (loads < 3 && queue.length) { const n = queue.shift(), i = new Image(); if (warmed[n]) continue; warmed[n] = true; loads++; i.onload = () => { loads--; next(); }; i.onerror = () => { loads--; warmed[n] = false; next(); }; i.src = `theme/scene/${n}.webp`; } }; next(); // 最多同時三張，不搶連線的頻寬；失敗的下次進房再抓
   }
   function lobby() {
     leaveLeg(); closeRace(); const r = room.room, me = room.self, t = S.trackOf(r.track), rl = !!t.line, H = room.isHost, late = r.players.filter(p => !p.ready).map(p => p.name), champ = r.champ && r.players.find(p => p.id === r.champ);
@@ -217,7 +248,7 @@
     return `<section class="myteam"><h2>我的隊伍</h2><p>每一棒都可以按「改這台」直接換車、換零件，也可以選車庫裡存好的車。三隊一起跑，用絕招撞飛前車，被鎖定時按防禦。快到交棒點時按「交棒」，越準，下一台起步越快。</p>${room ? '' : `<div class="row">${B('relayMode', free ? '零件免費中（沒有獎金），改用自己的車' : '用自己的車中（有獎金），改成零件免費')}</div>`}<div class="slots">${mine}</div></section>`;
   }
   function relayCard(d, i) {
-    const foe = (q, n) => { const rec = st().relay[d.id + ':' + q.id]; return `<div class="foe"><div><b>${q.name}</b><small>${rec && rec.win ? '贏過了，再贏領四成' : st().relayFree ? '零件免費，沒有獎金' : '贏了領 ' + yuan(d.prize[n])}${rec && rec.best ? '，最快 ' + sec(rec.best) : ''}</small></div><span>${q.cars.map(x => `<img alt="${x.name}" src="${view.thumb(STORE.lookOf(squadCar(q, x)), 240)}">`).join('')}</span>${B('relayGo', '出賽', 'hot', i + ':' + n)}</div>`; };
+    const foe = (q, n) => { const rec = st().relay[d.id + ':' + q.id]; return `<div class="foe"><div><b>${q.name}</b><small>${rec && rec.win ? '贏過了，再贏領四成' : st().relayFree ? '零件免費，沒有獎金' : '贏了領 ' + yuan(d.prize[n])}${rec && rec.best ? '，最快 ' + sec(rec.best) : ''}</small></div><span>${q.cars.map(x => `${shot(STORE.lookOf(squadCar(q, x)), 240, x.name)}`).join('')}</span>${B('relayGo', '出賽', 'hot', i + ':' + n)}</div>`; };
     return `<section class="track" data-track="${d.id}"><h2>${d.name}</h2>${svgMap(d.id)}<p>${d.desc}</p>${mapOf(d.id).up}${S.SQUADS.map(foe).join('')}</section>`;
   }
   const relay = () => map('relay');
@@ -320,7 +351,7 @@
   function markCrash(c) { const l = c.log[c.log.length - 1], svg = $('.map svg'); if (l && svg) svg.insertAdjacentHTML('beforeend', crashMark(crashAt(race.T, l), mapOf(race.def.id).w / 60)); }
   function down() {
     if (!race || race.mine < 0) return; SOUND.init();
-    if (!race.cars[race.mine].launched && race.elapsed < 0.4) { const g = race.press(); if (g) { call({ perfect: '完美起跑！', good: '起跑不錯', early: '偷跑，罰停半秒', slow: '慢了一點' }[g], 1100); if (g === 'early') SOUND.bad(); else SOUND.good(); } return; }
+    if (!race.cars[race.mine].launched && race.elapsed < 0.4) { const g = race.press(); if (g) { call({ perfect: '完美起跑！起步大加速', good: '起跑不錯！起步加速', early: '偷跑，罰停半秒', slow: '正常起跑' }[g], g === 'slow' ? 700 : 1400); if (g === 'early') SOUND.bad(); else if (g !== 'slow') { SOUND.good(); hud.boost = { till: Math.max(0, -race.elapsed * 1000) + performance.now() + 900, say: g === 'perfect' ? '完美起跑！' : '起跑不錯！' }; } } return; }
     if (race.passIn() !== null) { const g = race.passOn(); call({ perfect: '時機完美！', good: '時機不錯', none: '按太早了' }[g], 700); return; }
     if (race.elapsed > 0) race.setPole(true);
   }
@@ -369,6 +400,12 @@
     if (kind === 'net' && room.isHost && race.elapsed > 250) race.entrants.forEach(e => { if (e.id !== room.me) race.drop(e.owner); });
     return dt;
   }
+  // 起跑按鈕每一格都更新，跟紅綠燈、車子、計時同一刻換：倒數 → 綠燈（有加成的 0.28 秒）→ 導桿。沒按就照常起跑
+  function startBtn(c, t, now) {
+    const b = hud.boost && now < hud.boost.till, k = b ? 'boost' : c.done || c.launched && t >= 0 ? '' : c.launched ? 'hold' : t < 0 ? 'hold' : t <= 0.28 ? 'go' : ''; if (k === hud.start) return; hud.start = k; if (!k) hud.n = 0;
+    for (const x of ['hold', 'go', 'boost']) hud.pole.classList.toggle(x, x === k); hud.v.parentElement.classList.toggle('boost', k === 'boost');
+    const say = { hold: c.launched ? ['準備', '綠燈就出發'] : ['等綠燈', '變綠就按，起步更快'], go: ['現在按！', '起步加速'], boost: [b && hud.boost.say, '起步加速中'] }[k]; if (say) { hud.pole.firstElementChild.textContent = say[0]; hud.pole.lastElementChild.textContent = say[1]; }
+  }
   function paintHud(now) {
     const c = race.cars[race.mine], t = race.elapsed, n = t >= 0 ? 4 : t >= -1 ? 3 : t >= -2 ? 2 : t >= -3 ? 1 : 0;
     if (n !== lampN) { lampN = n; [...hud.lamps.children].forEach((e, i) => e.classList.toggle('on', i < n)); hud.lamps.classList.toggle('go', n === 4); if (n === 4) { SOUND.go(); if (!c.done) MUSIC.start(race.def.id); } else if (n) SOUND.count(); }
@@ -378,7 +415,7 @@
     race.cars.forEach((x, i) => { const p = S.flying(x) && S.flyPose(race.T, x) || S.pose(race.T, x.slot, x.s); hud.dots[i].setAttribute('cx', p.x.toFixed(1)); hud.dots[i].setAttribute('cy', (-p.y * (race.T.line ? 3 : 1)).toFixed(1)); });
     if (c.sk > 0) hud.skill.style.setProperty('--left', c.sk / c.sp.sk.dur);
     if (race.T.line && S.laneOf(c.slot) > 0 && !c.done) { const z = S.zoneAt(race.T, c.s), d = z && z.tag === 'log' ? z.a + S.LOG.cut * (z.b - z.a) - c.s : 99; if (d > 0 && d < 16 && hud.jump !== c.leg) { hud.jump = c.leg; call('飛！按住導桿，落地更穩', 1300); } }
-    if (hud.n++ % 8) return;
+    startBtn(c, t, now); if (hud.n++ % 8) return;
     const aim = S.canSkill(c) && view.moves && view.moves.target ? view.moves.best : null, cut = aim && (c.sp.sk.crest || aim.save >= MOVES_GOOD) ? Math.max(1, Math.round(aim.save)) : 0; hud.skill.classList.toggle('aim', cut > 0); if (hud.aim) { hud.aim.style.display = cut ? '' : 'none'; if (cut) { hud.aim.setAttribute('cx', aim.b.x.toFixed(1)); hud.aim.setAttribute('cy', (-aim.b.y * (race.T.line ? 3 : 1)).toFixed(1)); } } // 飛越絕招：現在按有沒有近路
     const Z = race.T.zones; if (hud.guard) {
       const hot = race.cars.some(o => o.aim && o.aim.j === race.mine), g = c.guard > 0 ? 'on' : t < 0 || c.done || c.wait > 0 ? 'off' : c.rest > 0 ? 'used' : hot ? 'hot' : 'ready'; hud.guard.disabled = g === 'off' || g === 'used'; hud.guard.dataset.s = g; hud.guard.lastElementChild.textContent = g === 'on' ? '護罩開啟' : g === 'off' ? c.done ? '完賽' : '還不能用' : g === 'used' ? `${Math.ceil(c.rest)} 秒後` : touch ? '' : '按 Z';
@@ -387,11 +424,11 @@
     const sk = c.sk > 0 ? 'on' : c.skUsed ? 'used' : S.canSkill(c) ? 'ready' : 'wait'; if (hud.skill.dataset.s !== sk) { hud.skill.dataset.s = sk; hud.skill.disabled = sk === 'used' || sk === 'on'; hud.skill.lastElementChild.textContent = { on: '發動中', used: '這場用過了', ready: Z.length ? touch ? '可以攻擊' : '攻擊，按 X' : touch ? '每場一次' : '每場一次，按 X', wait: '起跑後才能用' }[sk]; }
     if (sk === 'wait' && Z.length) hud.skill.lastElementChild.textContent = c.done ? '完賽' : c.wait > 0 ? '回來就能用' : '起跑後才能用';
     if (sk === 'used' && Z.length) hud.skill.lastElementChild.textContent = `${Math.ceil(c.cool || S.FIGHT.cool)} 秒後再用`;
-    if (sk === 'ready' && view.moves && view.moves.target) hud.skill.lastElementChild.textContent = c.sp.sk.crest ? cut ? '前面有坡頂，按！' : Z.length ? '攻擊；坡頂前按會飛' : '等跳台或坡頂' : cut ? `現在飛，省 ${cut} 格` : '等綠色落點出現';
+    if (sk === 'ready' && view.moves && view.moves.target) hud.skill.lastElementChild.textContent = c.sp.sk.crest && (Z.length || race.T.line) ? cut ? '前面有坡頂，按！' : '攻擊；坡頂前按會飛' : c.sp.sk.crest && cut && S.nextCrest(race.T, c, c.sp.sk.crest) !== null ? `坡頂大飛越，省 ${cut} 格` : cut ? `現在飛，省 ${cut} 格` : '等綠色落點出現';
     if (sk === 'ready' && c.sp.sk.lock && c.sp.sk.lock.need && !Z.length) { const ok = S.skillGate(race.T, c, race.cars); hud.skill.classList.toggle('aim', ok); hud.skill.lastElementChild.textContent = ok ? '前面有車，按！' : '要先貼近前車'; }
     if (sk === 'ready' && c.sp.sk.charge) hud.skill.lastElementChild.textContent = `已存電 ${Math.round(35 + 65 * Math.min(1, S.legU(race.T, c) / 0.7))}%`;
     hud.batn.textContent = Math.round(c.bat * 100) + '%'; hud.wn.textContent = w > 0.6 ? '危險' : w > 0.2 ? '注意' : '穩'; hud.lap.textContent = race.T.line ? `第 ${c.leg + 1}/3 棒` : `第 ${Math.min(race.def.laps, c.lap + 1)}/${race.def.laps} 圈`;
-    const start = !c.launched && t < 0.4, pass = race.passIn(); hud.pole.firstElementChild.textContent = start ? '按一下起跑' : pass !== null ? '交棒！' : '導桿穩車'; hud.pole.classList.toggle('pass', pass !== null); hud.pole.lastElementChild.textContent = pass !== null ? '車到拱門的瞬間按' : start ? '綠燈亮的瞬間' : c.pole > 0 ? `按住，剩 ${(c.pole * 4).toFixed(1)} 秒` : '用完了'; hud.pole.classList.toggle('on', c.poleOn);
+    const pass = race.passIn(); if (!hud.start) hud.pole.firstElementChild.textContent = pass !== null ? '交棒！' : '導桿穩車'; hud.pole.classList.toggle('pass', pass !== null); if (!hud.start) hud.pole.lastElementChild.textContent = pass !== null ? '車到拱門的瞬間按' : c.pole > 0 ? `按住，剩 ${(c.pole * 4).toFixed(1)} 秒` : '用完了'; hud.pole.classList.toggle('on', c.poleOn);
     if (race.T.line && c.launched && !c.done) { // 接力大路：前面的彎照現在的車速會不會飛出去
       const T = race.T, risk = c.wait > 0 || c.poleOn || c.sk > 0 || pass !== null ? 0 : danger(T, c), tow = c.tow > 0.2 && !(c.wait > 0); hud.pole.classList.toggle('warn', risk > 1.1);
       if (risk > 1.1 && c.pole > 0) { hud.pole.firstElementChild.textContent = '按住！'; hud.pole.lastElementChild.textContent = '前面急彎，太快會飛出去'; }
@@ -419,6 +456,8 @@
     slotLoad(a) { const i = +a, miss = STORE.loadSlot(i, open); if (!miss) return toast(STORE.slotCar(i) ? '這裡還沒買這款上蓋，先買才能換上' : '這台車現在不能用，先連上私人車庫'); SOUND.good(); garage(); toast(miss.length ? `換上了，但這裡沒有「${miss.join('、')}」，先用原本的` : `換上第 ${i + 1} 格的車了`); }, unpaint() { STORE.unpaint(open); garage(); }, vaultIn, vaultRetry: () => VAULT.start(), vaultOut() { if (!confirm('這台裝置要登出私人車庫嗎？車子不會被刪，重新輸入金鑰就能拿回來。')) return; VAULT.logout(); STORE.dropGuest(); garage(); }, wind: windUI,
     relay, relayGo, test() { soloStart(curTrack, true); }, solo(a) { soloStart(+a || 0); }, boss(a) { soloStart(+a || 0, false, true); }, wear(a) { const [cat, id] = a.split(':'); if (STORE.equip(cat, id, false)) { SOUND.good(); tab = cat; open = false; back = 'map'; garage(); } }, join: () => joinUI(), enter: () => connect(false), host: () => connect(true),
     quit() { const r = room; room = null; if (r) r.leave(); joinUI(); }, lobby() { if (room) lobby(); else joinUI(); }, bot: () => room.addBot(), unbot: a => room.removeBot(a), start: () => room.start(), ready: () => room.setReady(!room.self.ready), mode: () => room.set('mode', room.room.mode === 'open' ? 'own' : 'open'), jump,
+    move() { incoming = null; moveUI(); }, moveOut() { moveOut(true); }, moveCopy() { moveOut(false); }, moveIn() { const v = $('#m-in').value; if (v.trim()) moveRead(v); else toast('先貼上搬移連結'); }, moveNo() { incoming = null; title(); },
+    moveYes() { try { STORE.adopt(incoming); location.reload(); } catch (e) { toast('這個瀏覽器不能存檔，可能是無痕模式'); } }, moveBack() { try { if (STORE.undo()) location.reload(); } catch (e) { toast('還原失敗，這個瀏覽器不能存檔'); } },
     async invite() { const u = new URL(location.href); u.search = u.hash = ''; u.searchParams.set('room', room.room.code); if (q.get('net')) u.searchParams.set('net', q.get('net')); try { await navigator.clipboard.writeText(u.href); toast('連結複製好了，貼給朋友就行'); } catch (e) { toast('自己複製這個連結：' + u.href); } },
     cam(a, b) { view.camMode = (view.camMode + 1) % 3; st().cam = view.camMode; STORE.save(); b.textContent = '視角：' + CAM_NAMES[view.camMode]; b.blur(); },
     fast(a, b) { scale = scale === 1 ? 2 : 1; b.setAttribute('aria-pressed', scale === 2); b.blur(); },
@@ -431,7 +470,9 @@
   addEventListener('keydown', e => { if (!race) return; if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) down(); } if (e.code === 'KeyX' && !e.repeat) skill(); if (e.code === 'KeyZ' && !e.repeat) guard(); if (KEYS[e.code] && race.T.open) { e.preventDefault(); if (!e.repeat) steer(KEYS[e.code], true); } if (e.code === 'KeyC' && !e.repeat) { const b = ui.querySelector('[data-act=cam]'); if (b) act.cam('', b); } });
   addEventListener('keyup', e => { if (e.code === 'Space' && race) { e.preventDefault(); up(); } if (KEYS[e.code]) steer(KEYS[e.code], false); }); addEventListener('blur', () => { up(); for (const v of [1, -1]) steer(v, false); });
   if (VAULT.key) VAULT.start(); else if (!VAULT.cars().length) STORE.dropGuest();
-  if (q.get('room')) joinUI(); else if (q.has('relay')) relay(); else title();
+  addEventListener('hashchange', () => { if (!race && !room) fromLink(); });
+  if (fromLink()) { /* 由搬移連結打開 */ } else if (q.get('room')) joinUI(); else if (q.has('relay')) relay(); else title();
+  if (document.readyState === 'complete') early(); else addEventListener('load', early, { once: true });
   requestAnimationFrame(frame);
   window.GAME = { get race() { return race; }, get room() { return room; }, get screen() { return screen; } }; // 測試與除錯用
 })();

@@ -133,7 +133,7 @@
         if (e.bot) { if (this.T.line) c.brace = S.bracing(this.T, c); c.poleOn = S.autoPole(c, c.lim); }
         if (e.bot && own && c.tick % 30 === 0 && (S.autoSkill(this.T, c, this.cars) || this.T.line && S.canSkill(c) && S.legU(this.T, c) > 0.08 && c.rand() < 0.3 && (this.T.zones.length ? S.aimAt(this.T, this.cars, i) : this.cars.some(o => o !== c && S.reach(this.T, c, o))))) this.skill(i);
         if (c.seized && !e.bot) { if (this.T.line) c.brace = S.bracing(this.T, c); c.poleOn = S.autoPole(c, 0.9); }
-        const ev = S.step(this.T, c, DT, c.poleOn); c.tick++;
+        const s0 = c.s, y0 = c.y, o0 = c.slot, ev = S.step(this.T, c, DT, c.poleOn); c.tick++; c.mv = ev === 'lap' || c.wait > 0 || c.done || !(c.s > s0) || c.s - s0 > 1.5 ? null : [c.s - s0, c.y - y0, c.slot - o0]; // 這一格走了多少，只給畫面補間用
         if (c.skUsed && !c.sk && c.skEnd == null) c.skEnd = c.tick;
         if (c.upAt) c.boom = boomAt(c);
         if (c.shot) this.trace(c);
@@ -191,7 +191,7 @@
       const [lo, hi] = T.open ? S.limits(T, x, u) : [u, u], pad = T.zones.length ? 0.12 : 1e-6;
       if (u < lo - pad || u > hi + pad) return false;
       if (!T.open && (![0, 1, 2].includes(u) || a.skN === 1 && u !== (this.entrants[a.i].slot + a.lap) % 3)) return false;
-      if (sk.crest && !S.crests(T, u).some(h => h <= x && x < h + 1.5)) return false;
+      if (sk.crest && (T.line || !sk.warp.low) && !S.onCrest(T, u, x)) return false;
       const plan = S.warpPlan(T, sk, u, x); if (!plan) return false;
       if (a.skN === 2) {
         if (!(down >= up && down <= a.tick) || (down - up + 1) * DT * 90 * sk.warp.v + 1.2 < plan.len) return false;
@@ -269,7 +269,7 @@
       if (old && !held && a.sk > old.sk + (sk.bite ? 0.7 * (a.skN - old.skN) : 0) + 1e-6 && !(sk.warp && a.skN === 1 && a.sk <= sk.tail + 0.011)) return false;
       if (!sk.warp && (a.upAt != null || a.downAt != null || a.upSlot != null) || !sk.recoil && (a.startPole != null || a.shot != null)) return false;
       if (sk.warp) {
-        if (sk.crest && !duel && !n && a.sk && S.nextCrest(this.T, { ...a, sp: { sk } }, sk.crest) == null) return false;
+        if (sk.crest && !duel && !n && a.sk && S.nextCrest(this.T, { ...a, sp: { sk } }, sk.crest) == null && !(a.tick - a.skAt <= 2 && S.flatCut(this.T, { ...a, air: false, s: Math.max(0, a.s - (a.tick - a.skAt) * a.v * DT), sp: { sk } }))) return false; // 平地起飛：按下後馬上就會飛
         return this.flight(a, sk, old);
       }
       if (sk.recoil) return this.recoil(a, sk, old, last);

@@ -121,7 +121,7 @@
       for(const [a,b] of T.hills){
         const ids=span(a,b),turns=Math.round((b-a)/1.6)/(b-a);
         // 貼在外牆外側 4 mm，不佔車道
-        for(const s of [-1,1])strip(ids,s>0?0:2,[s*(w+.006),-.12],[s*(w+.006),SIM.WALL-.003],x=>(x-a)*turns,edge);
+        for(const s of [-1,1])strip(ids,s>0?0:2,[s*(w+.024),-.12],[s*(w+.024),SIM.WALL-.003],x=>(x-a)*turns,edge);
       }
     }
     const arrows=MODELS.graphic(128,256,c=>{
@@ -130,7 +130,7 @@
     });
     const paint=mat('#ffffff',{map:arrows,transparent:true,depthWrite:false,roughness:.5,polygonOffset:true,polygonOffsetFactor:-2});
     const starts=[...T.hills.map(h=>h[0]),...T.loops.map(l=>l.s)].filter(a=>!T.hills.some(h=>Math.abs(h[1]-a)<.5));
-    for(const a of starts)for(let k=0;k<3;k++)strip(span(a-2.6,a-.8),k,[w-.14,.004],[-w+.14,.004],x=>(x-a+2.6)/1.8,paint);
+    for(const a of starts)for(let k=0;k<3;k++)strip(span(a-2.6,a-.8),k,[w-.14,.014],[-w+.14,.014],x=>(x-a+2.6)/1.8,paint);
     return MODELS.batch(g);
   }
 
@@ -139,7 +139,7 @@
     const g=new T3.Group(),w=SIM.LW/2,ids=[];
     for(let i=0;i<T.n;i++)if(T.h[i]!==-9&&T.s[i]>=2&&T.s[i]<=7)ids.push(i);
     const P=(i,k,o,y)=>{const a=T.th[i],f=SIM.offset(T,k,T.s[i])+o;return [T.x[i]-Math.sin(a)*f,T.h[i]+y,-(T.y[i]+Math.cos(a)*f)];};
-    ['#2f55d4','#f2c21b','#d92332'].forEach((color,k)=>MODELS.ribbon(g,ids.length-1,j=>[P(ids[j],k,-w+.08,.006),P(ids[j],k,w-.08,.006),0],mat(color,{roughness:.5,polygonOffset:true,polygonOffsetFactor:-2}),false));
+    ['#2f55d4','#f2c21b','#d92332'].forEach((color,k)=>MODELS.ribbon(g,ids.length-1,j=>[P(ids[j],k,-w+.08,.014),P(ids[j],k,w-.08,.014),0],mat(color,{roughness:.5,polygonOffset:true,polygonOffsetFactor:-2}),false));
     const sheet=(bg,fg,word)=>mat('#ffffff',{roughness:.5,polygonOffset:true,polygonOffsetFactor:-3,map:MODELS.graphic(512,112,c=>{
       c.fillStyle=bg;c.fillRect(0,0,512,112);c.fillStyle=fg;
       for(const x of [0,470])for(let i=0;i<3;i++){c.beginPath();c.moveTo(x+i*15+10,0);c.lineTo(x+i*15+18,0);c.lineTo(x+i*15+6,112);c.lineTo(x+i*15-2,112);c.fill();}
@@ -153,7 +153,7 @@
       for(const side of [-1,1]){
         const k=side>0?0:2,cut=6,q=[];
         for(let j=0;j<=cut;j++)q.push(SIM.locate(T,s+(j/cut-.5)*size)[0]);
-        const at=(i,up)=>{const a=T.th[i],e=SIM.raise(T,k,T.s[i])+SIM.slant(T,T.s[i])*side*w,f=SIM.offset(T,k,T.s[i])+side*(w+.006);return [T.x[i]-Math.sin(a)*f,T.h[i]+SIM.lift(T,k,T.s[i])+e+(up?.17:-.21),-(T.y[i]+Math.cos(a)*f)];};
+        const at=(i,up)=>{const a=T.th[i],e=SIM.raise(T,k,T.s[i])+SIM.slant(T,T.s[i])*side*w,f=SIM.offset(T,k,T.s[i])+side*(w+.024);return [T.x[i]-Math.sin(a)*f,T.h[i]+SIM.lift(T,k,T.s[i])+e+(up?.17:-.21),-(T.y[i]+Math.cos(a)*f)];};
         const geo=new T3.BufferGeometry(),p=[],uv=[],ix=[];
         q.forEach((i,j)=>{p.push(...at(i,0),...at(i,1));const u=side>0?1-j/cut:j/cut;uv.push(u,0,u,1);if(j)ix.push(j*2-2,j*2-1,j*2,j*2,j*2-1,j*2+1);});
         geo.setAttribute('position',new T3.Float32BufferAttribute(p,3));geo.setAttribute('uv',new T3.Float32BufferAttribute(uv,2));geo.setIndex(ix);geo.computeVertexNormals();

@@ -54,7 +54,7 @@
   // 賽道改過形狀，舊的最佳時間就不能比了；名次與解鎖保留
   if (!isObject(d.rev)) d.rev = {};
   for (const t of S.TRACKS) if ((d.rev[t.id] || 1) !== (t.rev || 1)) { delete d.best[t.id]; delete d.test[t.id]; d.rev[t.id] = t.rev; }
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) { /* 無痕模式 */ } };
+  let shut = false; const save = () => { if (shut) return; try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) { /* 無痕模式 */ } };
   const buildOf = open => open ? d.openBuild : d.build;
   const myCar = open => { const b = buildOf(open), m = d.customs.find(x => x.id === b.motor); return cleanCar({ build: b, motor: m, paint: d.paints[b.body] }); };
   const paint = (open, key, value) => { const b = buildOf(open).body; if (S.find('body', b).lock) return; d.paints[b] = { ...stock(b), ...d.paints[b], [key]: value }; save(); };
@@ -128,5 +128,33 @@
     const gift = rank === 1 && S.PARTS.body.prize.find(p => p.won === track.id && !d.owned.includes(p.id)) || null; if (gift) d.owned.push(gift.id); // 獎勵車：第一次打贏就送
     save(); return { got, drop, gift, cat: r.cat, miss: rank === 1 && !drop && had < 3 };
   }
-  window.STORE = { stars, allStars, bossOpen, bossLevel, bossEase, sureIn, bossReward, get d() { return d; }, save, stock, paint, unpaint, buildOf, myCar, cleanCar, specOf, lookOf, owns, buy, equip, saveSlot, loadSlot, inSlot, slotCar, teamCar, legOpen, legClose, relayReward, addMotor, dropMotor, dropGuest, unlocked, prize, reward, WIND_COST, reset() { d = fresh(); save(); } };
+  /* 搬移進度：把存檔壓成一段文字，另一台裝置貼上就接著玩。不經過伺服器；這台有金鑰匙就一起帶過去，音效設定不帶。
+     換上之前先把這台原本的存檔留一份，可以還原；內容由開頭那段逐欄檢查，壞掉的欄位會換回預設 */
+  const OLD = KEY + '-old', STAY = ['v', 'sound', 'music', 'cam', 'hold'], LIMIT = 200000;
+  const sum = s => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h.toString(36).padStart(7, '0'); };
+  const to64 = a => { let s = ''; for (const x of a) s += String.fromCharCode(x); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }, from64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+  async function pour(bytes, stream) { // 邊解邊數，超過上限就停，不會被超大的內容拖垮
+    const r = new Blob([bytes]).stream().pipeThrough(stream).getReader(), out = []; let n = 0; for (;;) { const { done, value } = await r.read(); if (done) break; n += value.length; if (n > LIMIT) { r.cancel(); throw new Error('內容太大'); } out.push(value); }
+    const a = new Uint8Array(n); let i = 0; for (const x of out) { a.set(x, i); i += x.length; } return a;
+  }
+  async function pack() {
+    const base = fresh(), o = {}; for (const k in d) if (!STAY.includes(k) && JSON.stringify(d[k]) !== JSON.stringify(base[k])) o[k] = d[k];
+    const V = window.VAULT; if (V && V.key && V.state !== 'error') o.gate = V.key;
+    const raw = new TextEncoder().encode(JSON.stringify(o)); let body = 'A' + to64(raw); if (raw.length > 900 && window.CompressionStream) body = 'Z' + to64(await pour(raw, new CompressionStream('deflate'))); return body + '.' + sum(body);
+  }
+  // 可以貼整條連結，也可以只貼後面那段
+  async function unpack(text) {
+    const m = /(?:#save=)?([AZ][\w-]+)\.([0-9a-z]{7,})\s*$/.exec(String(text).trim().slice(0, LIMIT)); if (!m || sum(m[1]) !== m[2]) throw new Error('這段不完整，回原本那台再複製一次');
+    if (m[1][0] === 'Z' && !window.DecompressionStream) throw new Error('這個瀏覽器太舊，更新之後再試'); let j;
+    try { let a = from64(m[1].slice(1)); if (m[1][0] === 'Z') a = await pour(a, new DecompressionStream('deflate')); j = JSON.parse(new TextDecoder().decode(a)); } catch (e) { throw new Error('這段讀不出來，回原本那台再複製一次'); }
+    if (!isObject(j)) throw new Error('這段讀不出來，回原本那台再複製一次'); const o = fresh(); for (const k of Object.keys(d)) if (!STAY.includes(k) && Object.prototype.hasOwnProperty.call(j, k)) o[k] = j[k]; for (const k of ['sound', 'music', 'cam']) o[k] = d[k];
+    if (window.VAULT && VAULT.good(j.gate)) Object.defineProperty(o, 'gate', { value: j.gate }); /* 不可列舉，不會寫進存檔 */ return o;
+  }
+  const put = (k, v) => localStorage.setItem(k, v);
+  function adopt(o) { save(); put(OLD, localStorage.getItem(KEY)); put(KEY, JSON.stringify(o)); shut = true; if (window.VAULT) VAULT.take(o.gate); } // 之後要重新載入頁面
+  const oldSave = () => { try { return JSON.parse(localStorage.getItem(OLD)); } catch (e) { return null; } };
+  function undo() { const o = localStorage.getItem(OLD); if (!o) return false; save(); const now = localStorage.getItem(KEY); put(KEY, o); put(OLD, now); shut = true; if (window.VAULT) VAULT.back(); return true; }
+  // 兩份進度對照用的重點
+  const brief = o => ({ name: typeof o.name === 'string' ? o.name.slice(0, 8) : '', money: Number.isFinite(+o.money) ? Math.max(0, Math.round(+o.money)) : 0, wins: isObject(o.rank) ? S.TRACKS.filter(t => !t.hide && o.rank[t.id] === 1).length : 0, parts: Array.isArray(o.owned) ? new Set(o.owned).size : 0 });
+  window.STORE = { pack, unpack, adopt, undo, oldSave, brief, stars, allStars, bossOpen, bossLevel, bossEase, sureIn, bossReward, get d() { return d; }, save, stock, paint, unpaint, buildOf, myCar, cleanCar, specOf, lookOf, owns, buy, equip, saveSlot, loadSlot, inSlot, slotCar, teamCar, legOpen, legClose, relayReward, addMotor, dropMotor, dropGuest, unlocked, prize, reward, WIND_COST, reset() { d = fresh(); save(); } };
 })();

@@ -26,7 +26,7 @@
     }
     // 現在按下去會飛到哪裡（只算自己的車，每 6 格畫面算一次）
     aim() {
-      const r = this.v.race, c = r.cars[r.mine], t = this.target; if (!t) return; if (this.n++ % 6 === 0) { const k = c.sp.sk, x = k.crest && S.canSkill(c) ? S.nextCrest(r.T, c, k.crest) : null; this.best = !S.canSkill(c) ? null : k.crest ? x === null ? null : S.warpPlan(r.T, k, c.slot, Math.max(x, c.s)) : c.air ? null : S.warpPlan(r.T, k, c.slot, c.s); }
+      const r = this.v.race, c = r.cars[r.mine], t = this.target; if (!t) return; if (this.n++ % 6 === 0) { const k = c.sp.sk, x = k.crest && S.canSkill(c) ? S.nextCrest(r.T, c, k.crest) : null; this.best = !S.canSkill(c) ? null : k.crest ? x === null ? S.flatCut(r.T, c) ? S.warpPlan(r.T, k, c.slot, c.s) : null : S.warpPlan(r.T, k, c.slot, Math.max(x, c.s)) : c.air ? null : S.warpPlan(r.T, k, c.slot, c.s); }
       const p = this.best, on = !!p && (!!c.sp.sk.crest || p.save >= GOOD); t.visible = on; if (!on) return; const u = t.userData, y = (a, b, f) => a + (b - a) * f;
       u.spot.position.set(p.b.x, p.b.h, -p.b.y); u.ring.scale.setScalar(calm.matches ? 1 : 1 + 0.18 * Math.sin(this.v.time * 8)); u.dots.forEach((d, i) => { const f = (i + (calm.matches ? 0.5 : this.v.time * 1.5 % 1)) / u.dots.length; d.position.set(y(p.a.x, p.b.x, f), y(p.a.h, p.b.h, f) + 0.3 + p.top * Math.sin(Math.PI * f), -y(p.a.y, p.b.y, f)); });
     }

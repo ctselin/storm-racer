@@ -758,7 +758,7 @@
       samples.push(i);
     }
     if(!T.line&&!T.open){ // 直的地方不用切那麼細：最外側四條邊跟原本差不到 1.5 公釐才省略，彎道和坡照樣細
-      const w=LW/2,tol=window.LITE?.03:.012,E=i=>{const q=[],f=i===n?T.len-1e-4:T.s[i],j=i%n,a=T.th[j];for(const [k,o] of [[0,-w],[0,w],[1,0],[2,-w],[2,w]]){const d=SIM.offset(T,k,f)+o;q.push(T.x[j]-Math.sin(a)*d,T.h[j]+SIM.lift(T,k,f)+SIM.raise(T,k,f)+SIM.slant(T,f)*o,T.y[j]+Math.cos(a)*d);}return q;};
+      const w=LW/2,tol=window.LITE?.022:.012,E=i=>{const q=[],f=i===n?T.len-1e-4:T.s[i],j=i%n,a=T.th[j];for(const [k,o] of [[0,-w],[0,w],[1,0],[2,-w],[2,w]]){const d=SIM.offset(T,k,f)+o;q.push(T.x[j]-Math.sin(a)*d,(T.h[j]+SIM.lift(T,k,f)+SIM.raise(T,k,f)+SIM.slant(T,f)*o)*2.5/* 高低差抓得更緊，貼在路面的箭頭才不會陷進去 */,T.y[j]+Math.cos(a)*d);}return q;};
       const zone=i=>T.h[i%n]===-9?1:T.s[i%n]>T.cs&&T.s[i%n]<T.ce?2:0,at=i=>i===n?T.len:T.s[i],pts=samples.map(E),keep=[0];
       for(let r=0;r<samples.length-1;){
         let e=r+1;

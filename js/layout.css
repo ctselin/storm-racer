@@ -28,6 +28,8 @@ body:not([data-screen=race]):not([data-screen=garage]):not([data-screen=title]) 
 .rivals{display:flex;gap:8px}
 .rivals figure{margin:0;flex:1}
 .rivals img{width:100%;display:block}
+.rivals img,.boss img{aspect-ratio:3/2}
+img[data-shot]{aspect-ratio:3/2;background:radial-gradient(ellipse at 50% 62%,#4a566a88,transparent 62%)}
 /* 車庫：左邊 3D 與性能，右邊零件 */
 body[data-screen=garage] #view{right:min(560px,48vw);top:64px;bottom:150px}
 .garage{position:absolute;inset:64px 0 0 auto;width:min(560px,48vw);overflow:auto;padding:16px;display:flex;flex-direction:column;gap:12px}

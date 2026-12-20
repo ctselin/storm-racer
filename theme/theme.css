@@ -23,6 +23,7 @@ input{background:#0d1015;padding:6px 12px;accent-color:var(--red)}
 .boot{margin:auto;font-size:24px}
 /* 主視覺保留車頭、尾翼與兩組導輪 */
 body[data-screen=title] #view{visibility:hidden}
+body[data-screen=garage] #ui{touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}body[data-screen=garage] #ui.turning{cursor:grabbing}body[data-screen=garage] #ui>*{cursor:auto}
 .title{position:relative;isolation:isolate;background:#0a0d12;justify-content:center;gap:clamp(28px,8vh,92px);padding:5.6vw}
 .title:before,.title:after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none}
 .title:before{background:url(studio07/hero-07.webp) right center/cover no-repeat}

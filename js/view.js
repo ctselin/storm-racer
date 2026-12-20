@@ -11,13 +11,20 @@
       const R = this.R = new T3.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: false });
       R.outputEncoding = T3.sRGBEncoding; R.shadowMap.enabled = true; R.shadowMap.type = T3.PCFShadowMap;
       this.canvas = canvas; this.ratio = this.best = Math.min(devicePixelRatio || 1, 2); this.cam = new T3.PerspectiveCamera(50, 1, 0.05, 500); this.mode = null; this.camMode = 0; this.slow = 0; this.thumbs = new Map();
-      this.ro = new ResizeObserver(() => this.size()); this.ro.observe(canvas.parentElement); this.size();
+      this.ro = new ResizeObserver(() => this.size()); this.ro.observe(canvas.parentElement); this.size(); this.turnable();
+    }
+    // 車庫的車由玩家左右拖曳來轉，不會自己轉；放手後順勢滑一小段
+    turnable() {
+      const c = document.getElementById('ui'); this.drag = null; this.glide = 0; if (!c) return; // 介面層蓋在畫布上面，拖曳要從它收
+      c.addEventListener('pointerdown', e => { if (e.target !== c || this.mode !== 'garage' || document.body.dataset.screen !== 'garage' || this.drag || e.button) return; this.drag = { id: e.pointerId, x: e.clientX, t: e.timeStamp }; this.glide = 0; c.classList.add('turning'); try { c.setPointerCapture(e.pointerId); } catch (x) { /* 有些瀏覽器不支援 */ } });
+      c.addEventListener('pointermove', e => { const d = this.drag; if (!d || d.id !== e.pointerId) return; const a = (e.clientX - d.x) / Math.max(260, Math.min(this.canvas.clientWidth, 700)) * Math.PI * 1.6, dt = Math.max(1, e.timeStamp - d.t) / 1000; this.spin += a; this.glide = Math.max(-6, Math.min(6, this.glide * 0.4 + a / dt * 0.6)); d.x = e.clientX; d.t = e.timeStamp; });
+      for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) c.addEventListener(n, e => { const d = this.drag; if (!d || d.id !== e.pointerId) return; if (calm.matches || n === 'pointercancel' || e.timeStamp - d.t > 90) this.glide = 0; this.drag = null; c.classList.remove('turning'); });
     }
     size() { const b = this.canvas.parentElement, w = b.clientWidth || 1, h = b.clientHeight || 1; this.R.setPixelRatio(this.ratio); this.R.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
     free(root) { if (root) root.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry) o.geometry.dispose(); if (o.shadow && o.shadow.map) { o.shadow.map.dispose(); o.shadow.map = null; } for (const m of [].concat(o.material || [])) { for (const k in m) if (m[k] && m[k].isTexture) m[k].dispose(); m.dispose(); } }); }
-    clear() { if (this.manga) this.manga.stop(); if (this.stage) { this.free(this.stage.scene); if (this.stage.dispose) this.stage.dispose(); } this.stage = this.teams = this.race = this.mode = this.fx = this.moves = this.models = null; if (this.cam.fov !== 50) { this.cam.fov = 50; this.cam.updateProjectionMatrix(); } }
+    clear() { this.drag = null; if (this.manga) this.manga.stop(); if (this.stage) { this.free(this.stage.scene); if (this.stage.dispose) this.stage.dispose(); } this.stage = this.teams = this.race = this.mode = this.fx = this.moves = this.models = null; if (this.cam.fov !== 50) { this.cam.fov = 50; this.cam.updateProjectionMatrix(); } }
     garage(look) {
-      const key = JSON.stringify(look); if (this.mode !== 'garage') { this.clear(); this.stage = ART.garage(); this.mode = 'garage'; this.key = null; this.spin = -2.1; }
+      const key = JSON.stringify(look); if (this.mode !== 'garage') { this.clear(); this.stage = ART.garage(); this.mode = 'garage'; this.key = null; this.spin = -2.073; this.drag = null; this.glide = 0; }
       if (this.key !== key) { if (this.show) { this.stage.scene.remove(this.show); this.free(this.show); } this.show = ART.car(look, 'garage'); this.stage.scene.add(this.show); this.key = key; }
     }
     startRace(race) {
@@ -151,7 +158,7 @@
     zoom(dt) { const c = this.race.cars[this.race.mine], base = this.race.T.line && this.camMode === 0 ? (this.cam.aspect < 1 ? 62 : 58) : 50, to = c && c.sk > c.sp.sk.tail && c.sp.sk.vm > 1 && !calm.matches ? base + 10 : base, f = this.cam.fov + (to - this.cam.fov) * Math.min(1, dt * 6); if (Math.abs(f - this.cam.fov) > 0.01) { this.cam.fov = f; this.cam.updateProjectionMatrix(); } } // 自己衝刺時視野拉開
     frame(dt) {
       if (!this.stage) return; this.time = (this.time || 0) + dt;
-      if (this.mode === 'garage') { if (!this.drag && !calm.matches) this.spin += dt * 0.35; this.show.rotation.y = this.spin; const a = this.cam.aspect, side = document.body.dataset.screen === 'title', d = Math.max(side ? 2.1 : 1.6, 2.05 / a), x = side && a > 1 ? -0.3 * a : 0, y = side && a <= 1 ? -0.1 : 0.19; this.cam.position.set(x, d * 0.52, d); this.cam.lookAt(x, y, 0); }
+      if (this.mode === 'garage') { if (!this.drag && this.glide) { this.spin += this.glide * dt; this.glide *= Math.exp(-5 * dt); if (Math.abs(this.glide) < 0.02) this.glide = 0; } this.show.rotation.y = this.spin; const a = this.cam.aspect, side = document.body.dataset.screen === 'title', d = Math.max(side ? 2.1 : 1.6, 2.05 / a), x = side && a > 1 ? -0.3 * a : 0, y = side && a <= 1 ? -0.1 : 0.19; this.cam.position.set(x, d * 0.52, d); this.cam.lookAt(x, y, 0); }
       else { this.race.cars.forEach((c, i) => { this.placeCar(i, dt); this.skillFx(i, dt); this.combat(i, dt); }); this.fx.tickAll(dt); this.moves.aim(); this.sparkle(dt); this.settle(dt); this.zoom(dt); this.camera(); this.detail(); }
       if (this.stage.update) this.stage.update(this.time, dt, this.cam); if (this.mode !== 'race' || !this.manga.render()) this.R.render(this.stage.scene, this.cam);
       // 連續偏慢就降低解析度

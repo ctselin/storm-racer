@@ -1,6 +1,6 @@
 /* 飆風四驅 07 系列。場景與車庫共用反射環境。 */
 (function () {
-  const T3=THREE,{lin,mat,mesh,track}=MODELS,SCENE=new URL('scene/',document.currentScript.src).href;
+  const T3=THREE,{lin,mat,mesh,track}=MODELS;
   function lights(sc, c) { sc.add(new T3.HemisphereLight(lin('#ffffff'), lin(c.ground), c.hemi)); const s = new T3.DirectionalLight(lin(c.sun), c.sunI); s.position.set(-9, 18, 10); s.castShadow = true; s.shadow.mapSize.set(1024, 1024); const k = s.shadow.camera; k.left = k.bottom = -13; k.right = k.top = 13; k.far = 60; s.shadow.bias = -.0008; s.shadow.normalBias = .03; sc.add(s, s.target); return s; }
   const places={
     // 編號、背景頂色、地面染色、日光、主燈強度、環境補光、賽道
@@ -466,45 +466,43 @@
   function garage() {
     const sc=new T3.Scene(), dispose=studio(sc,true);
     displayLens(sc);
-    // 背景是接力賽的草原，整個遊戲同一種畫風。圖固定在畫面上，依視窗比例裁切
-    sc.background=lin('#8fc4ee');
-    let gone=false;const back=new T3.TextureLoader().load(SCENE+'garage-back.webp',t=>{if(!gone)sc.background=t;});back.encoding=T3.sRGBEncoding;
-    const fit=()=>{const c=document.querySelector('#view canvas, canvas#view')||document.querySelector('canvas'),a=c.clientWidth/Math.max(1,c.clientHeight),b=16/9,w=Math.min(1,a/b),h=Math.min(1,b/a);back.repeat.set(w,h);back.offset.set((1-w)/2,(1-h)*.35);};
-    const sun=lights(sc,{sun:'#fff9f4',ground:'#a9c46a',hemi:.42,sunI:.95});
+    sc.background=lin('#11151c');
+    const sun=lights(sc,{sun:'#fff9f4',ground:'#687691',hemi:.23,sunI:.86});
     sun.position.set(-2.6,4,2.1);sun.shadow.normalBias=.002;sun.shadow.bias=-.00018;
     Object.assign(sun.shadow.camera,{left:-1.22,right:1.22,bottom:-1.22,top:1.22,far:10});
     sun.shadow.camera.updateProjectionMatrix();
     const rim=new T3.DirectionalLight(lin('#cfdeff'),.81);rim.position.set(2,1.1,-3);sc.add(rim);
     const strip=new T3.DirectionalLight(lin('#fff4dd'),.29);strip.position.set(3,.45,1);sc.add(strip);
-    // 展示台：賽道的藍色塑膠，白車黑車都看得清楚
-    const plate=new T3.Mesh(new T3.CylinderGeometry(1.24,1.24,.05,96),[new T3.MeshLambertMaterial({color:lin('#e8edf2')}),new T3.MeshLambertMaterial({color:lin('#2f6fd0')}),new T3.MeshLambertMaterial({color:lin('#e8edf2')})]);
-    plate.position.y=-.026;plate.receiveShadow=true;sc.add(plate);
+    const grid=MODELS.graphic(1024,1024,g=>{
+      g.fillStyle='#202530';g.fillRect(0,0,1024,1024);
+      for(let i=0;i<1024;i+=64){
+        g.fillStyle=i%256===0?'#404956':'#303744';
+        g.fillRect(i,0,1,1024);g.fillRect(0,i,1024,1);
+        for(let j=0;j<1024;j+=64) {
+          g.fillStyle='#5e6572';g.fillRect(i-3,j,7,1);g.fillRect(i,j-3,1,7);
+        }
+      }
+      const random=SIM.rng(7);
+      for(let i=0;i<70000;i++){g.fillStyle=random()>.45?'#ffffff0b':'#00000033';g.fillRect(random()*1024,random()*1024,1,1);}
+    });
+    grid.wrapS=grid.wrapT=T3.RepeatWrapping;grid.repeat.set(8,8);
+    const floor=mesh(new T3.PlaneGeometry(16,16),mat('#929bad',{map:grid,roughness:.91,envMapIntensity:.025}),0,-.001,0);
+    floor.rotation.x=-Math.PI/2;floor.castShadow=false;sc.add(floor);
     const marks=MODELS.graphic(1024,1024,g=>{
       g.translate(512,512);g.lineWidth=1;
       for(const r of [420,447]){
-        g.beginPath();g.arc(0,0,r,0,Math.PI*2);g.strokeStyle='#ffffffaa';g.stroke();
+        g.beginPath();g.arc(0,0,r,0,Math.PI*2);g.strokeStyle='#99accb75';g.stroke();
       }
       for(let i=0;i<180;i++){
-        g.fillStyle=i%45===0?'#ffd23e':'#ffffff99';
+        g.fillStyle=i%45===0?'#ee243c':'#b8c7d886';
         g.fillRect(-1,425,i%45===0?7:2,i%5===0?19:7);g.rotate(Math.PI/90);
       }
     });
     const dial=mesh(new T3.PlaneGeometry(2.2,2.2),new T3.MeshBasicMaterial({map:marks,transparent:true,depthWrite:false}),0,0,0);
     dial.rotation.x=-Math.PI/2;dial.castShadow=false;sc.add(dial);
-    // 每次進入車庫先展示主視覺的斜前角度，再平滑接回原有轉速。
-    // 沿用 View 傳來的角度變化，因此減少動態效果時仍保持靜止。
-    let last,pose=-2.073;
-    const update=t=>{
-      fit();const car=sc.children.find(o=>o.wheels);
-      if(!car)return;
-      const input=car.rotation.y;
-      if(last!==undefined){
-        const delta=input-last;
-        pose+=delta*(Math.abs(delta)>.04?1:T3.MathUtils.smoothstep(t,2.4,3.5));
-      }
-      last=input;car.rotation.y=pose+(car.userData.studioYaw||0);
-    };
-    return {scene:sc,sun,dispose:()=>{gone=true;back.dispose();dispose();},update};
+    // 角度由玩家拖曳決定（View.spin），這裡只補上每台車自己的展示角度
+    const update=()=>{const car=sc.children.find(o=>o.wheels);if(car)car.rotation.y+=car.userData.studioYaw||0;};
+    return {scene:sc,sun,dispose,update};
   }
   window.ART = Object.assign(window.ART || {}, { stage, cheap, garage, loop, road, jumps, lights, studio });
 })();

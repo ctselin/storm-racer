@@ -45,7 +45,7 @@
     c = c || {}; const b = {}, src = c.build || {}, motor = cleanMotor(c.motor);
     for (const k in S.PARTS) b[k] = S.find(k, src[k]) ? src[k] : S.START[k];
     if (motor) { motor.id = 'w0'; b.motor = 'w0'; }
-    const p = c.paint || {}, f = (x, y) => typeof x === 'string' && hex.test(x) ? x : y, o = stock(b.body);
+    const p = c.paint || {}, f = (x, y) => typeof x === 'string' && hex.test(x) ? x : y, o = stock(b.body); if (S.find('body', b.body).lock) return { build: b, motor, paint: o };
     return { build: b, motor, paint: { color: f(p.color, o.color), stripe: f(p.stripe, o.stripe), accent: f(p.accent, o.accent) } };
   }
   d.customs = customs(d.customs);   for (const key of ['build', 'openBuild']) for (const k in S.PARTS) if ((!S.find(k, d[key][k]) || key === 'openBuild' && S.find(k, d[key][k]).star) && !(k === 'motor' && d.customs.some(m => m.id === d[key].motor))) d[key][k] = S.START[k];
@@ -57,14 +57,14 @@
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) { /* 無痕模式 */ } };
   const buildOf = open => open ? d.openBuild : d.build;
   const myCar = open => { const b = buildOf(open), m = d.customs.find(x => x.id === b.motor); return cleanCar({ build: b, motor: m, paint: d.paints[b.body] }); };
-  const paint = (open, key, value) => { const b = buildOf(open).body; d.paints[b] = { ...stock(b), ...d.paints[b], [key]: value }; save(); };
+  const paint = (open, key, value) => { const b = buildOf(open).body; if (S.find('body', b).lock) return; d.paints[b] = { ...stock(b), ...d.paints[b], [key]: value }; save(); };
   const unpaint = open => { delete d.paints[buildOf(open).body]; save(); };
   const specOf = car => S.spec(car.build, car.motor ? [car.motor] : []);
   const lookOf = car => ({ body: car.build.body, ...Object.fromEntries(['tire', 'roller', 'chassis', 'extra'].map(k => [k, S.lookId(k, car.build[k])])), ...car.paint });
   const owns = id => d.owned.includes(id) || !!(S.find('body', id) || {}).open; // 私人車庫讀到的車直接能用
   const dropGuest = () => { for (const b of [d.build, d.openBuild]) if ((S.find('body', b.body) || {}).as) b.body = S.START.body; save(); };
-  function buy(cat, id) { const p = S.find(cat, id); if (!p || p.star || owns(id) || d.money < p.price) return false; d.money -= p.price; d.owned.push(id); save(); return true; }
-  function equip(cat, id, open) { if (!S.find(cat, id) && !(cat === 'motor' && d.customs.some(m => m.id === id))) return false; if (open && (S.find(cat, id) || {}).star) return false; if (!open && !owns(id) && !(cat === 'motor' && d.customs.some(m => m.id === id))) return false; buildOf(open)[cat] = id; save(); return true; }
+  function buy(cat, id) { const p = S.find(cat, id); if (!p || p.star || p.won || owns(id) || d.money < p.price) return false; d.money -= p.price; d.owned.push(id); save(); return true; }
+  function equip(cat, id, open) { if (!S.find(cat, id) && !(cat === 'motor' && d.customs.some(m => m.id === id))) return false; if (open && (S.find(cat, id) || {}).star) return false; if ((S.find(cat, id) || {}).won && !owns(id)) return false; if (!open && !owns(id) && !(cat === 'motor' && d.customs.some(m => m.id === id))) return false; buildOf(open)[cat] = id; save(); return true; }
   const WIND_COST = 200;
   const usable = id => { const p = S.find('body', id); return !!p && (!p.as || !!p.open); }; // 私人車要連上車庫才能用
   function saveSlot(i, open) { if (!(i in d.slots)) return false; const b = buildOf(open), car = myCar(open); d.slots[i] = { build: { ...b }, paint: { ...car.paint }, motor: d.customs.find(m => m.id === b.motor) || null }; save(); return true; }
@@ -125,7 +125,8 @@
         if (had && d.build[r.cat] === r.id + had) d.build[r.cat] = drop.id; // 正裝著低一星的，自動換成新的
       } else d.pity[track.id] = (d.pity[track.id] || 0) + 1;
     }
-    save(); return { got, drop, cat: r.cat, miss: rank === 1 && !drop && had < 3 };
+    const gift = rank === 1 && S.PARTS.body.prize.find(p => p.won === track.id && !d.owned.includes(p.id)) || null; if (gift) d.owned.push(gift.id); // 獎勵車：第一次打贏就送
+    save(); return { got, drop, gift, cat: r.cat, miss: rank === 1 && !drop && had < 3 };
   }
   window.STORE = { stars, allStars, bossOpen, bossLevel, bossEase, sureIn, bossReward, get d() { return d; }, save, stock, paint, unpaint, buildOf, myCar, cleanCar, specOf, lookOf, owns, buy, equip, saveSlot, loadSlot, inSlot, slotCar, teamCar, legOpen, legClose, relayReward, addMotor, dropMotor, dropGuest, unlocked, prize, reward, WIND_COST, reset() { d = fresh(); save(); } };
 })();

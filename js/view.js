@@ -6,11 +6,14 @@
   // 坡頂會擋住視線時，鏡頭要多高才看得到車
   const PEEK = [1, 1.7, 2.5, 3.4];
   function crest(T, c, b) { let top = -1e9; const y = c.y + 0.3; for (const d of PEEK) top = Math.max(top, y + (S.ground(T, c.slot, Math.max(0, c.s - d)) + 0.35 - y) * b / d); return top; }
+  /* 大家的畫質都一樣，以手機跑得順為準：場景檔看 window.LITE 決定擺多少東西，一律用減量版。慢的機器只會自動降解析度 */
+  if (window.LITE === undefined) window.LITE = true;
+  const RATIO = () => Math.min(devicePixelRatio || 1, 1.5);
   class View {
     constructor(canvas) {
-      const R = this.R = new T3.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: false });
+      const R = this.R = new T3.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: false, powerPreference: 'high-performance' });
       R.outputEncoding = T3.sRGBEncoding; R.shadowMap.enabled = true; R.shadowMap.type = T3.PCFShadowMap;
-      this.canvas = canvas; this.ratio = this.best = Math.min(devicePixelRatio || 1, 2); this.cam = new T3.PerspectiveCamera(50, 1, 0.05, 500); this.mode = null; this.camMode = 0; this.slow = 0; this.thumbs = new Map();
+      this.canvas = canvas; this.ratio = this.best = RATIO(); this.cam = new T3.PerspectiveCamera(50, 1, 0.05, 500); this.mode = null; this.camMode = 0; this.slow = 0; this.thumbs = new Map();
       this.ro = new ResizeObserver(() => this.size()); this.ro.observe(canvas.parentElement); this.size(); this.turnable();
     }
     // 車庫的車由玩家左右拖曳來轉，不會自己轉；放手後順勢滑一小段
@@ -25,11 +28,15 @@
     clear() { this.drag = null; if (this.manga) this.manga.stop(); if (this.stage) { this.free(this.stage.scene); if (this.stage.dispose) this.stage.dispose(); } this.stage = this.teams = this.race = this.mode = this.fx = this.moves = this.models = null; if (this.cam.fov !== 50) { this.cam.fov = 50; this.cam.updateProjectionMatrix(); } }
     garage(look) {
       const key = JSON.stringify(look); if (this.mode !== 'garage') { this.clear(); this.stage = ART.garage(); this.mode = 'garage'; this.key = null; this.spin = -2.073; this.drag = null; this.glide = 0; }
+      // 拉顏色時只換顏色：新車重畫貼圖就好；其他車要整台重做，所以停手一下才做。真正動手在 frame()
+      const bare = JSON.stringify({ ...look, color: 0, stripe: 0, accent: 0 }); if (this.key && this.key !== key && this.bare === bare) { this.tint = { look, key, at: performance.now() }; return; }
+      this.tint = null; this.bare = bare;
       if (this.key !== key) { if (this.show) { this.stage.scene.remove(this.show); this.free(this.show); } this.show = ART.car(look, 'garage'); this.stage.scene.add(this.show); this.key = key; }
     }
     startRace(race) {
-      this.clear(); this.show = null; this.slow = 0; if (this.ratio < this.best) { this.ratio = Math.min(this.best, this.ratio / 0.75); this.size(); } /* 每場先試著調回一級解析度 */ this.mode = 'race'; this.race = race; this.stage = race.T.line ? SCENERY.stage(race.T, race.def) : race.T.open ? ROAD.stage(race.T, race.def) : ART.stage(S.flatTrack(race.T), race.def); this.camD = null; this.sparks = []; this.dusts = []; this.arms = null; this.gaze = 0;
+      this.clear(); this.show = null; this.slow = 0; if (this.ratio < this.best) { this.ratio = Math.min(this.best, this.ratio / 0.75); this.size(); } /* 每場先試著調回一級解析度；同一級失敗兩次就不再試 */ this.mode = 'race'; this.race = race; this.stage = race.T.line ? SCENERY.stage(race.T, race.def) : race.T.open ? ROAD.stage(race.T, race.def) : ART.stage(S.flatTrack(race.T), race.def); this.camD = null; this.sparks = []; this.dusts = []; this.arms = null; this.gaze = 0;
       if (race.T.line) { this.stage.scene.add(RELAY.decor(race.T)); }
+      if (this.stage.sun) this.stage.sun.shadow.mapSize.set(512, 512);
       ART.cheap(this.stage.scene); // 場景用輕量材質，要在車子放進來之前換
       if (!race.T.line) for (const l of race.T.loops) this.stage.scene.add(ART.cheap(LOOP.build(race.T, l)));
       this.teams = race.entrants.map((e, i) => e.team ? e.team.map((m, n) => { const o = this.raceCar(m.look, m.spec.sk.color); if (n) this.park(o, race.cars[i].slot, race.T.marks[n - 1]); return o; }) : null);
@@ -44,8 +51,8 @@
       m.wheels = [...near.wheels || [], ...far.wheels || []]; m.lod = { near, far }; m.fx = this.makeFx(color); m.fx.traverse(o => { o.frustumCulled = false; }); m.add(m.fx); m.rotation.order = 'YZX'; this.stage.scene.add(m); return m;
     }
     detail() {
-      const k = 1.3 * this.canvas.clientHeight / (2 * Math.tan(this.cam.fov * Math.PI / 360));
-      for (const m of this.teams && this.teams.some(t => t) ? this.teams.flat() : this.models) { const px = k / Math.max(0.5, this.cam.position.distanceTo(m.position)), l = m.lod; if (l.near.visible ? px < FAR : px > NEAR) { l.near.visible = !l.near.visible; l.far.visible = !l.near.visible; } }
+      const own = this.race.mine < 0 ? 0 : this.race.mine, k = 1.3 * this.canvas.clientHeight / (2 * Math.tan(this.cam.fov * Math.PI / 360));
+      for (const m of this.teams && this.teams.some(t => t) ? this.teams.flat() : this.models) { const far = this.cam.position.distanceTo(m.position), px = k / Math.max(0.5, far), l = m.lod; if (!this.models.includes(m)) m.visible = far < 70; /* 等交棒的車很遠就不畫 */ const big = m === this.models[own] ? 1 : 1.6; /* 對手很靠近才用細緻版 */ if (l.near.visible ? px < FAR * big : px > NEAR * big) { l.near.visible = !l.near.visible; l.far.visible = !l.near.visible; } }
     }
     thumb(look, w = 600, lod = 'far') { // 房間與對手卡片用的小圖
       const key = JSON.stringify(look) + w + (lod === 'far' ? '' : lod), out = w; if (this.thumbs.has(key)) return this.thumbs.get(key); w *= 2; const h = w / 1.5; // 先畫兩倍大再縮小，邊緣才不會有鋸齒
@@ -61,10 +68,10 @@
       if (T.line && c.done) { c.coast = (c.coast || 0) + dt; s += 8 * (1 - Math.exp(-c.coast * 2)); } // 衝線後往前滑一段
       const p = S.pose(T, slot, s);
       if (p.loop && !(T.line && c.wait > 0)) return this.placeLoop(i, p, dt);
-      const e = 0.3, at = q => S.ground(T, slot, Math.min(T.len - 0.01, Math.max(0, q))), pitch = c.air ? Math.atan2(c.vy, Math.max(4, c.v)) * 0.6 : Math.atan2(at(s + e) - at(s - e), 2 * e);
-      m.visible = true; m.rotation.set(T.line ? Math.atan(S.tilt(T, s)) : 0, p.th, pitch); m.position.set(p.x, Math.max(p.h, Math.abs(c.err) < 0.5 ? c.y : p.h), -p.y);
+      const e = 0.3, at = q => { q = Math.min(T.len - 0.01, Math.max(0, q)); return S.ground(T, slot, q) + S.raise(T, slot, q); }, up = S.raise(T, slot, s), pitch = c.air ? Math.atan2(c.vy, Math.max(4, c.v)) * 0.6 : Math.atan2(at(s + e) - at(s - e), 2 * e);
+      m.visible = true; m.rotation.set(Math.atan(T.line ? S.tilt(T, s) : S.slant(T, s)), p.th, pitch); m.position.set(p.x, Math.max(p.h, Math.abs(c.err) < 0.5 ? c.y : p.h) + up, -p.y);
       if (T.open && !c.air) { m.rotation.y += Math.max(-0.3, Math.min(0.3, c.u * 0.05)); }
-      if (!c.air && c.w > 0.15 && !calm.matches) { m.rotation.x = Math.sin(this.time * 45 + i) * c.w * 0.12; m.rotation.y += Math.sin(this.time * 31) * c.w * 0.1; }
+      if (!c.air && c.w > 0.15 && !calm.matches) { m.rotation.x += Math.sin(this.time * 45 + i) * c.w * 0.12; m.rotation.y += Math.sin(this.time * 31) * c.w * 0.1; }
       if (T.line) { if (c.wait > 0) return this.tumble(i, p, dt); m.fly = null; }
       if (c.wait > 0 || (c.dnf && c.outs >= 3)) { // 出軌：沿切線飛出去翻滾，最後閃爍回到賽道
         const t = c.dnf ? 1.3 : (1 - c.wait / T.wait) * 3, v = (c.outV || 12) * 0.32, side = T.open ? (c.slot < 0 ? -1 : 1) : p.k > 0 ? -1 : 1;
@@ -144,10 +151,20 @@
         const b = tall ? 5.6 : 4.3, side = near * (tall ? 11 : 8.5), gx = p.loop ? p.bx : x, gz = p.loop ? -p.by : z, d = b * (1 - near), up = this.models[i].position.y;
         const mx = this.models[i].position.x, mz = this.models[i].position.z; to = [gx - dx * d - dz * side, eye + near * 1.5, gz - dz * d + dx * side]; const lp = T.loops.find(l => c.s > l.s + l.len + 7 && c.s < l.s + l.len + 15); if (lp && c.s > b) { const q = S.pose(T, lane, c.s - b, S.laneOf(c.slot)), f = (1 - near) * (1 - near) * 0.5; to[0] += (q.x - (x - dx * b)) * f; to[2] += (-q.y - (z - dz * b)) * f; to[1] += (Math.max(c.y * 0.85 + eye, q.loop ? 0 : q.h + eye) - eye) * f * 2; } look = [gx + (mx - gx) * 0.5 + dx * 2.2 * (1 - near), up * 0.6 + 0.3 + near * 0.8, gz + (mz - gz) * 0.5 + dz * 2.2 * (1 - near)];
       }
-      else { const b = T.line ? (tall ? 6.1 : 5.25) : tall ? 5.6 : 4.3; let bs = c.s - b, slot = T.line ? lane*(tall ? .085 : .04) : lane; if (bs < 0) { if (c.lap > 0) { bs += T.len; if (!T.open) slot = (slot + 2) % 3; } else bs = null; } const r0 = bs === null ? null : S.pose(T, slot, bs, S.laneOf(c.slot)), bx = r0 ? r0.x * 0.5 + (x - dx * b) * 0.5 : x - dx * b, bz = r0 ? -r0.y * 0.5 + (z - dz * b) * 0.5 : z - dz * b; to = [bx, Math.max(c.y * 0.85 + eye, r0 && !r0.loop && !T.line ? r0.h + eye : 0, T.line || T.loops.some(l => c.s > l.s - 3 && c.s < l.s + l.len + 8) ? 0 : Math.min(c.y + eye + 2.4, crest(T, c, b))), bz]; look = [x + dx * 2.2, c.y * 0.6 + 0.3, z + dz * 2.2]; }
+      else { const b = T.line ? (tall ? 6.1 : 5.25) : tall ? 5.6 : 4.3; let bs = c.s - b, slot = T.line ? lane*(tall ? .085 : .04) : lane; if (bs < 0) { if (c.lap > 0) { bs += T.len; if (!T.open) slot = (slot + 2) % 3; } else bs = null; } const r0 = bs === null ? null : S.pose(T, slot, bs, S.laneOf(c.slot)), bx = r0 ? r0.x * 0.5 + (x - dx * b) * 0.5 : x - dx * b, bz = r0 ? -r0.y * 0.5 + (z - dz * b) * 0.5 : z - dz * b; to = [bx, Math.max(c.y - Math.min(c.y * 0.15, 0.3) + eye, r0 && !r0.loop && !T.line ? r0.h + eye : 0, T.line || T.loops.some(l => c.s > l.s - 3 && c.s < l.s + l.len + 8) ? 0 : Math.min(c.y + eye + 2.4, crest(T, c, b))), bz]; look = [x + dx * 2.2, c.y - Math.min(c.y * 0.4, 0.7) + 0.3, z + dz * 2.2]; } // 高台上鏡頭要跟到同樣高度，不然會往下看到路面底
       const lv = T.e ? T.e[S.locate(T, c.s)[0]] : 0; if (lv && this.camMode === 1) { to[1] += lv; look[1] += lv; } // 俯視：跟著地勢升降
       if (T.line && this.camMode === 0 && near < 0) { const g = T.g[S.locate(T, c.s)[0]]; to[1] = c.y + eye - g * (tall ? 5.6 : 4.3) * 0.6; look[1] = c.y + 0.3 + g * 2.2; } // 坡上鏡頭跟著路面傾斜
       if (!T.line && !T.open && this.camMode === 0 && near < 0 && c.slot !== 2) { const u = (c.s - T.cs + 3) / (T.ce - T.cs + 6); if (u > 0 && u < 1) to[1] += 2.1 * Math.min(1, Math.sin(u * Math.PI) * 1.5); } // 別的車道從頭頂跨過去，鏡頭抬高才不會被橋擋住
+      if (this.camMode === 0 && near < 0 && !T.line && !T.open) { // 連續 S 彎會暈：鏡頭看前後一段路的平均位置和方向，左右小彎互相抵消，只有車在畫面裡扭
+        let w = 11; for (const l of T.loops) w = Math.min(w, c.s <= l.s ? l.s - c.s : c.s >= l.s + l.len ? c.s - l.s - l.len : 0); if (!c.lap) w = Math.min(w, c.s);
+        if (w > 1) {
+          const at = d => S.pose(T, 1, (c.s + d + T.len) % T.len), f = at(w), r = at(-w), len = Math.hypot(f.x - r.x, f.y - r.y) || 1, hx = (f.x - r.x) / len, hy = (f.y - r.y) / len, o = S.offset(T, c.slot, c.s), b = tall ? 5.6 : 4.3;
+          let ax = 0, ay = 0; for (let k = -4; k <= 4; k++) { const q = at(w * k / 4); ax += q.x / 9; ay += q.y / 9; } ax -= hy * o; ay += hx * o;
+          const lim = Math.min(0.8, this.cam.aspect * 0.45), off = Math.max(-lim, Math.min(lim, ((x - ax) * -hy + (-z - ay) * hx) * 0.45)); ax = x + hy * off; ay = -z - hx * off; // 方向平穩、位置跟車：車在畫面中間附近小幅左右移動，不會出框
+          const u = S.ease(Math.min(1, (w - 1) / 6)), mix = (a, b) => a + (b - a) * u; to[0] = mix(to[0], ax - hx * b); to[2] = mix(to[2], -(ay - hy * b)); look[0] = mix(look[0], ax + hx * 2.2); look[2] = mix(look[2], -(ay + hy * 2.2));
+        }
+      }
+      if (this.camMode === 0 && near < 0) { const up = S.raise(T, c.slot, c.s); to[1] += up; look[1] += up * 0.8; } // 彎道墊高時鏡頭一起抬
       if (this.camMode === 0) [to, look] = this.moves.camera(c, to, look);
       if (T.line && this.camMode === 0) look[1] += (T.line ? (tall ? .48 : .68) : (tall ? 0.35 : 0.85)) * (1 - Math.max(0, near)); // 一條路有風景可看，鏡頭抬高一點
       if (!T.line && this.camMode === 0) look[1] += (tall ? .35 : .6) * (1 - Math.max(0, near)); // 環形賽道也抬高一點，看得到背景
@@ -158,11 +175,12 @@
     zoom(dt) { const c = this.race.cars[this.race.mine], base = this.race.T.line && this.camMode === 0 ? (this.cam.aspect < 1 ? 62 : 58) : 50, to = c && c.sk > c.sp.sk.tail && c.sp.sk.vm > 1 && !calm.matches ? base + 10 : base, f = this.cam.fov + (to - this.cam.fov) * Math.min(1, dt * 6); if (Math.abs(f - this.cam.fov) > 0.01) { this.cam.fov = f; this.cam.updateProjectionMatrix(); } } // 自己衝刺時視野拉開
     frame(dt) {
       if (!this.stage) return; this.time = (this.time || 0) + dt;
+      if (this.mode === 'garage' && this.tint) { const t = this.tint, f = this.show.userData.repaint; if (f) { this.tint = null; f(t.look); this.key = t.key; } else if (performance.now() - t.at > 160) { this.bare = null; this.garage(t.look); } }
       if (this.mode === 'garage') { if (!this.drag && this.glide) { this.spin += this.glide * dt; this.glide *= Math.exp(-5 * dt); if (Math.abs(this.glide) < 0.02) this.glide = 0; } this.show.rotation.y = this.spin; const a = this.cam.aspect, side = document.body.dataset.screen === 'title', d = Math.max(side ? 2.1 : 1.6, 2.05 / a), x = side && a > 1 ? -0.3 * a : 0, y = side && a <= 1 ? -0.1 : 0.19; this.cam.position.set(x, d * 0.52, d); this.cam.lookAt(x, y, 0); }
       else { this.race.cars.forEach((c, i) => { this.placeCar(i, dt); this.skillFx(i, dt); this.combat(i, dt); }); this.fx.tickAll(dt); this.moves.aim(); this.sparkle(dt); this.settle(dt); this.zoom(dt); this.camera(); this.detail(); }
       if (this.stage.update) this.stage.update(this.time, dt, this.cam); if (this.mode !== 'race' || !this.manga.render()) this.R.render(this.stage.scene, this.cam);
       // 連續偏慢就降低解析度
-      if (dt > 0.023 && dt < 0.2) this.slow++; else if (this.slow > 0) this.slow -= 0.5; if (this.slow > 60 && this.ratio > 0.8) { this.ratio = Math.max(0.75, this.ratio * 0.75); this.slow = 0; this.size(); }
+      if (dt > 0.023 && dt < 0.2) this.slow++; else if (this.slow > 0) this.slow -= 0.5; if (this.slow > 60) { this.slow = 0; if (this.ratio > 0.8) { const f = this.fails = this.fails || {}, k = this.ratio.toFixed(2); f[k] = (f[k] || 0) + 1; this.ratio = Math.max(0.75, this.ratio * 0.75); if (f[k] > 1) this.best = this.ratio; this.size(); } }
     }
   }
   window.View = View; window.CAM_NAMES = CAMS;

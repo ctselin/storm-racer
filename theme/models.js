@@ -13,7 +13,7 @@
     g.fillText(str, w / 2, h * 0.54, w * 0.94); const t = new T3.CanvasTexture(c); t.encoding = T3.sRGBEncoding; t.anisotropy = 8; return t;
   }
   // 07 系列。所有尺寸皆為模型空間，前方 +X，輪軸沿 Z。
-  const SHELL = Object.fromEntries(SIM.PARTS.body.items.map(b => [b.id, { name: b.name, num: b.num }]));
+  const SHELL = Object.fromEntries(SIM.PARTS.body.items.concat(SIM.PARTS.body.prize).map(b => [b.id, { name: b.name, num: b.num }]));
   const shellId = id => SHELL[id] ? id : (SIM.find('body', id) || {}).as || 'b1';
 
   function graphic(w,h,draw) {
@@ -384,14 +384,15 @@
     });
     carbon.wrapS=carbon.wrapT=T3.RepeatWrapping;carbon.repeat.set(id==='b1'?21:19,id==='b1'?21:19);
     const plate=mat('#ffffff',{map:carbon,roughness:.3,metalness:.3,clearcoat:far?0:.7,clearcoatRoughness:.2});
-    const FIT=id==='b1'?{}:SHELL07.of(id).D.fit||{}; // 個別車款的比例：tyre 輪胎、reach 前後導輪位置、size 車殼 [長, 高, 寬]
+    const NEW=window.CARKIT&&CARKIT.bodies[id]; // 照設計圖捏的新車殼（theme/body-b*.js）
+    const FIT=NEW?{tyre:.92,reach:.555}:id==='b1'?{}:SHELL07.of(id).D.fit||{}; // 個別車款的比例：tyre 輪胎、reach 前後導輪位置、size 車殼 [長, 高, 寬]
     const R=(({t1:.125,t2:.125,t3:.149,t4:.115})[L.tire]||.125)*(FIT.tyre||1);
     const y=R-.125;
     const add=(...objects)=>fixed.add(...objects);
     const turned=(profile,n,m,x,h,z)=>mesh(new T3.LatheGeometry(profile.map(v=>new T3.Vector2(...v)),n),m,x,h,z);
     const ring=(r,t,m,x,h,z)=>mesh(new T3.TorusGeometry(r,t,6,r<.018?16:36),m,x,h,z).rotateX(Math.PI/2);
     const frame=mat(({c2:'#124baf',c3:'#b21221',c4:'#191c24'})[L.chassis]||'#242733',{roughness:.48});
-    const seven=id==='b1';
+    const seven=id==='b1'&&!NEW, WZ=NEW?CARKIT.FITZ:1; // WZ：新車殼的車寬校正
     if(hi&&seven){g.userData.studioPitch=.449;g.userData.studioYaw=-.028;}
     if(seven){
       white.color.multiplyScalar(.85);stripe.color.multiplyScalar(.51);
@@ -415,7 +416,7 @@
       add(box(.198,nose?.022:.036,nose?.105:.156,frame,sign*(FIT.reach?.425:.47),(nose?.058:FIT.reach?.06:.094)+y,0));
       if(!far)for(const s of [-1,1])add(box(.16,.023,.028,frame,sign*.474,(nose?.066:.091)+y,s*.13).rotateY(-s*sign*.52));
     }
-    add(box(seven?.716:.865,.061,.326,frame,seven?-.074:0,.098+y,0),box(.5,.046,.51,frame,0,.096+y,0));
+    add(box(seven?.716:NEW?.8:.865,.061,.326*WZ,frame,seven?-.074:0,.098+y,0),box(.5,.046,.51,frame,0,.096+y,0));
     if(seven){
       add(box(.174,.033,.289,frame,.352,.072+y,0),
         box(.15,.03,.265,frame,-.414,.197+y,0));
@@ -425,14 +426,14 @@
       add(box(.088,.021,.475,plate,-.563,.066+y,0),
           box(.083,.026,.456,mat('#c22a3a',{roughness:1}),-.563,.043+y,0));
     }
-    const rims=L.tire==='t4'?gold:mat(({t1:'#f1f1ed',t2:'#c4142a',t3:'#174da9'})[L.tire]||'#eeeeee',lacquer);
+    const rims=L.tire==='t4'?gold:mat(({t1:NEW&&NEW.rim||'#f1f1ed',t2:'#c4142a',t3:'#174da9'})[L.tire]||'#eeeeee',lacquer);
     // 四組獨立輪軸，胎面和輪緣各用一個連續截面。
-    const GZ=seven?[.314,.308]:SHELL07.of(id).D.gauge||[.319,.319]; // 後輪、前輪離中心的距離
+    const GZ=NEW?[.27,.27]:seven?[.314,.308]:SHELL07.of(id).D.gauge||[.319,.319]; // 後輪、前輪離中心的距離
     g.wheels=[];
     for(const s of [1,-1]){
       const x=-.331;
       const wheel=new T3.Group(), rim=R*(L.tire==='t4'?.79:.689);
-      wheel.position.set(x,R,s*GZ[0]);wheel.scale.z=.69;
+      wheel.position.set(x,R,s*GZ[0]);wheel.scale.z=NEW?.6:.69;
       const profile=far?[[rim,-.074],[R,-.074],[R,.074],[rim,.074]]:
         [[rim,-.074],[R-.009,-.074],[R-.002,-.069],[R,-.058],[R,.058],[R-.002,.069],[R-.009,.074],[rim,.074],[rim,-.074]];
       const segments=hi?64:far?16:28;
@@ -478,13 +479,13 @@
     for(const sign of [-1,1]){
       const x=sign*(FIT.reach||(seven?.589:.592)), level=(sign>0?.075:.111)+y, top=level+(seven&&sign>0?.092:.105);
       const pierce=far?[]:[.05,.1,.15,.2,.25,.29].flatMap(v=>[[0,v,.013],[0,-v,.013]]).concat([[0,0,.013]]);
-      add(slab(capsule(.05,.408),pierce,.02,plate,x,level,0),box(.15,.016,.2,dark,x*.88,level-.012,0));
+      add(slab(capsule(.05,NEW?.375:.408),pierce,.02,plate,x,level,0),box(.15,.016,.2,dark,x*.88,level-.012,0));
       if(!far)for(const s of [-1,1])add(box(.12,.02,.026,dark,x*.87,level-.01,s*.15).rotateY(s*sign*.5));
       for(const side of [-1,1]){
-        const z=side*(seven?.373:.365);
+        const z=side*(seven?.373:(NEW?.342:.365));
         add(cyl(.017,.149,steel,x,top-.053,z,12));
         if(!far)add(cyl(.028,.012,roller,x,level+.017,z,16),cyl(.022,.012,dark,x,level+.027,z,16));
-        bolt(x,level+.015,.315*side);
+        bolt(x,level+.015,(NEW?.287:.315)*side);
         const rollerAt=(h,r)=>{
           if(far){
             add(cyl(r,.023,roller,x,h,z,14),cyl(.023,.036,steel,x,h,z,8));return;
@@ -514,8 +515,8 @@
           rollerAt(top+.095,.051);
         }
       }
-      const z=sign*.303;
-      add(slab(capsule(.027,.155).map(([a,b])=>[b,a]),far?[]:[[.05,0,.009],[-.05,0,.009],[.082,0,.009],[-.082,0,.009]],.016,plate,0,.082+y,sign*.303),box(.1,.02,.1,dark,0,.07+y,sign*.25));
+      const z=sign*.303*WZ;
+      add(slab(capsule(.027,.155).map(([a,b])=>[b,a]),far?[]:[[.05,0,.009],[-.05,0,.009],[.082,0,.009],[-.082,0,.009]],.016,plate,0,.082+y,z),box(.1,.02,.1,dark,0,.07+y,sign*.25));
       for(const q of [-.122,.122])bolt(q,.095+y,z);
       if(!L.extra||L.extra==='x2'||L.extra==='x3'){
         add(turned([[.013,-.039],[.038,-.039],[.043,-.033],[.043,.028],[.04,.033],[.035,.033],[.035,.039],[.04,.041],[.04,.046],[.036,.05],[.012,.05]],hi?40:16,gold,0,.126+y,z),cyl(.014,.05,steel,0,.189+y,z,12));
@@ -537,6 +538,15 @@
         }
       }
       studioCoupe({add,L,hi,far,y,R,white,stripe,tint,dark,gold});
+    }else if(NEW){
+      const gloss=o=>({...lacquer,...o}),glass=mat('#1a1d24',{roughness:.08,metalness:.3,transparent:true,opacity:.72,depthWrite:false,clearcoat:far?0:1,envMapIntensity:1.5});
+      const inks=[],dyes=[]; // 只換顏色時重畫貼圖和換材質色，不重蓋整台車
+      NEW.build(CARKIT.kit({fit:true,add:m=>add(m),L,hi,far,y:R-.115+(L.tire==='t3'?.014:0),glass,dark,steel,
+        plain:(c,o={},ink)=>{const {glass:_,gloss:g,...q}=o,m=mat(c,gloss(q));if(hi&&ink)dyes.push([m,ink,q.emissive&&(q.emissive===c?ink:['r','b','c'].find(k=>CARKIT.key(L,k)===q.emissive))]);return m;},
+        paintMat:P=>{const w=hi?2048:far?256:1024,h=Math.round(w*(P.proj==='top'?.56:P.proj==='side'?.747:.667));
+          const map=graphic(w,h,c=>CARKIT.drawPaint(c,w,h,P,L)),m=mat('#ffffff',gloss({map}));if(hi)inks.push([map,w,h,P]);m.userData.proj=P.proj;return m;}}));
+      if(hi)g.userData.repaint=K=>{for(const [m,c,e] of dyes){m.color.copy(lin(CARKIT.key(K,c)));if(e)m.emissive.copy(lin(CARKIT.key(K,e)));}
+        for(const [t,w,h,P] of inks){CARKIT.drawPaint(t.image.getContext('2d'),w,h,P,K);t.needsUpdate=true;}};
     }else{
     const K=SHELL07.of(id),D=K.D,body=K.shell(hi?5:far?17:9);
     if(FIT.size)body.scale(...FIT.size);
@@ -741,11 +751,26 @@
 
   // 換道橋自然交錯。flatTrack 以 -9 標出迴圈，必須斷開網格，不能連到地下。
   function track(T, c, base) {
-    const g = new T3.Group(), n = T.n, b = base == null ? -.3 : base, H = SIM.WALL, th = .05;
+    const g = new T3.Group(), n = T.n, b = base == null ? -.3 : base, H = SIM.WALL, th = T.line ? .05 : .075; // 隔牆厚度照真實賽道
     const samples=[];
     for(let i=0;i<=n;i++){
       if(i>0&&i<n&&T.s[i]===T.s[i-1]&&T.h[i]===T.h[i-1])continue;
       samples.push(i);
+    }
+    if(!T.line&&!T.open){ // 直的地方不用切那麼細：最外側四條邊跟原本差不到 1.5 公釐才省略，彎道和坡照樣細
+      const w=LW/2,tol=window.LITE?.03:.012,E=i=>{const q=[],f=i===n?T.len-1e-4:T.s[i],j=i%n,a=T.th[j];for(const [k,o] of [[0,-w],[0,w],[1,0],[2,-w],[2,w]]){const d=SIM.offset(T,k,f)+o;q.push(T.x[j]-Math.sin(a)*d,T.h[j]+SIM.lift(T,k,f)+SIM.raise(T,k,f)+SIM.slant(T,f)*o,T.y[j]+Math.cos(a)*d);}return q;};
+      const zone=i=>T.h[i%n]===-9?1:T.s[i%n]>T.cs&&T.s[i%n]<T.ce?2:0,at=i=>i===n?T.len:T.s[i],pts=samples.map(E),keep=[0];
+      for(let r=0;r<samples.length-1;){
+        let e=r+1;
+        grow:for(let q=e+1;q<samples.length&&at(samples[q])-at(samples[r])<3;q++){
+          if(zone(samples[q])!==zone(samples[r])||zone(samples[q-1])!==zone(samples[r]))break;
+          const s0=at(samples[r]),span=at(samples[q])-s0;
+          for(let m=r+1;m<q;m++){const u=(at(samples[m])-s0)/span;for(let k=0;k<15;k++)if(Math.abs(pts[r][k]+(pts[q][k]-pts[r][k])*u-pts[m][k])>tol)break grow;}
+          e=q;
+        }
+        keep.push(e);r=e;
+      }
+      samples.splice(0,samples.length,...keep.map(r=>samples[r]));
     }
     const strip=(fa,fb,m,shadow)=>ribbon(g,samples.length-1,row=>{
       const i=samples[row];
@@ -756,8 +781,8 @@
     const {fm,wall,lip}=trackFinish(c);
     const ms=[wall,wall,wall],sk=mat(c.skirt||c.wall,{roughness:.63});
     for (let k = 0; k < 3; k++) {
-      const P = (i, full, o, y) => { const s = full === n ? T.len - 1e-4 : T.s[i], off = SIM.offset(T, k, s) + o, t = T.th[i]; return [T.x[i] - Math.sin(t) * off, y(i, s) + (T.bank ? T.bank[i] * o : 0), -(T.y[i] + Math.cos(t) * off)]; };
-      const gy = (i, s) => T.h[i] + SIM.lift(T, k, s), w = LW / 2;
+      const P = (i, full, o, y) => { const s = full === n ? T.len - 1e-4 : T.s[i], off = SIM.offset(T, k, s) + o, t = T.th[i]; return [T.x[i] - Math.sin(t) * off, y(i, s) + (T.bank ? T.bank[i] * o : T.lean ? SIM.slant(T, s) * o : 0), -(T.y[i] + Math.cos(t) * off)]; };
+      const gy = (i, s) => T.h[i] + SIM.lift(T, k, s) + SIM.raise(T, k, s), w = LW / 2;
       strip((i, f) => P(i, f, -w, gy), (i, f) => P(i, f, w, gy), fm);
       for (const s of [-1, 1]) {
         strip((i, f) => P(i, f, s * (w - th), gy), (i, f) => P(i, f, s * (w - th), (a, q) => gy(a, q) + H), ms[k], 1);

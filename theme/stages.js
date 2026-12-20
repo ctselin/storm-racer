@@ -4,36 +4,37 @@
   function lights(sc, c) { sc.add(new T3.HemisphereLight(lin('#ffffff'), lin(c.ground), c.hemi)); const s = new T3.DirectionalLight(lin(c.sun), c.sunI); s.position.set(-9, 18, 10); s.castShadow = true; s.shadow.mapSize.set(1024, 1024); const k = s.shadow.camera; k.left = k.bottom = -13; k.right = k.top = 13; k.far = 60; s.shadow.bias = -.0008; s.shadow.normalBias = .03; sc.add(s, s.target); return s; }
   const places={
     // 編號、背景頂色、地面染色、日光、主燈強度、環境補光、賽道
-    shop:   [0,'#a8693a','#ffffff','#ffe9c4',1.15,.62,'#3d86f0'],
-    temple: [1,'#4f9be6','#ffffff','#ffe9c4',1.3,.68,'#3d86f0'],
-    school: [2,'#4f9be6','#ffffff','#ffe9c4',1.3,.68,'#3d8af5'],
-    river:  [3,'#4f9be6','#ffffff','#ffe9c4',1.3,.68,'#3d8af5'],
-    roof:   [4,'#4f9be6','#ffffff','#ffe9c4',1.3,.68,'#3f7be6'],
-    storm:  [5,'#0d1433','#8fa0cc','#a9cbff',.74,.60,'#3a7de8']
+    shop:   [0,'#a8693a','#ffffff','#ffe9c4',1.15,.62,'#c3c8ce'],
+    temple: [1,'#4f9be6','#ffffff','#ffe9c4',1.3,.68,'#c3c8ce'],
+    school: [2,'#4f9be6','#ffffff','#ffe9c4',1.3,.68,'#c3c8ce'],
+    pool:   [2,'#4f9be6','#ffffff','#fff0d0',1.3,.68,'#c3c8ce'],
+    river:  [3,'#4f9be6','#ffffff','#ffe9c4',1.3,.68,'#c3c8ce'],
+    roof:   [4,'#4f9be6','#ffffff','#ffe9c4',1.3,.68,'#c3c8ce'],
+    class:  [5,'#e9d7b8','#d9cab3','#ffedcf',1.02,.66,'#c3c8ce']
   };
 
   // 迴圈外沿與跳台側板。貼圖長軸順著行車方向，箭頭和螺帽都印在同一層。
   function fascia(storm,jump){
     const map=MODELS.graphic(128,512,c=>{
       c.translate(0,512);c.rotate(-Math.PI/2);
-      c.fillStyle='#222d40';c.fillRect(0,0,512,128);
-      c.fillStyle='#111722';c.fillRect(4,19,504,90);
-      c.fillStyle='#526078';c.fillRect(7,22,498,4);
-      c.fillStyle=storm?'#68e6ff':'#eef0f2';c.fillRect(0,114,512,9);
+      c.fillStyle='#f1efe9';c.fillRect(0,0,512,128);
+      c.fillStyle='#f1efe9';c.fillRect(4,19,504,90);
+      c.fillStyle='#cfd2d4';c.fillRect(7,22,498,4);
+      c.fillStyle=storm?'#68e6ff':'#dc2136';c.fillRect(0,114,512,9);
       c.fillStyle=jump?'#ffbc36':'#dc2136';c.fillRect(0,0,512,15);
       for(let i=0;i<3;i++){
         const x=54+i*66;
         c.beginPath();c.moveTo(x,34);c.lineTo(x+38,34);c.lineTo(x+72,65);
         c.lineTo(x+38,96);c.lineTo(x,96);c.lineTo(x+34,65);c.closePath();
-        c.fillStyle=jump?'#ffc242':i===2?'#f22840':'#f4f5f7';c.fill();
+        c.fillStyle=jump?'#f0a81c':i===2?'#dc2136':'#2f55d4';c.fill();
       }
-      c.fillStyle=storm?'#6ee9ff':'#355da1';c.fillRect(284,51,158,24);
-      c.fillStyle='#d6e1ed';c.fillRect(285,51,158,4);
+      c.fillStyle=storm?'#6ee9ff':'#1c2230';c.fillRect(284,51,158,24);
+      c.fillStyle='#5a6274';c.fillRect(285,51,158,4);
       for(const x of [24,488]){
         c.fillStyle='#adb4c1';c.beginPath();c.arc(x,65,10,0,Math.PI*2);c.fill();
         c.fillStyle='#383d47';c.fillRect(x-5,63,10,4);
       }
-      c.fillStyle='#080e18';c.fillRect(0,0,5,128);
+      c.fillStyle='#b9bcc0';c.fillRect(0,0,5,128);
     });
     map.wrapT=T3.RepeatWrapping;
     return mat('#ffffff',{map,roughness:.39,...(storm?{emissive:'#bbbbbb',emissiveMap:map}:{})});
@@ -42,7 +43,7 @@
   function loop(T,l){
     const g=new T3.Group(),N=120,w=SIM.LW/2,H=SIM.WALL;
     const id=T.def.theme,storm=id==='storm',floor=places[id][6];
-    const {fm,wall,lip}=MODELS.trackFinish({floor,wall:'#2f6fe0'});
+    const {fm,wall,lip}=MODELS.trackFinish({floor,wall:'#dfe2e4'});
     const edge=fascia(storm,false),frame=mat('#313c50',{roughness:.48});
     const red=mat('#cc1a33',{roughness:.34});
     const reflector=storm?new T3.MeshBasicMaterial({color:lin('#95f5ff')}):lip;
@@ -61,7 +62,7 @@
       strip(k,[w-.05,H],[k===0?w:w+.05,H],lip);
     }
     strip(2,[-w,H],[-w+.05,H],lip);
-    strip(1,[-3*w,-.091],[3*w,-.091],frame);
+    strip(1,[-3*w,-.091],[3*w,-.091],mat('#e9e7e1',{roughness:.5}));
     for(const s of [-1,1]){
       const k=s>0?0:2;
       strip(k,[s*w,-.091],[s*w,H],edge,12);
@@ -111,7 +112,7 @@
     if(!T.hills.length&&!T.loops.length)return g;
     const at=(i,k,o,y)=>{
       const off=SIM.offset(T,k,T.s[i])+o,a=T.th[i];
-      return [T.x[i]-Math.sin(a)*off,T.h[i]+SIM.lift(T,k,T.s[i])+y,-(T.y[i]+Math.cos(a)*off)];
+      return [T.x[i]-Math.sin(a)*off,T.h[i]+SIM.lift(T,k,T.s[i])+SIM.raise(T,k,T.s[i])+SIM.slant(T,T.s[i])*o+y,-(T.y[i]+Math.cos(a)*off)];
     };
     const span=(a,b)=>{const r=[];for(let i=0;i<T.n;i++)if(T.h[i]!==-9&&T.s[i]>=a-.11&&T.s[i]<=b+.11)r.push(i);return r;};
     const strip=(ids,k,a,b,v,m)=>MODELS.ribbon(g,ids.length-1,j=>[at(ids[j],k,...a),at(ids[j],k,...b),v(T.s[ids[j]])],m,false);
@@ -131,6 +132,35 @@
     const starts=[...T.hills.map(h=>h[0]),...T.loops.map(l=>l.s)].filter(a=>!T.hills.some(h=>Math.abs(h[1]-a)<.5));
     for(const a of starts)for(let k=0;k<3;k++)strip(span(a-2.6,a-.8),k,[w-.14,.004],[-w+.14,.004],x=>(x-a+2.6)/1.8,paint);
     return MODELS.batch(g);
+  }
+
+  // 真實賽道的裝扮：起跑後一段彩色車道，外側白板貼自家貼紙
+  function livery(T){
+    const g=new T3.Group(),w=SIM.LW/2,ids=[];
+    for(let i=0;i<T.n;i++)if(T.h[i]!==-9&&T.s[i]>=2&&T.s[i]<=7)ids.push(i);
+    const P=(i,k,o,y)=>{const a=T.th[i],f=SIM.offset(T,k,T.s[i])+o;return [T.x[i]-Math.sin(a)*f,T.h[i]+y,-(T.y[i]+Math.cos(a)*f)];};
+    ['#2f55d4','#f2c21b','#d92332'].forEach((color,k)=>MODELS.ribbon(g,ids.length-1,j=>[P(ids[j],k,-w+.08,.006),P(ids[j],k,w-.08,.006),0],mat(color,{roughness:.5,polygonOffset:true,polygonOffsetFactor:-2}),false));
+    const sheet=(bg,fg,word)=>mat('#ffffff',{roughness:.5,polygonOffset:true,polygonOffsetFactor:-3,map:MODELS.graphic(512,112,c=>{
+      c.fillStyle=bg;c.fillRect(0,0,512,112);c.fillStyle=fg;
+      for(const x of [0,470])for(let i=0;i<3;i++){c.beginPath();c.moveTo(x+i*15+10,0);c.lineTo(x+i*15+18,0);c.lineTo(x+i*15+6,112);c.lineTo(x+i*15-2,112);c.fill();}
+      c.font='italic 900 82px "Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(word,262,60,370);
+    })});
+    const set=[sheet('#f4f3ee','#d3202f','飆風四驅'),sheet('#d3202f','#ffffff','STORM 88'),sheet('#f4f3ee','#1c2230','全速前進')];
+    const size=1.75,near=(s,a,b,m)=>s>a-m&&s<b+m;let n=0;
+    for(let s=9;s<T.len-3;s+=8.5){
+      if(near(s,T.cs,T.ce,1.5)||T.loops.some(l=>near(s,l.s,l.s+l.len,2))||T.hills.some(h=>near(s,h[0],h[1],1.2)))continue;
+      const i=SIM.locate(T,s)[0];if(T.h[i]===-9)continue;
+      for(const side of [-1,1]){
+        const k=side>0?0:2,cut=6,q=[];
+        for(let j=0;j<=cut;j++)q.push(SIM.locate(T,s+(j/cut-.5)*size)[0]);
+        const at=(i,up)=>{const a=T.th[i],e=SIM.raise(T,k,T.s[i])+SIM.slant(T,T.s[i])*side*w,f=SIM.offset(T,k,T.s[i])+side*(w+.006);return [T.x[i]-Math.sin(a)*f,T.h[i]+SIM.lift(T,k,T.s[i])+e+(up?.17:-.21),-(T.y[i]+Math.cos(a)*f)];};
+        const geo=new T3.BufferGeometry(),p=[],uv=[],ix=[];
+        q.forEach((i,j)=>{p.push(...at(i,0),...at(i,1));const u=side>0?1-j/cut:j/cut;uv.push(u,0,u,1);if(j)ix.push(j*2-2,j*2-1,j*2,j*2,j*2-1,j*2+1);});
+        geo.setAttribute('position',new T3.Float32BufferAttribute(p,3));geo.setAttribute('uv',new T3.Float32BufferAttribute(uv,2));geo.setIndex(ix);geo.computeVertexNormals();
+        const o=mesh(geo,set[n++%3]);o.castShadow=false;g.add(o);
+      }
+    }
+    g.name='livery';return MODELS.batch(g);
   }
 
   // 第七關。場景與道路分開，沿用 ROAD.stage 傳入的實際路寬和中心線。
@@ -376,11 +406,11 @@
   const stage=(T,def=T.def)=>{const st=def.id==='open'?portStage():circuit(T,def);cheap(st.scene);return st;};
   function circuit(T,def){
     const id=def.theme,[index,sky,ground,key,sunI,hemi,floor]=places[id]||places.shop;
-    const sc=new T3.Scene(),dispose=studio(sc),r=SIM.rng(77);
-    const c={ground,sun:key,hemi,sunI,floor,wall:'#2f6fe0',skirt:'#1f4fae'};
+    const sc=new T3.Scene(),dispose=studio(sc);
+    const c={ground,sun:key,hemi,sunI,floor,wall:'#dfe2e4',skirt:'#eceae4'};
     sc.background=lin(sky);sc.fog=new T3.Fog(lin(sky),22,115);
     const sun=lights(sc,c);
-    sun.position.set(-8,id==='storm'?14:7,9);
+    sun.position.set(-8,id==='class'?13:7,9);
     sun.shadow.normalBias=.008;sun.shadow.bias=-.00028;
     const fill=new T3.DirectionalLight(lin('#bdd9ff'),.23);
     fill.position.set(7,3,-10);sc.add(fill);
@@ -388,26 +418,18 @@
     let radius=0;
     for(let i=0;i<T.n;i++)radius=Math.max(radius,Math.hypot(T.x[i]-x,T.y[i]+z));
     radius+=9;
-    const groundMesh=mesh(new T3.PlaneGeometry(200,200),mat(ground,{map:CIRCUIT.floor(id,200),roughness:id==='storm'?.5:.95,envMapIntensity:id==='storm'?.2:.05}),x,-.305,z);
+    const groundMesh=mesh(new T3.PlaneGeometry(200,200),mat(ground,{map:CIRCUIT.floor(id,200),roughness:.95,envMapIntensity:.05}),x,-.305,z);
     groundMesh.rotation.x=-Math.PI/2;groundMesh.castShadow=false;groundMesh.renderOrder=1; // 最後畫，被賽道和車擋住的部分就不用算
-    sc.add(groundMesh,track(T,c),jumps(T,id==='storm'));
+    const lane=track(T,c);lane.add(livery(T));sc.add(groundMesh,lane,jumps(T,false));
     // 起跑直線朝向背景圖的正中央
-    CIRCUIT.wall(sc,id,x,z,radius,-.32,Math.acos(-z/radius)-Math.PI/2);
-    const lively=def.open?null:CIRCUIT.dress(sc,id,x,z,radius,-.305,T);
-    const edge=mesh(new T3.CylinderGeometry(radius-.04,radius-.04,.17,128,1,true),mat('#423a37'),x,-.22,z);
-    edge.castShadow=false;sc.add(edge);
-    let update=lively?(t,dt,cam)=>lively(t,cam):null;
-    if(id==='storm'){
-      const pts=[];
-      for(let i=0;i<1600;i++){
-        const X=x+(r()-.5)*radius*2,Z=z+(r()-.5)*radius*2,Y=r()*18;
-        pts.push(X,Y,Z,X+.15,Y+.6,Z);
-      }
-      const geom=new T3.BufferGeometry();geom.setAttribute('position',new T3.Float32BufferAttribute(pts,3));
-      const rain=new T3.LineSegments(geom,new T3.LineBasicMaterial({color:lin('#c9ddfc'),transparent:true,opacity:.35,depthWrite:false}));
-      sc.add(rain);const calm=matchMedia('(prefers-reduced-motion: reduce)');
-      update=(t,dt,cam)=>{if(lively)lively(t,cam);rain.position.y=calm.matches?0:-(t*19%5);};
+    const built=CIRCUIT.ROOMS[id],inside=id==='class'||!!built; // 教室是真的房間，不用一圈背景圖
+    if(!inside)CIRCUIT.wall(sc,id,x,z,radius,-.32,Math.acos(-z/radius)-Math.PI/2);
+    const lively=built?built(sc,T,-.305,{ground:groundMesh,lane,sun,fill,x,z,radius}):inside?CIRCUIT.room(sc,T,-.305):def.open?null:CIRCUIT.dress(sc,id,x,z,radius,-.305,T);
+    if(!inside){
+      const edge=mesh(new T3.CylinderGeometry(radius-.04,radius-.04,.17,128,1,true),mat('#423a37'),x,-.22,z);
+      edge.castShadow=false;sc.add(edge);
     }
+    const update=lively?(t,dt,cam)=>lively(t,cam):null;
     return {scene:sc,sun,dispose,update};
   }
   // 由六面攝影棚反光板形成環境貼圖，無外部 HDR 依賴。
@@ -468,7 +490,7 @@
     displayLens(sc);
     sc.background=lin('#11151c');
     const sun=lights(sc,{sun:'#fff9f4',ground:'#687691',hemi:.23,sunI:.86});
-    sun.position.set(-2.6,4,2.1);sun.shadow.normalBias=.002;sun.shadow.bias=-.00018;
+    sun.position.set(-2.6,4,2.1);sun.shadow.normalBias=.006;sun.shadow.bias=-.00018;
     Object.assign(sun.shadow.camera,{left:-1.22,right:1.22,bottom:-1.22,top:1.22,far:10});
     sun.shadow.camera.updateProjectionMatrix();
     const rim=new T3.DirectionalLight(lin('#cfdeff'),.81);rim.position.set(2,1.1,-3);sc.add(rim);

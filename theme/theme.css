@@ -32,10 +32,10 @@ body[data-screen=garage] #ui{touch-action:pan-y;cursor:grab;user-select:none;-we
 .title h1:before{display:block;content:"STORM RACER  /  07";font:900 clamp(12px,1.2vw,19px) var(--numbers);letter-spacing:.21em;white-space:pre;color:#ff4557;text-shadow:none;-webkit-text-stroke:0;border-left:26px solid currentColor;padding-left:12px;margin:0 0 12px 6px}
 .title h1:after{display:block;content:"";height:5px;margin-top:12px;background:linear-gradient(90deg,#e71d3a 68%,transparent 68% 69%,#efefef 69% 78%,transparent 78% 79%,#245ebf 79%)}
 .title p{color:#c4ccd7;margin-top:16px;letter-spacing:.09em;font-size:clamp(13px,1.24vw,21px)}
-.title nav{width:clamp(244px,23vw,400px);gap:9px}
+.title nav{width:clamp(244px,23vw,400px);gap:9px;flex-flow:row wrap}.title nav button{flex:1 0 100%}
 .title nav button{position:relative;text-align:left;font-size:clamp(17px,1.46vw,25px);padding:0 22px;min-height:clamp(50px,7.5vh,72px);letter-spacing:.06em;border-radius:3px;transform:skew(-6deg)}
-.title nav button:not([data-act=sound]):after{content:"";width:9px;height:9px;position:absolute;right:24px;top:39%;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg)}
-.title [data-act=sound]{font-size:14px;color:#c2ccda;min-height:44px;box-shadow:none;border:0;background:none;padding:0 3px}
+.title nav button:not([data-act=sound],[data-act=music]):after{content:"";width:9px;height:9px;position:absolute;right:24px;top:39%;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg)}
+.title nav :is([data-act=sound],[data-act=music]){flex:1 0 40%;font-size:14px;color:#c2ccda;min-height:44px;box-shadow:none;border:0;background:none;padding:0 3px}
 /* 選關：各場地和 3D 賽道共用圖集 */
 .tracks{grid-template-columns:repeat(3,minmax(0,1fr))}
 .track,.card,.result{padding:18px}
@@ -203,7 +203,7 @@ dialog{padding:22px}dialog::backdrop{background:#03060bcc}
   .title p{margin-top:10px}.title nav{width:min(100%,380px);gap:7px}
   .title:before{background-position:86% 38%;background-size:min(158vw,84vh) auto;mask-image:linear-gradient(transparent 25%,black 31%,black 55%,transparent 63%)}
   .title:after{background:linear-gradient(0deg,#090c11,transparent 47%)}
-  .title nav button{min-height:clamp(45px,6.2vh,61px)}.title [data-act=sound]{text-align:center}
+  .title nav button{min-height:clamp(45px,6.2vh,61px)}.title nav :is([data-act=sound],[data-act=music]){text-align:center}
 }
 @media(max-height:540px) and (orientation:landscape){
   .title{padding:4vh 5vw;gap:4vh;justify-content:flex-start}.title nav{gap:5px;width:210px}

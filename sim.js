@@ -9,11 +9,14 @@
       { id: 'c4', name: '雙軸中置底盤', price: 3600, mass: 62, hold: 15, stab: 3.6, loss: 0.9, note: '馬達放中間，前後平衡' }] },
     // guest：私人車庫的車只放性能，名字和外形要有金鑰才讀得到。別人畫面上用 as 那台的外形，兩邊算出的成績才會一樣
     body: { name: '上蓋', items: [
-      { id: 'b1', name: '小旋風', num: '07', price: 0, mass: 24, drag: 0.92, hold: 2, stab: 0, vm: 1, fs: 1, note: '入門車殼，各方面平均', paint: '#f6f6f2 #c20e28 #1649a7' },
-      { id: 'b2', name: '赤兔', num: '16', price: 700, mass: 17, drag: 0.81, hold: 0, stab: -0.15, vm: 1.035, fs: 0.97, note: '直線快，彎道容易飛', paint: '#c8141f #f6f3ee #f0b428' },
-      { id: 'b3', name: '鐵犀牛', num: '50', price: 1400, mass: 32, drag: 0.89, hold: 8, stab: 0.35, vm: 1.01, fs: 1.1, note: '最重，出彎有力，跳台穩', paint: '#4b525e #d9dde6 #f08a24' },
-      { id: 'b4', name: '銀燕', num: '24', price: 1900, mass: 17, drag: 0.81, hold: 12, stab: 0.1, vm: 1, fs: 1.02, note: '車身輕，過彎穩', paint: '#d4d9e2 #1c3f8f #2fb3d9' },
-      { id: 'b5', name: '黑潮', num: '99', price: 3200, mass: 16, drag: 0.69, hold: 7, stab: 0, vm: 1.07, fs: 0.895, note: '極速最高，但起步慢', paint: '#15171d #1e8fd0 #d9dde6' }],
+      { id: 'b1', name: '小旋風', num: '07', price: 0, mass: 24, drag: 0.92, hold: 2, stab: 0, vm: 1, fs: 1, note: '入門車殼，各方面平均', paint: '#f5f4ef #d4222e #1f55c8' },
+      { id: 'b2', name: '赤兔', num: '16', price: 700, mass: 17, drag: 0.81, hold: 0, stab: -0.15, vm: 1.035, fs: 0.97, note: '直線快，彎道容易飛', paint: '#b3202a #17181c #e6e6e8' },
+      { id: 'b3', name: '鐵犀牛', num: '50', price: 1400, mass: 32, drag: 0.89, hold: 8, stab: 0.35, vm: 1.01, fs: 1.1, note: '最重，出彎有力，跳台穩', paint: '#c9a468 #3d5a34 #b9ab94' },
+      { id: 'b4', name: '銀燕', num: '24', price: 1900, mass: 17, drag: 0.81, hold: 12, stab: 0.1, vm: 1, fs: 1.02, note: '車身輕，過彎穩', paint: '#d3d8e0 #262a3c #63e6f2' },
+      { id: 'b5', name: '黑潮', num: '99', price: 3200, mass: 16, drag: 0.69, hold: 7, stab: 0, vm: 1.07, fs: 0.895, note: '極速最高，但起步慢', paint: '#101216 #1e6ff0 #8fd0ff' }],
+      // 買不到的獎勵車：won 是要打贏哪一關的魔王；lock 是顏色固定，不能烤漆
+      prize: [
+      { id: 'b6', name: '小黃', num: '88', price: 0, won: 'roof', lock: true, mass: 22, drag: 0.79, hold: 10, stab: 0.2, vm: 1.03, fs: 1.03, note: '台灣街頭最會鑽的計程車，什麼路都能跑', paint: '#ffc400 #17181c #f4f5f7' }],
       guest: [
       { id: 'k2', as: 'b2', mass: 17, drag: 0.81, hold: 0, stab: -0.15, vm: 1.035, fs: 0.97 },
       { id: 'k4', as: 'b2', mass: 17, drag: 0.77, hold: 7, stab: 0.1, vm: 1.035, fs: 1 },
@@ -76,7 +79,7 @@
     { cat: 'extra', id: 'xs', track: 'school', look: 'x3', name: '體育組避震架', mass: [12, 10, 8], stab: [2.6, 3, 3.4], brake: [8, 7, 6], note: '落地最穩，又比制震錘輕' },
     { cat: 'battery', id: 'es', track: 'river', look: 'e3', name: '河堤高壓電池', mass: [47, 45, 43], volt: [1.085, 1.1, 1.115], cap: [160, 170, 180], note: '電壓最高，跑到最後都有力' },
     { cat: 'roller', id: 'rs', track: 'roof', look: 'r4', name: '頂樓懸浮導輪', mass: 8, hold: [71, 75, 79], cl: [0.018, 0.014, 0.01], note: '過彎像沒有摩擦' },
-    { cat: 'motor', id: 'ms', track: 'storm', look: 'm5', name: '颱風眼馬達', mass: 18, rpm: [24.5, 25.5, 26.5], tq: [21, 22, 23], draw: [1.5, 1.45, 1.4], note: '轉速、扭力都最強，又省電' },
+    { cat: 'motor', id: 'ms', track: 'storm', look: 'm5', name: '自然課電磁馬達', mass: 18, rpm: [24.5, 25.5, 26.5], tq: [21, 22, 23], draw: [1.5, 1.45, 1.4], note: '轉速、扭力都最強，又省電' },
     { cat: 'chassis', id: 'cs', track: 'open', look: 'c4', name: '公路裝甲底盤', mass: [63, 61, 59], hold: [17, 19, 21], stab: [4, 4.3, 4.6], loss: [0.885, 0.87, 0.855], note: '很穩，撞車時不容易被撞飛' }];
   for (const c in PARTS) PARTS[c].rare = [];
   for (const r of RARE) for (let n = 1; n <= 3; n++) { const p = { ...r, id: r.id + n, star: n, price: 0 }; for (const k in p) if (Array.isArray(p[k])) p[k] = p[k][n - 1]; PARTS[r.cat].rare.push(p); }
@@ -91,6 +94,7 @@
     b3: { name: '開路氣砲', color: '#ffb02e', dur: 4.4, tail: 1.4, steady: true, look: true, fx: 'cannon', fs: 1.9, vm: 1.15, hold: 1.5, cl: 0.5, stab: 7, recoil: 0.25, foe: { kind: 'front', far: 14, t: 2 }, note: '往前打出一團氣流，把擋路的車推開。後座力會讓自己晃，穩車時間要留一點' },
     b4: { name: '折線切彎', color: '#8fd0ff', dur: 6, tail: 1.4, steady: true, look: true, fx: 'k11', fs: 1.12, hold: 1.6, stab: 6, cl: 0.3, cut: 1.15, kick: 1, note: '自動走彎道的最短路線，每進一個彎還會再加速。連續彎前按最划算' },
     b5: { name: '破浪', color: '#2fa4ff', dur: 4.2, tail: 1.3, steady: true, look: true, fx: 'wake', fs: 1.22, vm: 1.1, cd: 0.6, hold: 1.4, stab: 10, lock: { far: 16, push: 7, need: true }, bite: 2, note: '吸住前車的尾流往前拉，超過去的瞬間再加速。前面沒有車就不能用，要先貼上去' },
+    b6: { name: '鑽車縫', color: '#ffd23c', dur: 6, tail: 1.4, steady: true, look: true, fx: 'k12', fs: 1.2, vm: 1.06, hold: 1.5, stab: 7, cl: 0.4, cut: 1.12, bite: 3, note: '專挑內線鑽，每超過一台車就再加速一次。前面有車、又快到彎道時按最好' },
     k2: { name: '絕招', color: '#4f8cff', dur: 4.2, tail: 1.6, fs: 1.9, vm: 1.18, hold: 1.2, g: 0.6, stab: 8, pop: 4.5, hop: 10, jet: 11, spin: true, note: '旋轉飛起來再爆衝，彎道也能飛過去；跳台前按飛更遠' },
     k6: { name: '絕招', color: '#ff4a55', dur: 5.5, tail: 1.5, steady: true, hold: 1.6, stab: 5, turn: { hold: 1.6, cl: 0, push: 6.5, stab: 5 }, note: '彎道裡越跑越快又不會甩出去，直線沒有效果' },
     k5: { name: '絕招', color: '#35d0ff', dur: 5, tail: 1.6, steady: true, fs: 1.15, hold: 1.5, stab: 6, warp: { far: 40, cap: 24, v: 1.15 }, note: '捲起龍捲風離開跑道，直接飛到另一段落地。看準綠色落點再按，沒近路只會小飛一段；迴圈不能跳過' },
@@ -114,8 +118,8 @@
     k11: { name: '絕招', color: '#ffd12e', dur: 6.5, tail: 1.4, steady: true, look: true, fs: 1.12, hold: 1.6, stab: 5, cl: 0.3, cut: 1.3, note: '像閃電一樣切過彎道內側，走最短的路線。連續彎前按最划算' },
   };
   for (const id in SKILLS) { const k = SKILLS[id]; k.id = id; k.tail = k.tail || 0; k.turn = k.turn ? { ...PLAIN, ...k.turn } : null; for (const n in PLAIN) if (!(n in k)) k[n] = PLAIN[n]; k.after = { ...PLAIN, hold: k.hold, stab: k.stab, cl: k.cl, g: k.g }; }
-  for (const p of PARTS.body.items.concat(PARTS.body.guest)) p.sk = SKILLS[p.id] || SKILLS[p.as]; // 還沒有專屬絕招的私人車，先用代用車的
-  const find = (cat, id) => PARTS[cat].items.find(p => p.id === id) || (PARTS[cat].guest || []).find(p => p.id === id) || PARTS[cat].rare.find(p => p.id === id);
+  for (const p of PARTS.body.items.concat(PARTS.body.prize, PARTS.body.guest)) p.sk = SKILLS[p.id] || SKILLS[p.as]; // 還沒有專屬絕招的私人車，先用代用車的
+  const find = (cat, id) => PARTS[cat].items.find(p => p.id === id) || (PARTS[cat].guest || []).find(p => p.id === id) || (PARTS[cat].prize || []).find(p => p.id === id) || PARTS[cat].rare.find(p => p.id === id);
   const START = { chassis: 'c1', body: 'b1', motor: 'm1', gear: 'g1', tire: 't1', roller: 'r1', battery: 'e1', extra: 'x0' };
 
   // 手繞馬達：圈數少轉速高、圈數多扭力大；粗線有力但耗電又重
@@ -152,28 +156,28 @@
     return v;
   }
 
-  /* 賽段：S 直線、L/R 彎(角度,半徑)、H 跳台(長,高)、T 平台跳台(長,高,上坡長,下坡長)、O 360 度迴圈(半徑)、B 顛簸(長)、C 換道橋(長)。
+  /* 賽段：S 直線、L/R 彎(角度,半徑)、H 跳台(長,高)、U 爬升(長,升降，最後要回到 0)、T 平台跳台(長,高,上坡長,下坡長)、O 360 度迴圈(半徑)、B 顛簸(長)、C 換道橋(長)。
      迴圈繞一圈會往左平移 SHIFT，出口才不會撞到入口。改賽道形狀時把 rev 加一，舊的最佳時間才會作廢。
      長度寫 null 的兩段由程式解出，讓賽道剛好接合。 */
   const TRACKS = [
     { id: 'shop', name: '巷口文具店盃', laps: 3, theme: 'shop', prize: [700, 400, 200],
-      desc: '老闆擺在騎樓的橢圓賽道，彎道寬，新手先來這裡。',
-      segs: [['S', 24], ['L', 90, 8], ['S', 10], ['L', 90, 8], ['S', null], ['C', 14], ['S', 6], ['L', 90, 8], ['S', null], ['L', 90, 8], ['S', 8]] },
-    { id: 'temple', name: '廟埕夜市盃', laps: 3, theme: 'temple', prize: [1000, 600, 300],
-      desc: '燈籠底下的 S 彎。左右連續甩，導輪不夠力就飛出去。',
-      segs: [['S', 28], ['L', 90, 6], ['S', 5], ['R', 90, 5], ['S', 8], ['L', 90, 6], ['S', null], ['L', 90, 6], ['S', 6], ['L', 45, 6], ['R', 45, 6], ['C', 14], ['S', null], ['L', 90, 6], ['S', 18], ['L', 90, 6], ['S', 6]] },
-    { id: 'school', rev: 2, name: '國小操場盃', laps: 3, theme: 'school', prize: [1400, 800, 400],
-      desc: '長直線中間有兩連跳龍背，接著就是髮夾彎。極速重要，收不收得住也重要。',
-      segs: [['S', 14], ['H', 9, 1], ['H', 9, 1], ['S', 18], ['L', 180, 10], ['S', 16], ['C', 14], ['S', 8], ['R', 180, 5], ['S', null], ['L', 90, 6], ['S', null], ['L', 90, 6], ['S', 22], ['L', 90, 8], ['S', 30], ['L', 90, 8], ['S', 4]], },
-    { id: 'river', rev: 2, name: '河堤公園盃', laps: 3, theme: 'river', prize: [1900, 1100, 500],
-      desc: '第一個 360 度迴圈。速度不夠會從上面掉下來，後面還有一座跳台。',
-      segs: [['S', 26], ['O', 3], ['S', 14], ['L', 90, 7], ['S', 8], ['L', 90, 7], ['S', 6], ['R', 90, 5], ['S', 6], ['L', 90, 6], ['S', null], ['C', 14], ['S', 4], ['L', 90, 7], ['S', 4], ['H', 10, 1.5], ['S', null], ['L', 90, 7], ['S', 4]] },
-    { id: 'roof', rev: 3, name: '百貨頂樓盃', laps: 3, theme: 'roof', prize: [2600, 1500, 700],
-      desc: '迴圈、左右快甩、顛簸，再爬上花台，從另一頭俯衝下來。爬坡沒力、過彎不穩都不行。',
-      segs: [['S', 36], ['O', 3.2], ['S', 10], ['L', 90, 6.5], ['S', 5], ['R', 90, 6.5], ['B', 24], ['L', 90, 6.5], ['S', 14], ['L', 90, 6.5], ['S', 4], ['T', 41, 4.6, 14, 13], ['S', null], ['L', 90, 6.5], ['R', 90, 6.5], ['C', 14], ['S', 4], ['L', 90, 6.5], ['S', null], ['L', 90, 6.5], ['S', 4]] },
-    { id: 'storm', rev: 2, name: '颱風夜總冠軍賽', laps: 4, theme: 'storm', prize: [5000, 2500, 1200],
-      desc: '全國總決賽。連續兩個 360 度迴圈，再來三連跳龍背和平台跳台，最後是全場最長的直線。',
-      segs: [['S', 30], ['O', 3.5], ['S', 7], ['O', 3.5], ['S', 18], ['L', 90, 8], ['S', 8], ['L', 90, 7], ['S', 5], ['R', 180, 6.5], ['B', 18], ['L', 90, 8], ['S', null], ['L', 90, 8], ['S', 6], ['H', 9, 1.1], ['H', 9, 1.1], ['H', 9, 1.1], ['S', 14], ['C', 14], ['S', null], ['L', 90, 8], ['S', 6], ['T', 20, 1.5], ['S', 26], ['L', 90, 8], ['S', 4]] },
+      desc: '放學後的小店地板就是賽道。書架像大樓、鉛筆像倒下的電線桿，扭蛋機比你整台車還高。鑽過書本搭起來的山洞，跑起來全是童年的味道。',
+      cave: [58.6, 70.6], segs: [['S', 24], ['L', 90, 8], ['S', 10], ['L', 90, 8], ['S', null], ['C', 14], ['S', 6], ['L', 90, 8], ['S', null], ['L', 90, 8], ['S', 8]] },
+    { id: 'temple', rev: 1, name: '廟埕夜市盃', laps: 3, theme: 'temple', prize: [1000, 600, 300],
+      desc: '廟口石板地，夜市剛開市。攤位像一排小山，燈籠掛得比天還高，糖葫蘆串一支就比車長。從廟門口出發，繞過攤販再轉回廟口，彎道邊全是人聲。',
+      segs: [['S', 30], ['L', 45, 6], ['R', 90, 6], ['L', 45, 6], ['S', 8], ['L', 90, 8], ['S', 12], ['L', 90, 8], ['S', 6], ['R', 45, 7], ['L', 90, 7], ['R', 45, 7], ['C', 14], ['S', null], ['L', 90, 7], ['S', null], ['L', 90, 7], ['S', 4]] },
+    { id: 'school', rev: 3, name: '學校泳池盃', laps: 3, theme: 'pool', prize: [1400, 800, 400],
+      desc: '午後的學校泳池，水面晃著光。賽道一半架在池邊，一半飄在水面，浮筒輕輕搖，過彎更容易晃。衝上觀看階梯再俯衝下來，馬上就是急彎，速度最快也最容易飛出去。',
+      float: [46, 131], segs: [['S', 34], ['L', 90, 7], ['S', null], ['L', 90, 7], ['S', 8], ['L', 45, 7], ['R', 90, 7], ['L', 45, 7], ['S', 6], ['C', 14], ['S', null], ['U', 16, 5], ['L', 180, 7.5], ['U', 15, -5], ['S', 4], ['R', 90, 6.5], ['S', 3], ['L', 90, 6.5], ['S', 8]], },
+    { id: 'river', rev: 3, name: '河堤公園盃', laps: 3, theme: 'river', prize: [1900, 1100, 500],
+      desc: '傍晚的河堤，草比車高，風從河面吹過來。長椅像橋、路燈像燈塔，鴿子走過來都像恐龍。穿過長椅、繞過 360 度迴圈、翻過草坡，再甩過碎石步道的連續 S 彎。',
+      bench: 26, segs: [['S', 42], ['O', 3], ['S', 3], ['C', 14], ['S', 2], ['L', 90, 8], ['S', 3], ['U', 18, 5], ['U', 15, -5], ['S', 5], ['L', 180, 8], ['S', 14.8], ['R', 180, 7.5], ['S', null], ['L', 90, 7], ['L', 45, 6], ['R', 90, 6], ['L', 90, 6], ['R', 90, 6], ['L', 45, 6], ['S', null], ['L', 90, 8], ['S', 5], ['L', 45, 7], ['R', 90, 7], ['L', 45, 7], ['S', 5], ['L', 90, 8], ['S', 4]] },
+    { id: 'storm', rev: 4, name: '教室大冒險盃', laps: 3, theme: 'class', prize: [2600, 1500, 700],
+      desc: '放學後的教室就是賽場。走廊連續兩個迴圈，從後門衝進教室，在課桌椅間左右甩過連續 S 彎，躍過龍背，爬上講台再俯衝回走廊。',
+      segs: [['S', 28], ['O', 3.5], ['S', 7], ['O', 3.5], ['S', 3], ['C', 14], ['S', 2], ['L', 90, 8], ['S', 3], ['B', 12], ['L', 90, 7], ['S', 17], ['L', 45, 6.5], ['R', 90, 6.5], ['L', 45, 6.5], ['S', 2], ['R', 180, 7], ['S', 2], ['R', 45, 6.5], ['L', 90, 6.5], ['R', 45, 6.5], ['S', 17], ['L', 180, 7], ['S', 3], ['R', 45, 6.5], ['L', 90, 6.5], ['R', 45, 6.5], ['S', 6], ['H', 9, .9], ['H', 9, .9], ['S', null], ['L', 90, 7], ['S', 3], ['T', 36, 2.8, 8, 8], ['S', null], ['L', 90, 8], ['S', 4]] },
+    { id: 'roof', rev: 4, name: '百貨頂樓總冠軍賽', laps: 3, theme: 'roof', prize: [5000, 2500, 1200],
+      desc: '全國總決賽的舞台！頂樓停車場的邊角，城市在腳下。冷氣水塔像城堡，晚風把旗幟吹得啪啪響。爬上 170 公分高的雲霄飛車軌道，一路俯衝進 360 度迴圈，輸贏都在這裡。',
+      segs: [['S', 24], ['R', 45, 6.5], ['L', 90, 6.5], ['R', 45, 6.5], ['S', 5], ['L', 180, 8.5], ['S', 12], ['R', 180, 8], ['S', 12], ['L', 90, 7], ['S', 12], ['L', 90, 7], ['S', 4], ['U', 46, 13], ['S', 2], ['U', 38, -13], ['S', 3], ['O', 3], ['S', 12], ['L', 90, 8], ['S', 4], ['L', 45, 6.5], ['R', 90, 6.5], ['L', 45, 6.5], ['S', null], ['L', 90, 8], ['C', 14], ['S', null], ['S', 4]] },
     // open = 馬路半寬。不分車道，車子的 slot 就是離中線多遠（左正），可以互撞，出軌不限次數
     { id: 'open', hide: true, open: 2.6, name: '公路大亂鬥', laps: 3, theme: 'river', prize: [1200, 700, 400],
       desc: '不分車道的寬馬路，六台車混在一起，可以撞來撞去。開絕招可以把人撞飛。被撞飛很快就回來，不會退賽。',
@@ -238,7 +242,7 @@
     const sol = def.line ? [] : [(-e.x * Math.sin(b) + e.y * Math.cos(b)) / det, (-e.y * Math.cos(a) + e.x * Math.sin(a)) / det];
     let n = 0; for (const g of segs) if (g[1] == null) g[1] = sol[n++];
     const T = { def, sol, x: [], y: [], th: [], k: [], h: [], kind: [], pit: [], loops: [], open: def.open || 0, shift, wait: def.line ? 2.5 : def.open ? 1.8 : OUT_WAIT, cs: 0, ce: 0, end: run(), hills: [], line: !!def.line, marks: [], zones: [], wides: [] }, rise = [], nest = []; // rise：接力賽每個取樣點的 [坡度, 傾斜]
-    let x = 0, y = 0, t = 0, pos = 0;
+    let x = 0, y = 0, t = 0, pos = 0, base = 0;
     for (const g of segs) {
       if (g[0] === 'M') { T.marks.push(pos); continue; }
       if (g[0] === 'Z') { if (g[1] === 'end') nest.pop().b = pos; else { const z = { kind: KIND[g[1]] || g[1], tag: g[1], a: pos, b: pos }; nest.push(z); (g[1] === 'wide' ? T.wides : T.zones).push(z); } continue; }
@@ -250,15 +254,16 @@
       for (let i = 0; i < m; i++) {
         const u = i / m, ph = loop ? u * 2 * Math.PI : 0, f = loop ? g[1] * Math.sin(ph) : 0, o = loop ? shift * ease(u) : 0;
         T.x.push(x + f * Math.cos(t) - o * Math.sin(t)); T.y.push(y + f * Math.sin(t) + o * Math.cos(t)); T.pit.push(ph); T.th.push(t); T.k.push(turn ? k : 0); T.kind.push(g[0]);
-        T.h.push(loop ? g[1] * (1 - Math.cos(ph)) : g[0] === 'T' ? g[2] * ease(Math.min(1, u * len / (g[3] || RAMP), (1 - u) * len / (g[4] || RAMP))) : g[0] === 'H' ? g[2] / 2 * (1 - Math.cos(u * 2 * Math.PI)) : g[0] === 'B' ? 0.1 * (1 - Math.cos(u * 2 * Math.PI * Math.round(len / 4))) : 0);
+        T.h.push(base + (g[0] === 'U' ? g[2] * ease(u) : 0) + (loop ? g[1] * (1 - Math.cos(ph)) : g[0] === 'T' ? g[2] * ease(Math.min(1, u * len / (g[3] || RAMP), (1 - u) * len / (g[4] || RAMP))) : g[0] === 'H' ? g[2] / 2 * (1 - Math.cos(u * 2 * Math.PI)) : g[0] === 'B' ? 0.1 * (1 - Math.cos(u * 2 * Math.PI * Math.round(len / 4))) : 0));
         (T.s = T.s || []).push(pos + u * len); if (T.line) rise.push([(g.up || 0) / len, g.bank ? -turn * 0.42 : 0]);
         if (loop) continue; const tm = t + (turn ? k : 0) * d / 2; x += d * Math.cos(tm); y += d * Math.sin(tm); t += (turn ? k : 0) * d;
       }
+      if (g[0] === 'U') { if (!base) T.hills.push([pos, pos + len]); base += g[2]; if (Math.abs(base) < 1e-9) { base = 0; T.hills[T.hills.length - 1][1] = pos + len; } } // 一座高台算一個坡：從開始爬到回到地面
       if (loop) { x -= shift * Math.sin(t); y += shift * Math.cos(t); }
       pos += len;
     }
     T.len = pos; T.n = T.x.length; T.goal = T.line ? pos - 14 : pos; if (T.line) { T.cs = pos; T.ce = pos + 1; } // 沒有換道橋
-    if (T.line) relief(T, rise);
+    if (T.line) relief(T, rise); else if (!T.open) T.lean = leaning(T);
     T.idx = new Int32Array(Math.ceil(pos / 0.1) + 1); // s → 取樣索引
     for (let i = 0, j = 0; i < T.idx.length; i++) { while (j < T.n - 1 && T.s[j + 1] <= i * 0.1 + 1e-9) j++; T.idx[i] = j; }
     return T;
@@ -270,6 +275,15 @@
     const e = [0]; for (let i = 1; i < n; i++) e.push(T.kind[i - 1] === 'O' ? e[i - 1] : e[i - 1] + T.g[i - 1] * (T.s[i] - T.s[i - 1])); const low = Math.min(...e); T.e = e.map(v => v - low); for (let i = 0; i < n; i++) T.h[i] += T.e[i];
     for (const l of T.loops) { l.h = T.e[T.s.findIndex(s => s >= l.s)]; }
   }
+  /* 彎道外側墊高，照真實賽道做。只影響畫面，速度和出軌的算法不看它，所以不會改變難度。
+     lean 是路面左右的斜率（正的表示左邊高）；以彎道內側為軸往上抬，路面不會低於原本高度 */
+  function leaning(T) {
+    const n = T.n, w = Math.round(3 / DS), raw = T.k.map(k => k ? -Math.sign(k) * Math.min(0.34, Math.max(0.16, 2.2 * Math.abs(k))) : 0), flat = [[T.cs, T.ce], ...T.loops.map(l => [l.s, l.s + l.len]), ...T.hills];
+    const smooth = a => { let sum = 0; for (let j = -w; j <= w; j++) sum += a[(j + n) % n]; return a.map((_, i) => { const v = sum / (2 * w + 1); sum += a[(i + w + 1) % n] - a[(i - w + n) % n]; return v; }); };
+    return smooth(smooth(raw)).map((v, i) => { let d = 9; for (const [a, b] of flat) d = Math.min(d, T.s[i] < a ? a - T.s[i] : T.s[i] > b ? T.s[i] - b : 0); return v * ease(Math.min(1, d / 3)); });
+  }
+  const slant = (T, s) => { T = T.raw || T; if (!T.lean) return 0; const [i, j, f] = locate(T, s); return T.lean[i] + (T.lean[j] - T.lean[i]) * f; };
+  const raise = (T, slot, s) => { const a = slant(T, s); return a ? Math.abs(a) * 1.5 * LW + a * offset(T, slot, s) : 0; };
   const tilt = (T, s) => { T = T.raw || T; if (!T.bank) return 0; const [i, j, f] = locate(T, s); return T.bank[i] + (T.bank[j] - T.bank[i]) * f; };
   function locate(T, s) {
     s = T.line ? Math.max(0, Math.min(T.len - 1e-6, s)) : ((s % T.len) + T.len) % T.len;
@@ -375,7 +389,7 @@
     const e = c.sp.sk, fx = fxOf(c, k); if (!MAIN(c)) return fx;
     if (e.charge) return { ...fx, fs: 1 + (e.fs - 1) * c.skK, vm: 1 + (e.vm - 1) * c.skK };
     if (e.glide && c.air) return { ...fx, push: e.glide, g: 0.85 };
-    if (e.rough && 'HTB'.includes(T.kind[i])) return { ...fx, push: e.rough };
+    if (e.rough && 'HTBU'.includes(T.kind[i])) return { ...fx, push: e.rough };
     if (e.lock && e.lock.need && !c.skK) return { ...fx, fs: 1, vm: 1, cd: 1 }; // 沒吸到前車就沒有加速
     if (e.lock && c.skK > 0) return { ...fx, push: e.lock.push * (e.lock.need && T.line ? 0.2 : 1) }; // 破浪在接力賽能重複用，拉力減半
     return fx;
@@ -517,15 +531,15 @@
     if (fly && sp.sk.hop && c.skN === 1) a += sp.sk.jet;
     if (k && !fly) {
       if (gap > 0.35) { c.w = 1; c.why = 'fly'; }
-      else { a -= lat * sp.cl * fx.cl; if (lat > hold && !(main && es.press)) { c.w += (lat / hold - 1) * dt * 5; c.why = 'corner'; } }
+      else { a -= lat * sp.cl * fx.cl; if (lat > hold && !(main && es.press)) { c.w += (lat / hold - 1) * dt * (T.def.float && q > T.def.float[0] && q < T.def.float[1] ? 7.5 : 5); /* 浮在水上的彎道晃得比較快 */ c.why = 'corner'; } }
     }
     const sway = T.g && !glue && !c.air ? shaky(c, g0) * (holding ? 0.4 : 1) : 0; if (sway > 0) { c.w += sway * HILL.rate * dt; if (!(lat > hold)) c.why = 'downhill'; }
     if (brake) a = Math.min(a, -13);
     if (slowed(T, c, q)) { c.aid = T.loops.length ? 1 : 0; if (c.v > 11) a = Math.min(a, 0) - 7; }
     if (fly || !(lat > hold) && !(sway > 0)) c.w = Math.max(0, c.w - dt * 1.1);
-    c.v = Math.max(0.3, c.v + a * dt); c.top = Math.max(c.top, c.v);
+    c.v = Math.max(!c.air && T.kind[i] === 'U' && slope > 0.08 ? 5 : 0.3, c.v + a * dt); /* 高台的上坡有鏈條帶著走，扭力不夠也不會卡在半路 */ c.top = Math.max(c.top, c.v);
     let hop = 0; if (c.sk > 0 && sp.sk.hop && !c.skN && !c.air && (zoneAt(T, c.s) || {}).kind !== 'one' && clear(T, c.s, c.v * 0.85 + 3)) { hop = sp.sk.hop; c.skN = 1; }
-    const vy0 = hop || (c.air ? c.vy : c.v * slope + (c.sk > 0 && sp.sk.pop && slope > 0.15 && (T.kind[i] === 'H' || T.kind[i] === 'T') ? sp.sk.pop : 0));
+    const vy0 = hop || (c.air ? c.vy : c.v * slope + (c.sk > 0 && sp.sk.pop && slope > 0.15 && (T.kind[i] === 'H' || T.kind[i] === 'T' || T.kind[i] === 'U') ? sp.sk.pop : 0));
     let ns = q + c.v * dt * way.m / den * (main && es.cut && k ? es.cut : 1);
     const g1 = ground(T, c.slot, ns);
     c.vy = vy0 - G * fx.g * dt; const y1 = c.y + c.vy * dt;
@@ -682,17 +696,20 @@
     temple: [R('糖葫蘆阿弟', '#f28c1c', '#ffffff', { motor: 'm2', roller: 'r2' }, 0.97), R('廟口小霸王', '#7a3fb0', '#ffd400', { motor: 'm2', gear: 'g2', roller: 'r2', tire: 't2' }, 0.96)],
     school: [R('短跑健將小琪', '#e84a8a', '#ffffff', { motor: 'm3', gear: 'g2', roller: 'r2', tire: 't2', battery: 'e2' }, 0.94), R('風紀股長', '#1e2a78', '#ff5a3c', { motor: 'm3', gear: 'g2', roller: 'r2', tire: 't2', body: 'b2', battery: 'e2', chassis: 'c2' }, 0.94)],
     river: [R('釣魚伯的孫子', '#1a9c9c', '#ffffff', { motor: 'm4', gear: 'g2', roller: 'r2', tire: 't2', body: 'b2', battery: 'e2', extra: 'x1' }, 0.93), R('單車隊長', '#c7d21c', '#111111', { motor: 'm4', gear: 'g2', roller: 'r3', tire: 't2', body: 'b2', battery: 'e2', extra: 'x3', chassis: 'c3' }, 0.92)],
-    roof: [R('專櫃小開', '#e9e9ee', '#c8a24a', { motor: 'm4', gear: 'g2', roller: 'r3', tire: 't2', body: 'b4', battery: 'e3', extra: 'x3', chassis: 'c3' }, 0.91), R('遊戲場女王', '#ff4f9a', '#39d0ff', { motor: 'm4', gear: 'g2', roller: 'r4', tire: 't2', body: 'b4', battery: 'e3', extra: 'x3', chassis: 'c3' }, 0.91)],
-    storm: [R('北區冠軍 雷', '#ffd400', '#111111', { motor: 'm4', gear: 'g3', roller: 'r4', tire: 't2', body: 'b4', battery: 'e3', extra: 'x3', chassis: 'c4' }, 0.87), R('衛冕者 黑羽', '#17181c', '#e5261f', { motor: 'm4', gear: 'g3', roller: 'r4', tire: 't2', body: 'b5', battery: 'e3', extra: 'x3', chassis: 'c4' }, 0.88)]
+    storm: [R('隔壁班班長', '#e9e9ee', '#c8a24a', { motor: 'm4', gear: 'g2', roller: 'r3', tire: 't2', body: 'b4', battery: 'e3', extra: 'x3', chassis: 'c3' }, 0.91), R('飛毛腿阿凱', '#ff4f9a', '#39d0ff', { motor: 'm4', gear: 'g2', roller: 'r4', tire: 't2', body: 'b4', battery: 'e3', extra: 'x3', chassis: 'c3' }, 0.91)],
+    roof: [R('北區冠軍 雷', '#ffd400', '#111111', { motor: 'm4', gear: 'g3', roller: 'r4', tire: 't2', body: 'b4', battery: 'e3', chassis: 'c4' }, 0.87), R('衛冕者 黑羽', '#17181c', '#e5261f', { motor: 'm4', gear: 'g4', roller: 'r4', tire: 't4', body: 'b5', battery: 'e3', chassis: 'c4' }, 0.88)]
   };
 
   RIVALS.open = crowd(START, 5);
 
   // 零件免費模式的電腦車：tools/bots.js 找出來的穩定配法，依 PARTS 的順序
   const OPEN_BOTS = {
-    shop: ['c4 b5 m5 g3 t1 r3 e3 x3', 'c4 b4 m5 g4 t2 r4 e3 x2'], temple: ['c4 b4 m4 g3 t1 r4 e3 x1', 'c4 b3 m5 g1 t4 r4 e3 x0'],
-    school: ['c4 b1 m4 g3 t1 r4 e3 x2', 'c4 b2 m5 g2 t2 r4 e1 x1'], river: ['c3 b1 m5 g2 t2 r4 e2 x2', 'c4 b5 m5 g4 t4 r4 e1 x3'],
-    roof: ['c4 b3 m4 g4 t4 r4 e3 x2', 'c4 b3 m5 g2 t1 r4 e2 x3'], storm: ['c4 b4 m3 g3 t4 r4 e3 x2', 'c4 b4 m4 g3 t1 r4 e2 x3'],
+    shop: ['c4 b3 m5 g3 t2 r4 e3 x0', 'c3 b3 m5 g2 t3 r4 e3 x0'],
+    temple: ['c3 b3 m5 g3 t2 r4 e2 x0', 'c2 b1 m5 g4 t2 r4 e2 x1'],
+    school: ['c3 b4 m5 g3 t2 r4 e3 x3', 'c4 b4 m5 g4 t2 r3 e2 x1'],
+    river: ['c4 b1 m5 g2 t4 r4 e2 x0', 'c4 b1 m5 g2 t2 r2 e2 x0'],
+    storm: ['c4 b4 m5 g2 t2 r2 e2 x3', 'c3 b3 m4 g3 t4 r4 e3 x3'],
+    roof: ['c4 b3 m5 g1 t2 r4 e3 x2', 'c4 b4 m4 g3 t2 r4 e3 x0'],
     open: ['c4 b4 m4 g3 t1 r4 e3 x2', 'c4 b3 m4 g2 t4 r4 e3 x2']
   };
   function botFor(track, n, open) {
@@ -703,12 +720,12 @@
   /* 魔王賽：每條賽道一個魔王，車上就裝著那條賽道的特別零件。三個等級對應三顆星。
      skill 照「開得普通、車子不同」的玩家調，三級的目標勝率約 50%、40%、30%；大亂鬥人多，約再打八折 */
   const BOSS = {
-    shop: ['文具店老闆', '#ff8a1f', '#17181c', [0.927, 'c1 b1 m4 gs1 t2 r2 e2 x0'], [0.855, 'c4 b5 m5 gs2 ts1 rs1 es1 x0'], [0.846, 'cs2 b5 ms2 gs3 ts2 rs2 es2 x0']],
-    temple: ['夜市炸彈客', '#b3161f', '#ffd400', [0.886, 'c1 b2 m5 g1 ts1 r2 e1 x0'], [0.707, 'cs1 b4 m5 gs1 ts2 rs1 es1 x0'], [0.71, 'cs2 b4 ms2 gs2 ts3 rs2 es2 x0']],
-    school: ['體育組長', '#0f7a4a', '#ffffff', [0.866, 'c1 b3 m5 g1 t2 r3 e1 xs1'], [0.782, 'cs1 b4 m5 g2 t4 rs1 e2 xs2'], [0.802, 'cs2 b4 ms2 g1 ts2 rs2 es2 xs3']],
-    river: ['河堤車神', '#0b5fa8', '#7fe3ff', [0.889, 'c4 b2 m2 g4 t1 r4 es1 x0'], [0.673, 'cs1 b4 m5 gs1 ts1 rs1 es2 x2'], [0.665, 'cs2 b4 ms2 gs2 ts2 rs2 es3 xs2']],
-    roof: ['頂樓樓管', '#5b2a86', '#ffd400', [0.863, 'c4 b4 m5 g2 t4 rs1 e3 x0'], [0.856, 'cs1 b4 ms1 g4 ts1 rs2 es1 x2'], [0.884, 'cs2 b4 ms2 g3 ts2 rs3 es2 xs2']],
-    storm: ['颱風眼', '#17181c', '#39d0ff', [0.93, 'c4 b5 ms1 g1 t2 r2 e2 x3'], [0.962, 'cs1 b3 ms2 g2 ts1 r4 e1 xs1'], [1.026, 'cs2 b1 ms3 g4 ts2 r2 e1 xs2']],
+    shop: ['文具店老闆', '#ff8a1f', '#17181c', [0.936, 'c1 b1 m4 gs1 t1 r1 e3 x0'], [0.938, 'cs1 b1 m5 gs2 ts1 rs1 es1 x0'], [0.951, 'cs2 b1 ms2 gs3 ts2 rs2 es2 x0']],
+    temple: ['夜市炸彈客', '#b3161f', '#ffd400', [0.897, 'c1 b1 m5 g2 ts1 r2 e2 x0'], [0.958, 'cs1 b4 ms1 gs1 ts2 rs1 es1 x0'], [0.975, 'cs2 b2 ms2 gs2 ts3 rs2 es2 x0']],
+    school: ['體育組長', '#0f7a4a', '#ffffff', [1.039, 'c1 b1 m5 g1 t1 r4 e2 xs1'], [1.007, 'cs1 b4 ms1 gs1 ts1 rs1 e3 xs2'], [1.039, 'cs2 b2 m5 gs2 ts2 rs2 es2 xs3']],
+    river: ['河堤車神', '#0b5fa8', '#7fe3ff', [0.938, 'c2 b4 m4 g4 t2 r4 es1 x0'], [0.977, 'cs1 b4 m5 g1 ts1 rs1 es2 x0'], [0.987, 'cs2 b4 ms2 g1 ts2 rs2 es3 x0']],
+    roof: ['頂樓樓管', '#5b2a86', '#ffd400', [0.977, 'c4 b4 m5 g2 t2 rs1 e2 x0'], [0.953, 'cs1 b4 ms1 g3 ts1 rs2 e2 x0'], [0.981, 'cs2 b4 ms2 g1 ts2 rs3 es2 x0']],
+    storm: ['代課老師', '#17181c', '#39d0ff', [0.968, 'c3 b4 ms1 g3 t1 r4 e1 x0'], [1.039, 'c2 b3 ms2 g2 t1 rs1 e1 x0'], [0.97, 'cs2 b4 ms3 gs2 ts2 rs2 e1 xs2']],
     open: ['砂石車阿彪', '#c9a227', '#17181c', [0.85], [0.9], [0.9]]
   };
   // 大亂鬥的電腦車都跟玩家同零件，魔王也是，所以要給 mine
@@ -737,5 +754,5 @@
     while (!c.done && n++ < 120 * 240) { if (use && !c.skUsed && use(T, c)) useSkill(c); if (T.line) c.brace = bracing(T, c); step(T, c, 1 / 120, autoPole(c, 0.9)); }
     return c;
   }
-  root.SIM = { WALL, crests, nextCrest, skillGate, prey, bracing, holeAt, logCut, openTrack, HALF, WIDER, FIGHT, aimAt, zoneAt, laneOf, half, branch, walled, limits, LANE, FORK, RELAYS, SHELVED, LOG, SQUADS, trackOf, legU, partIds: ids, PASS, passGrade, PARTS, SKILLS, useSkill, canSkill, autoSkill, WIRES, START, TRACKS, RIVALS, RARE, rareOf, lookId, BOSS, bossOf, botFor, crowd, collide, tow, shock, reach, steer, LW, find, windMotor, spec, topSpeed, SHIFT, ease, tilt, HILL, loopAt, flatTrack, buildTrack, locate, offset, lift, ground, pose, warpPlan, flying, flyPose, MAIN, hurtBy, rng, mkCar, step, autoPole, launch, progress, rank, simulate };
+  root.SIM = { WALL, crests, nextCrest, skillGate, prey, bracing, holeAt, logCut, openTrack, HALF, WIDER, FIGHT, aimAt, zoneAt, laneOf, half, branch, walled, limits, LANE, FORK, RELAYS, SHELVED, LOG, SQUADS, trackOf, legU, partIds: ids, PASS, passGrade, PARTS, SKILLS, useSkill, canSkill, autoSkill, WIRES, START, TRACKS, RIVALS, RARE, rareOf, lookId, BOSS, bossOf, botFor, crowd, collide, tow, shock, reach, steer, LW, find, windMotor, spec, topSpeed, SHIFT, ease, tilt, slant, raise, HILL, loopAt, flatTrack, buildTrack, locate, offset, lift, ground, pose, warpPlan, flying, flyPose, MAIN, hurtBy, rng, mkCar, step, autoPole, launch, progress, rank, simulate };
 })(typeof window === 'undefined' ? module.exports : window);

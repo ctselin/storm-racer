@@ -1,7 +1,7 @@
 /* 存檔：獎金、零件、改裝、成績。只放在玩家自己的瀏覽器 */
 (function () {
   const KEY = 'bf4-save', hex = /^#[0-9a-f]{6}$/i, S = SIM;
-  const fresh = () => ({ v: 1, name: '', money: 300, owned: Object.values(S.START), build: { ...S.START }, openBuild: { ...S.START, chassis: 'c3', body: 'b2', motor: 'm4', gear: 'g2', tire: 't2', roller: 'r3', battery: 'e2', extra: 'x1' }, customs: [], paints: {}, rank: {}, best: {}, test: {}, pity: {}, lost: {}, pole: 0, sound: true, music: true, slots: [null, null, null], team: [0, 1, 2], relay: {}, cam: 0 });
+  const fresh = () => ({ v: 1, name: '', money: 300, owned: Object.values(S.START), build: { ...S.START }, openBuild: { ...S.START, chassis: 'c3', body: 'b2', motor: 'm4', gear: 'g2', tire: 't2', roller: 'r3', battery: 'e2', extra: 'x1' }, customs: [], paints: {}, rank: {}, best: {}, test: {}, pity: {}, lost: {}, pole: 0, sound: true, music: true, slots: [null, null, null], team: [0, 1, 2], legs: {}, hold: null, relay: {}, cam: 0 });
   const defaults = fresh(), isObject = x => x !== null && typeof x === 'object' && !Array.isArray(x);
   let d = defaults;
   try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && j.v === 1) d = { ...defaults, ...j }; } catch (e) { /* 沒有存檔或無法讀取 */ }
@@ -23,7 +23,7 @@
   for (const key of ['best', 'test']) cleanRecords(key, n => Number.isFinite(n) && n > 0);
   for (const [k, v] of Object.entries(isObject(d.relay) ? d.relay : {})) if (!isObject(v) || !(Number.isFinite(v.best) && v.best > 0 || v.best === 0)) delete d.relay[k]; else d.relay[k] = { win: !!v.win, best: v.best };
   if (!isObject(d.relay)) d.relay = {};
-  if (!Array.isArray(d.team) || d.team.length !== 3 || d.team.some(n => ![-1, 0, 1, 2].includes(n))) d.team = [0, 1, 2]; // 接力隊伍：第幾個存檔格，-1 是目前這台
+  if (!Array.isArray(d.team) || d.team.length !== 3 || d.team.some(n => ![-1, 0, 1, 2, 3].includes(n))) d.team = [0, 1, 2]; // 接力隊伍：第幾個存檔格，-1 是目前這台，3 是這一棒專用的車
   for (const key of ['pity', 'lost']) cleanRecords(key, n => Number.isInteger(n) && n >= 0);
   const customs = list => (Array.isArray(list) ? list : []).slice(0, 3).map(cleanMotor).filter(Boolean);
   function cleanMotor(m) {
@@ -37,6 +37,9 @@
   // 三個存檔格：私人車可能還沒載入，車殼先留著 id，換上時才檢查
   const cleanSlot = x => isObject(x) && isObject(x.build) && Object.keys(S.PARTS).every(k => typeof x.build[k] === 'string' && x.build[k].length < 24) ? { build: Object.fromEntries(Object.keys(S.PARTS).map(k => [k, x.build[k]])), paint: Object.fromEntries(['color', 'stripe', 'accent'].map(k => [k, isObject(x.paint) && typeof x.paint[k] === 'string' && hex.test(x.paint[k]) ? x.paint[k] : S.find('body', x.build.body) ? stock(x.build.body)[k] : '#888888'])), motor: cleanMotor(x.motor) } : null;
   d.slots = [0, 1, 2].map(i => cleanSlot((Array.isArray(d.slots) ? d.slots : [])[i]));
+  { const g = isObject(d.legs) ? d.legs : {}; d.legs = Object.fromEntries(['open', 'own'].map(k => [k, [0, 1, 2].map(i => cleanSlot((Array.isArray(g[k]) ? g[k] : [])[i]))])); }
+  if (typeof d.relayFree !== 'boolean') d.relayFree = !Object.keys(d.rank).length; // 沒玩過單人的人，接力預設零件免費
+  if (isObject(d.hold) && isObject(d.hold.build) && isObject(d.hold.paints)) { d[d.hold.open ? 'openBuild' : 'build'] = d.hold.build; d.paints = d.hold.paints; } d.hold = null; // 改接力車改到一半關掉網頁：把原本的車還回來
   // 別人傳來的車也走這裡：不合法的值一律換回預設
   function cleanCar(c) {
     c = c || {}; const b = {}, src = c.build || {}, motor = cleanMotor(c.motor);
@@ -74,10 +77,21 @@
   const inSlot = (i, open) => { const x = d.slots[i], b = buildOf(open), p = myCar(open).paint; return !!x && Object.keys(S.PARTS).every(k => x.build[k] === b[k]) && ['color', 'stripe', 'accent'].every(k => x.paint[k] === p[k]); };
   const slotCar = i => { const x = d.slots[i]; return x && usable(x.build.body) ? cleanCar(x) : null; };
   // 接力賽用的車：沒買過的零件換成目前裝著的；格子是空的或車還不能用就回傳 null
-  function teamCar(n) {
-    if (n < 0) return myCar(false); const x = d.slots[n]; if (!x || !usable(x.build.body) || !owns(x.build.body)) return null; const b = {}, mine = m => d.customs.find(y => y.id === m); let motor = null;
+  const mode = open => open ? 'open' : 'own', legSrc = (n, open, leg) => n === 3 ? d.legs[mode(open)][leg] : d.slots[n];
+  function teamCar(n, open, leg) {
+    if (open) { const x = n < 0 ? null : legSrc(n, open, leg); if (n < 0) return myCar(true); if (!x || !usable(x.build.body)) return null; const b = {}; for (const k in S.PARTS) { const p = S.find(k, x.build[k]); b[k] = p && !p.star || k === 'motor' && x.motor ? x.build[k] : d.openBuild[k]; } return cleanCar({ build: b, motor: x.motor && b.motor === x.build.motor ? x.motor : d.customs.find(m => m.id === b.motor) || null, paint: x.paint }); } // 好友對戰「零件免費」：沒買過也能用，特別零件不能用
+    if (n < 0) return myCar(false); const x = legSrc(n, open, leg); if (!x || !usable(x.build.body) || !owns(x.build.body)) return null; const b = {}, mine = m => d.customs.find(y => y.id === m); let motor = null;
     for (const k in S.PARTS) b[k] = owns(x.build[k]) || k === 'motor' && mine(x.build[k]) ? x.build[k] : d.build[k]; motor = mine(b.motor) || null;
     return cleanCar({ build: b, motor, paint: x.paint });
+  }
+  /* 改某一棒的車：先把現在的車收起來，換上那一棒的車讓車庫改；改完存成這一棒專用，再把原本的車還回來。不會動到三個存檔格 */
+  function legOpen(leg, open) {
+    const n = d.team[leg], src = n < 0 ? null : legSrc(n, open, leg), c = teamCar(n, open, leg), key = open ? 'openBuild' : 'build'; d.hold = { open, build: { ...d[key] }, paints: JSON.parse(JSON.stringify(d.paints)) };
+    if (c) { const id = src && src.build.motor, b = { ...c.build }; if (b.motor === 'w0') b.motor = d.customs.some(m => m.id === id) ? id : n < 0 || !src ? d[key].motor : 'm1'; d[key] = b; d.paints[b.body] = { ...c.paint }; } save(); return JSON.stringify(myCar(open));
+  }
+  function legClose(leg, open, was) {
+    if (!d.hold) return; const b = buildOf(open), car = myCar(open), key = open ? 'openBuild' : 'build'; if (JSON.stringify(car) !== was) { d.legs[mode(open)][leg] = { build: { ...b }, paint: { ...car.paint }, motor: d.customs.find(m => m.id === b.motor) || null }; d.team[leg] = 3; }
+    d[key] = d.hold.build; d.paints = d.hold.paints; d.hold = null; if (d[key].motor[0] === 'w' && !d.customs.some(m => m.id === d[key].motor)) d[key].motor = 'm1'; save();
   }
   // 接力賽獎金：第一次贏拿全額，之後四成；輸了拿一成。回傳 { got, rec, up }
   function relayReward(key, base, win, time) { const r = d.relay[key] || { win: false, best: 0 }, up = win && !r.win, rec = time > 0 && (!r.best || time < r.best), got = Math.round(base * (up ? 1 : win ? 0.4 : 0.1) / 10) * 10; d.money += got; d.relay[key] = { win: r.win || win, best: rec ? time : r.best }; save(); return { got, rec, up }; }
@@ -113,5 +127,5 @@
     }
     save(); return { got, drop, cat: r.cat, miss: rank === 1 && !drop && had < 3 };
   }
-  window.STORE = { stars, allStars, bossOpen, bossLevel, bossEase, sureIn, bossReward, get d() { return d; }, save, stock, paint, unpaint, buildOf, myCar, cleanCar, specOf, lookOf, owns, buy, equip, saveSlot, loadSlot, inSlot, slotCar, teamCar, relayReward, addMotor, dropMotor, dropGuest, unlocked, prize, reward, WIND_COST, reset() { d = fresh(); save(); } };
+  window.STORE = { stars, allStars, bossOpen, bossLevel, bossEase, sureIn, bossReward, get d() { return d; }, save, stock, paint, unpaint, buildOf, myCar, cleanCar, specOf, lookOf, owns, buy, equip, saveSlot, loadSlot, inSlot, slotCar, teamCar, legOpen, legClose, relayReward, addMotor, dropMotor, dropGuest, unlocked, prize, reward, WIND_COST, reset() { d = fresh(); save(); } };
 })();

@@ -54,19 +54,22 @@
   const cleanName = s => String(s == null ? '' : s).replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, 8) || '玩家';
   const BOTS = ['電腦阿寶', '電腦小葉'];
   /* 事件：onroom(room)、onstart(info)、onsnap(from, snap)、ongone(id)、onresult(r)、onclose(原因) */
-  const VER = 11, OLD = '兩邊的遊戲版本不同，都重新整理網頁再試一次'; // 賽道或物理有改就加一，避免兩邊算出不同結果
+  const VER = 12, OLD = '兩邊的遊戲版本不同，都重新整理網頁再試一次'; // 賽道或物理有改就加一，避免兩邊算出不同結果
+  const cleanTeam = (t, car) => [0, 1, 2].map(i => STORE.cleanCar(Array.isArray(t) && t[i] || car)), isRelay = id => SIM.RELAYS.some(t => t.id === id);
+  // 接力的電腦隊伍：零件免費時派強的兩隊，用自己的車時派弱的兩隊
+  const squadOf = (n, open) => (open ? [2, 1] : [1, 0])[n % 2], squadCars = k => { const q = SIM.SQUADS[k]; return q.cars.map(x => STORE.cleanCar({ build: SIM.partIds(x.b), paint: { color: q.color, stripe: q.stripe, accent: '#ffd400' } })); };
   class Room {
     constructor(link) { this.link = link; this.offset = 0; this.cb = {}; link.onmsg = (f, m) => { try { this.msg(f, m); } catch (e) { console.warn('略過一則看不懂的訊息', e); } }; link.onleave = id => this.gone(id); }
-    static async host(link, name, car) {
+    static async host(link, name, car, team) {
       let code, err; for (let i = 0; i < 5; i++) { code = String(1000 + Math.floor(Math.random() * 9000)); try { await link.host(code); err = null; break; } catch (e) { err = e; if (e.type !== 'unavailable-id') break; } }
       if (err) throw new Error(err.type ? '開房失敗，等一下再試' : err.message);
       const r = new Room(link); r.isHost = true; r.me = link.id;
-      r.room = { ver: VER, code, track: 'shop', mode: 'open', phase: 'lobby', race: 0, champ: null, players: [{ id: r.me, name: cleanName(name), car: STORE.cleanCar(car), ready: true, wins: 0, bot: false }] }; return r;
+      r.room = { ver: VER, code, track: 'shop', mode: 'open', phase: 'lobby', race: 0, champ: null, players: [{ id: r.me, name: cleanName(name), car: STORE.cleanCar(car), team: cleanTeam(team, car), ready: true, wins: 0, bot: false }] }; return r;
     }
-    static async join(link, code, name, car) {
+    static async join(link, code, name, car, team) {
       await link.join(code); const r = new Room(link); r.me = link.id; r.host = link.hostId;
       const first = wait(new Promise((ok, no) => { r.first = ok; r.refuse = no; }), 8000, '房主沒有回應');
-      link.send(r.host, { t: 'hello', ver: VER, name: cleanName(name), car }); await first; for (let i = 0; i < 6; i++) setTimeout(() => link.send(r.host, { t: 'ping', at: Date.now() }), i * 250); return r;
+      link.send(r.host, { t: 'hello', ver: VER, name: cleanName(name), car, team }); await first; for (let i = 0; i < 6; i++) setTimeout(() => link.send(r.host, { t: 'ping', at: Date.now() }), i * 250); return r;
     }
     get self() { return this.room.players.find(p => p.id === this.me); }
     now() { return Date.now() + this.offset; } // 房主時鐘
@@ -82,10 +85,10 @@
           const bot = R.players.findIndex(x => x.bot);
           if (R.phase !== 'lobby' || (R.players.length >= 3 && bot < 0)) { this.link.send(from, { t: 'no', why: R.phase !== 'lobby' ? '這個房間正在比賽，等他們跑完再進來' : '房間滿了，一場最多 3 人' }); return this.link.kick(from); }
           if (R.players.length >= 3) R.players.splice(bot, 1);
-          R.players.push({ id: from, name: cleanName(m.name), car: STORE.cleanCar(m.car), ready: false, wins: 0, bot: false }); return this.push();
+          R.players.push({ id: from, name: cleanName(m.name), car: STORE.cleanCar(m.car), team: cleanTeam(m.team, m.car), ready: false, wins: 0, bot: false }); return this.push();
         }
         if (!p) return;
-        if (m.t === 'car' && R.phase === 'lobby') { p.car = STORE.cleanCar(m.car); p.ready = false; this.push(); }
+        if (m.t === 'car' && R.phase === 'lobby') { p.car = STORE.cleanCar(m.car); p.team = cleanTeam(m.team, m.car); p.ready = false; this.push(); }
         if (m.t === 'ready' && R.phase === 'lobby') { p.ready = !!m.v; this.push(); }
         if (m.t === 'snap') { for (const q of R.players) if (q.id !== from && q.id !== this.me && !q.bot) this.link.send(q.id, { t: 'snap', from, a: m.a }); this.fire('onsnap', from, m.a); }
       } else if (from === this.host) {
@@ -98,24 +101,24 @@
       }
     }
     read(r) { // 房主傳來的房間也要檢查
-      if (!r || !Array.isArray(r.players) || !SIM.TRACKS.some(t => t.id === r.track)) return null;
-      return { code: String(r.code).slice(0, 4), track: r.track, mode: r.mode === 'own' ? 'own' : 'open', phase: r.phase === 'race' ? 'race' : 'lobby', race: r.race | 0, champ: r.champ ? String(r.champ) : null, players: r.players.slice(0, 3).map(p => ({ id: String(p.id), name: cleanName(p.name), car: STORE.cleanCar(p.car), ready: !!p.ready, wins: p.wins | 0, bot: !!p.bot })) };
+      if (!r || !Array.isArray(r.players) || !SIM.trackOf(r.track)) return null;
+      return { code: String(r.code).slice(0, 4), track: r.track, mode: r.mode === 'own' ? 'own' : 'open', phase: r.phase === 'race' ? 'race' : 'lobby', race: r.race | 0, champ: r.champ ? String(r.champ) : null, players: r.players.slice(0, 3).map(p => ({ id: String(p.id), name: cleanName(p.name), car: STORE.cleanCar(p.car), team: cleanTeam(p.team, p.car), ready: !!p.ready, wins: p.wins | 0, bot: !!p.bot })) };
     }
     gone(id) {
-      if (!this.isHost) { if (id === this.host) this.fire('onclose', '房主離開了，房間已關閉'); return; }
+      if (!this.isHost) { if (id === this.host) { if (this.refuse) this.refuse(new Error('房主離開了，房間已關閉')); this.fire('onclose', '房主離開了，房間已關閉'); } return; }
       const n = this.room.players.length; this.room.players = this.room.players.filter(p => p.id !== id); if (this.room.players.length === n) return;
       this.fire('ongone', id); this.push();
     }
-    setCar(car) { if (this.isHost) { this.self.car = STORE.cleanCar(car); this.push(); } else this.link.send(this.host, { t: 'car', car }); }
+    setCar(car, team) { if (this.isHost) { this.self.car = STORE.cleanCar(car); this.self.team = cleanTeam(team, car); this.push(); } else this.link.send(this.host, { t: 'car', car, team }); }
     setReady(v) { if (!this.isHost) this.link.send(this.host, { t: 'ready', v }); }
     set(k, v) { if (!this.isHost) return; this.room[k] = v; if (k === 'mode') this.tuneBots(); if (k === 'mode') this.room.players.forEach(p => { if (p.id !== this.me && !p.bot) p.ready = false; }); this.push(); }
-    nextTrack() { if (!this.isHost) return; const l = SIM.TRACKS, i = l.findIndex(t => t.id === this.room.track); this.room.track = l[(i + 1) % l.length].id; this.tuneBots(); this.push(); }
+    setTrack(id) { if (!this.isHost || this.room.phase !== 'lobby' || !SIM.trackOf(id)) return; this.room.track = id; this.tuneBots(); this.push(); }
     addBot() {
       const R = this.room; if (!this.isHost || R.players.length >= 3) return; const name = BOTS.find(n => !R.players.some(p => p.name === n));
       R.players.push({ id: 'bot' + Math.random().toString(36).slice(2, 7), name, car: null, ready: true, wins: 0, bot: true }); this.tuneBots(); this.push();
     }
     removeBot(id) { if (!this.isHost) return; this.room.players = this.room.players.filter(p => !(p.bot && p.id === id)); this.push(); }
-    tuneBots() { let n = 0; for (const p of this.room.players) if (p.bot) { const r = SIM.botFor(this.room.track, n++, this.room.mode === 'open'); p.car = STORE.cleanCar({ build: r.build, paint: { color: r.color, stripe: r.stripe, accent: '#ffd400' } }); } }
+    tuneBots() { let n = 0; for (const p of this.room.players) if (p.bot) { if (isRelay(this.room.track)) { p.team = squadCars(squadOf(n++, this.room.mode === 'open')); p.car = p.team[0]; continue; } const r = SIM.botFor(this.room.track, n++, this.room.mode === 'open'); p.car = STORE.cleanCar({ build: r.build, paint: { color: r.color, stripe: r.stripe, accent: '#ffd400' } }); } }
     canStart() { return this.isHost && this.room.phase === 'lobby' && this.room.players.length > 1 && this.room.players.every(p => p.ready); }
     start() {
       if (!this.canStart()) return; const R = this.room; this.tuneBots(); if (R.champ) { R.champ = null; R.race = 0; R.players.forEach(p => { p.wins = 0; }); }
@@ -130,5 +133,5 @@
     }
     leave() { this.cb = {}; this.link.close(); }
   }
-  window.NET = { Room, cleanName, link: kind => kind === 'local' ? new LocalLink() : new PeerLink() };
+  window.NET = { Room, cleanName, isRelay, squadOf, squadCars, link: kind => kind === 'local' ? new LocalLink() : new PeerLink() };
 })();

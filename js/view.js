@@ -120,7 +120,10 @@
       // 空中旋轉：估算還有多久落地，剛好轉滿一圈
       if (!e.spin || !c.air || calm.matches) { m.airT = 0; return; }
       m.airT = (m.airT || 0) + dt; let y = c.y, vy = c.vy, s = c.s, left = 0; while (left < 2 && y > S.ground(this.race.T, c.slot, s)) { vy -= 45 * e.g / 60; y += vy / 60; s += c.v / 60; left += 1 / 60; }
-      if (m.airT + left > 0.22) { const a = S.ease(m.airT / (m.airT + left)) * Math.PI * 2; m.rotation.x = a; m.position.y += 0.2 * (1 - Math.cos(a)); }
+      if (m.airT + left > 0.22) { // 子彈式翻滾，落地剛好轉正；同一個龍捲風包著車
+        const all = m.airT + left, a = S.ease(m.airT / all) * Math.PI * 2 * Math.max(1, Math.round(all / 0.3)), up = 0.25, th = m.rotation.y; m.rotation.x = a; m.position.x -= Math.sin(th) * up * Math.sin(a); m.position.z -= Math.cos(th) * up * Math.sin(a); m.position.y += up * (1 - Math.cos(a));
+        const d = this.moves.set[i]; if (d) this.moves.drill(d, m.position.x + Math.sin(th) * up * Math.sin(a), m.position.y + up * Math.cos(a), m.position.z + Math.cos(th) * up * Math.sin(a), th, m.rotation.z, Math.min(1, m.airT * 8), dt);
+      }
     }
     camera() {
       const r = this.race, i = r.mine < 0 ? 0 : r.mine, c = r.cars[i], T = r.T, lane = T.open ? this.camD = this.camD == null ? c.slot : this.camD + (c.slot - this.camD) * 0.12 : c.slot, p = S.flying(c) && S.flyPose(T, c) || S.pose(T, T.line && this.camMode===0 ? lane*(this.cam.aspect<.8?.12:.34) : lane, c.s, S.laneOf(c.slot)), x = p.x, z = -p.y, dx = Math.cos(p.th), dz = -Math.sin(p.th), tall = this.cam.aspect < 0.8; let to, look;

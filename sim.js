@@ -94,12 +94,12 @@
     k6: { name: '絕招', color: '#ff4a55', dur: 5.5, tail: 1.5, steady: true, hold: 1.6, stab: 5, turn: { hold: 1.6, cl: 0, push: 6.5, stab: 5 }, note: '彎道裡越跑越快又不會甩出去，直線沒有效果' },
     k5: { name: '絕招', color: '#35d0ff', dur: 5, tail: 1.6, steady: true, fs: 1.15, hold: 1.5, stab: 6, warp: { far: 40, cap: 24, v: 1.15 }, note: '捲起龍捲風離開跑道，直接飛到另一段落地。看準綠色落點再按，沒近路只會小飛一段；迴圈不能跳過' },
     k9: { name: '絕招', color: '#ffb52e', dur: 5.5, tail: 1.3, steady: true, fs: 1.3, vm: 1.06, hold: 1.5, stab: 6, wall: true, note: '貼著側牆跑，彎道全部變成直線，也不怕跳台。連續彎前按最划算' },
-    k4: { name: '絕招', color: '#5f9bff', dur: 6.5, tail: 1.5, steady: true, look: true, fs: 1.15, vm: 1.25, hold: 1.4, stab: 6, rise: { p0: 8, p: 10, max: 26 }, note: '直線越長衝得越快，快到彎道才自動收招。長直線的起點按最好' },
+    k4: { name: '絕招', color: '#5f9bff', dur: 5, tail: 1.6, steady: true, fs: 1.45, vm: 1.06, hold: 1.45, stab: 6, warp: { far: 32, cap: 17, v: 1.45 }, note: '捲著龍捲風低空鑽過去，飛得近但是速度快。看準綠色落點再按；迴圈不能跳過' },
     k7: { name: '絕招', color: '#7dffb0', dur: 9, tail: 1.5, steady: true, look: true, fs: 1.28, vm: 1.04, hold: 1.3, cl: 0.6, stab: 8, guard: true, note: '算好前面的路線，發動中怎麼跑都不會出軌。難跑的路段前按' },
-    k8: { name: '絕招', color: '#3fe0a0', dur: 7, tail: 1.5, steady: true, look: true, fs: 1.1, hold: 1.6, stab: 5, cl: 0.2, drift: { v0: 1.2, v: 3.6, max: 4.5 }, note: '甩尾過彎時集氣，出彎一次放出來。彎越長，衝得越猛' },
-    k12: { name: '絕招', color: '#ffe14d', dur: 6, tail: 1.4, steady: true, look: true, fs: 1.12, hold: 1.6, stab: 5, cl: 0.3, cut: 1.3, note: '像閃電一樣切過彎道內側，彎道的路程變短。連續彎前按最划算' },
-    k13: { name: '絕招', color: '#ff5a3c', dur: 6, tail: 1.4, steady: true, look: true, fs: 1.35, vm: 1.08, hold: 1.4, stab: 6, bite: 4, note: '每超過一台車就再加速一次。緊跟在別人後面時按最好' },
-    k10: { name: '絕招', color: '#ff8a3c', dur: 4.6, tail: 1.6, steady: true, look: true, fs: 1.5, vm: 1.1, hold: 1.4, stab: 6, push: 2, down: true, note: '噴射加速，跑得越快抓地越強，彎道也全速通過' },
+    k8: { name: '絕招', color: '#3fe0a0', dur: 6.5, tail: 1.5, steady: true, look: true, fs: 1.25, vm: 1.08, hold: 1.8, cl: 0.1, stab: 7, note: '下壓力全開，速度再快過彎也不掉速，直線照樣快' },
+    k12: { name: '絕招', color: '#ffe14d', dur: 6, tail: 1.4, steady: true, look: true, fs: 1.1, hold: 1.6, stab: 7, cl: 0.3, cut: 1.18, kick: 1.5, note: '切內線之外，每進一個彎還會像通電一樣再加速，起伏路段也穩' },
+    k13: { name: '絕招', color: '#ff5a3c', dur: 6, tail: 1.4, steady: true, look: true, fs: 1.35, vm: 1.08, hold: 1.5, stab: 6, cl: 0.4, cut: 1.14, bite: 4, note: '切內線追上去，每超過一台車就再加速一次。緊跟在別人後面時按最好' },
+    k10: { name: '絕招', color: '#ff8a3c', dur: 5, tail: 1.3, steady: true, fs: 1.4, vm: 1.08, hold: 1.5, stab: 14, wall: true, guard: true, note: '開上側牆從外側超車，彎道變成直線。車身超硬，發動中怎麼撞都不會飛出去' },
     k14: { name: '絕招', color: '#8fc4ff', dur: 3.4, tail: 1.4, steady: true, look: true, fs: 1.3, vm: 1.1, hold: 1.4, stab: 6, blast: 11, foe: { kind: 'back', near: 0, far: 18, t: 2 }, note: '往後面開一砲，自己往前衝，後面的車會變慢' },
     k15: { name: '絕招', color: '#5ad8ff', dur: 7, tail: 1.5, steady: true, look: true, fs: 1.15, vm: 1.03, cd: 0.7, hold: 1.3, stab: 13, turn: { fs: 1.1, hold: 1.6, cl: 0.4, stab: 13 }, both: true, glide: 5, note: '車身自動變形：直線破風、彎道抓地、空中滑翔，什麼路都快' },
     k16: { name: '絕招', color: '#b08cff', dur: 5.5, tail: 1.5, steady: true, look: true, fs: 1.4, vm: 1.05, hold: 1.35, stab: 5, foe: { kind: 'trail', t: 0.9 }, note: '一路灑下黑沙，後面的車開進來會打滑變慢' },
@@ -109,7 +109,7 @@
     k19: { name: '絕招', color: '#58a8ff', dur: 5, tail: 1.6, steady: true, look: true, fs: 2.1, vm: 1.25, hold: 1.4, stab: 9, charge: true, note: '比賽中一直存電，越晚按越強，跑完七成就存滿' },
     k20: { name: '絕招', color: '#ffd23c', dur: 6, tail: 1.5, steady: true, look: true, fs: 1.45, vm: 1.06, hold: 2.2, stab: 12, cl: 0.6, glue: true, note: '影子搭檔和自己合體，牢牢吸住賽道，跳台也不會飛起來' },
     k21: { name: '絕招', color: '#e8a84a', dur: 7, tail: 1.5, steady: true, look: true, fs: 1.28, hold: 1.4, stab: 14, rough: 11, note: '掀起沙暴，上坡、跳台、顛簸路面都不減速，反而加速' },
-    k11: { name: '絕招', color: '#ffd12e', dur: 7.5, tail: 1.5, steady: true, fs: 1.1, hold: 1.6, stab: 5, kick: 3.4, note: '每進一個彎就加速，而且抓得很穩，連續彎最強' }
+    k11: { name: '絕招', color: '#ffd12e', dur: 6.5, tail: 1.4, steady: true, look: true, fs: 1.12, hold: 1.6, stab: 5, cl: 0.3, cut: 1.3, note: '像閃電一樣切過彎道內側，走最短的路線。連續彎前按最划算' },
   };
   for (const id in SKILLS) { const k = SKILLS[id]; k.id = id; k.tail = k.tail || 0; k.turn = k.turn ? { ...PLAIN, ...k.turn } : null; for (const n in PLAIN) if (!(n in k)) k[n] = PLAIN[n]; k.after = { ...PLAIN, hold: k.hold, stab: k.stab, cl: k.cl, g: k.g }; }
   for (const p of PARTS.body.items.concat(PARTS.body.guest)) p.sk = SKILLS[p.id] || SKILLS[p.as]; // 還沒有專屬絕招的私人車，先用代用車的
@@ -343,7 +343,6 @@
   function liveFx(T, c, k, i) {
     const e = c.sp.sk, fx = fxOf(c, k); if (!MAIN(c)) return fx;
     if (e.charge) return { ...fx, fs: 1 + (e.fs - 1) * c.skK, vm: 1 + (e.vm - 1) * c.skK };
-    if (e.rise) return { ...fx, push: k || !c.skN ? 0 : Math.min(e.rise.max, e.rise.p0 + e.rise.p * c.skK) };
     if (e.glide && c.air) return { ...fx, push: e.glide, g: 0.85 };
     if (e.rough && 'HTB'.includes(T.kind[i])) return { ...fx, push: e.rough };
     if (e.lock && c.skK > 0) return { ...fx, push: e.lock.push };
@@ -361,8 +360,6 @@
     if (e.charge && !c.skN) { c.skN = 1; c.skK = 0.35 + 0.65 * Math.min(1, legU(T, c) / 0.7); }
     if (e.foe && e.foe.kind === 'trail' && !c.skN) { c.skN = 1; c.skK = progress(T, c); }
     if (e.slam && !c.skN && e.dur - c.sk >= e.slam.at) { c.skN = 1; c.v += e.slam.v; }
-    if (e.rise) { if (k) { if (c.skN) c.sk = e.tail; else c.sk += dt; } else { c.skN = 1; c.skK += dt; } } // 彎道裡按的，出彎才開始
-    if (e.drift) { if (k) { c.skK = Math.min(2, c.skK + dt); } else if (c.skK > 0) { c.v += Math.min(e.drift.max, e.drift.v0 + e.drift.v * c.skK); c.skK = 0; c.skN++; } }
   }
   // 被別人的絕招干擾：只會變慢。迴圈前面不減速，不然會從上面掉下來
   const slowed = (T, c, q) => c.slow > 0 && !T.loops.some(l => (l.s + l.len - q + T.len) % T.len < l.len + 45);
@@ -448,8 +445,8 @@
     let a = -sp.cd * fx.cd * c.v * c.v / sp.mass + fx.push + (c.tow || 0);
     if (c.sk > sp.sk.tail && sp.sk.kick) { if (k && k !== c.skK) { c.skN++; c.v += Math.min(sp.sk.kick, Math.max(0, cornerV(sp, k, den, 1.2) - c.v)); } c.skK = k; }
     if (c.sk > 0 && sp.sk.steady && !wall) { // 過彎類絕招：發動中不超過抓地上限，收招時連前面的彎也先減好速
-      const late = c.sk <= sp.sk.tail, most = late ? 0.95 : es.down ? 1e9 : es.glue ? 1.9 : 1.25; let lim = k ? cornerV(sp, k, den, most) : 1e9;
-      if (es.look) { lim = Math.min(lim, ahead(T, c, q, o, most)); if (c.v > lim) { brake = true; if (es.rise && main && c.skN && c.skK > 0.3) c.sk = es.tail; } }
+      const late = c.sk <= sp.sk.tail, most = late ? 0.95 : es.glue ? 1.9 : 1.25; let lim = k ? cornerV(sp, k, den, most) : 1e9;
+      if (es.look) { lim = Math.min(lim, ahead(T, c, q, o, most)); if (c.v > lim) brake = true; }
       else if (late) for (let d = 1; d <= 9; d += 2) { const z = locate(T, q + d)[0]; if (T.k[z]) lim = Math.min(lim, cornerV(sp, T.k[z], 1 - T.k[z] * o, 0.95) + d * 0.5); }
       if (c.v > lim) { if (!brake) a -= 16; if (late && k && c.sk < 0.05) c.sk = 0.05; }
     }
@@ -461,7 +458,7 @@
       if (holding) a -= 5;
     }
     c.bat = Math.max(0, c.bat - sp.draw * (T.line ? HILL.drain * Math.max(0.5, 1 + HILL.use * g0) : 1) * dt / sp.cap);
-    const lat = c.v * c.v * Math.abs(k) / den, hold = sp.hold * (T.line ? HILL.hold : 1) * fx.hold * (holding ? 1.35 : 1) + (main && es.down ? lat * 0.9 : 0) + (T.bank ? sp.hold * HILL.grip * Math.min(1, Math.abs(T.bank[i]) / 0.42) : 0), gap = c.y - ground(T, c.slot, q);
+    const lat = c.v * c.v * Math.abs(k) / den, hold = sp.hold * (T.line ? HILL.hold : 1) * fx.hold * (holding ? 1.35 : 1) + (T.bank ? sp.hold * HILL.grip * Math.min(1, Math.abs(T.bank[i]) / 0.42) : 0), gap = c.y - ground(T, c.slot, q);
     c.load = lat / hold;
     const fly = c.sk > 0 && c.air && (sp.sk.hop || es.glide || es.rough); // 絕招飛行中，不受彎道影響
     if (fly && sp.sk.hop && c.skN === 1) a += sp.sk.jet;

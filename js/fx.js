@@ -37,33 +37,21 @@
   const bolt = (g, color, n) => { const l = new T3.BufferGeometry(); l.setAttribute('position', new T3.Float32BufferAttribute(new Float32Array(n * 6), 3)); const o = new T3.LineSegments(l, new T3.LineBasicMaterial({ color: lin(color), transparent: true, depthWrite: false, toneMapped: false })); o.frustumCulled = false; o.visible = false; g.add(o); return o; };
 
   const FX = {
-    k4(g, col) { // 越衝越長的光錐
-      const cone = mesh(new T3.CylinderGeometry(0.02, 0.5, 1, 20, 1, true).rotateZ(-Math.PI / 2).translate(0.5, 0, 0), mat(col, 0.35)), box = new T3.Group(), rib = [-0.3, 0.3].map(z => [z, new Ribbon(g, col, 40, { w: 0.05, y: 0.12, life: 0.9 })]); box.add(cone); g.add(box);
-      return (c, m, dt, on) => { const k = on && c.skN ? Math.min(1, c.skK / 1.8) : 0; box.visible = k > 0; follow(box, m); cone.position.set(-0.5 - k * 0.6, 0.22, 0); cone.scale.set(1.2 + k * 0.9, 0.7 + k * 0.5, 0.9 + k * 0.5); cone.material.opacity = 0.12 + 0.3 * k; for (const [z, r] of rib) { if (k > 0.1) r.add(...local(m, -0.6, 0, z), m.th, 0.03 + k * 0.06); r.tick(dt); } };
-    },
     k7(g, col, v) { // 前面的路線亮出來
       const N = 14, d = Array.from({ length: N }, () => { const o = mesh(new T3.RingGeometry(0.09, 0.3, 3, 1).rotateX(-Math.PI / 2), mat(col, 0.9)); g.add(o); return o; });
       return (c, m, dt, on) => d.forEach((o, i) => { const T = v.race.T, run = calm.matches ? 0 : v.time * 4 % 1.3, s = c.s + 1.2 + i * 1.3 - run; o.visible = on && s < T.len && !S.loopAt(T, s); if (!o.visible) return; const p = S.pose(T, c.slot, s); o.position.set(p.x, p.h + 0.1, -p.y); o.rotation.set(0, p.th, p.pit || 0); o.material.opacity = 0.95 * (1 - i / N); });
     },
-    k8(g, col) { // 車尾外甩，後面拖著漩渦
-      const rings = [0, 1, 2].map(i => { const o = mesh(new T3.TorusGeometry(0.34 + i * 0.14, 0.022, 6, 40, Math.PI * 1.5), mat(col, 0.8)); g.add(o); return o; }), smoke = new Puffs(g, ['#ffffff', col], 40, { life: 0.7, size: 0.35, grow: 1.6, rise: 0.5, alpha: 0.5 }); let yaw = 0, boost = 0, was = 0;
-      return (c, m, dt, on, T, k) => { const want = on && k ? -Math.sign(k) * 0.62 : 0; yaw += (want - yaw) * Math.min(1, dt * 7); m.rotation.y -= yaw; if (c.skN > was) boost = 0.5; was = c.skN; boost = Math.max(0, boost - dt); const pow = on ? Math.min(1, 0.25 + c.skK * 0.6 + boost * 2) : 0; rings.forEach((o, i) => { o.visible = pow > 0; o.position.set(...local(m, -0.75 - i * 0.28 - boost, 0.3, 0)); o.rotation.set(0, m.th + Math.PI / 2, calm.matches ? 0 : o.rotation.z + dt * (14 - i * 3)); o.scale.setScalar(0.6 + pow * 0.7); o.material.opacity = 0.85 * pow; }); if (on && k) smoke.rate(dt, 45, () => smoke.emit(...local(m, -0.5, 0.1, (Math.random() - 0.5) * 0.7), ...drag(c, m, 0.72))); smoke.tick(dt); };
-    },
-    k11(g, col) { // 車身左右抽動，帶電光
-      const b = bolt(g, col, 18), b2 = bolt(g, '#ffffff', 18); let n = 0;
-      return (c, m, dt, on, T, k) => { b.visible = b2.visible = on; if (!on) return; if (k && !calm.matches) m.rotation.y += Math.sin(c.t * 17) * 0.22 + Math.sign(k) * 0.2; if (n++ % 4) return; for (const o of [b, b2]) { const P = o.geometry.attributes.position; let a = local(m, -0.6, 0.25, 0); for (let i = 0; i < 18; i++) { if (i % 6 === 0) a = local(m, -0.5, 0.2, (Math.random() - 0.5) * 0.7); const j = i % 6 + 1, e = local(m, -0.5 - j * 0.28, 0.1 + Math.random() * 0.5, (Math.random() - 0.5) * 1); P.setXYZ(i * 2, ...a); P.setXYZ(i * 2 + 1, ...e); a = e; } P.needsUpdate = true; } };
-    },
-    k12(g, col) { // 切內線，身後留下鋸齒電光
+    k11(g, col) { // 切內線，身後留下鋸齒電光
       const r = new Ribbon(g, col, 60, { w: 0.07, y: 0.14, life: 1.1, alpha: 0.95 }), w = new Ribbon(g, '#ffffff', 60, { w: 0.025, y: 0.16, life: 0.9 }); let z = 0, at = 0, side = 1;
       return (c, m, dt, on, T, k) => { const want = on && k && !T.open ? -Math.sign(k) * 0.34 : 0; z += (want - z) * Math.min(1, dt * 10); const p = local(m, 0, 0, z); m.position.set(...p); if (on) { at += c.v * dt; if (at > 0.7) { at = 0; side = -side; const q = local(m, -0.5, 0, side * 0.2); r.q.length && Math.hypot(r.q[0][0] - q[0], r.q[0][2] - q[2]) > 6 && (r.q = [], w.q = []); r.add(...q, m.th); w.add(...q, m.th); } } r.tick(dt); w.tick(dt); };
     },
+    k12(g, col) { // 切內線，全身帶電光
+      const b = bolt(g, col, 18), b2 = bolt(g, '#ffffff', 18); let n = 0, z = 0;
+      return (c, m, dt, on, T, k) => { z += ((on && k && !T.open ? -Math.sign(k) * 0.34 : 0) - z) * Math.min(1, dt * 10); m.position.set(...local(m, 0, 0, z)); b.visible = b2.visible = on; if (!on) return;  if (n++ % 4) return; for (const o of [b, b2]) { const P = o.geometry.attributes.position; let a = local(m, -0.6, 0.25, 0); for (let i = 0; i < 18; i++) { if (i % 6 === 0) a = local(m, -0.5, 0.2, (Math.random() - 0.5) * 0.7); const j = i % 6 + 1, e = local(m, -0.5 - j * 0.28, 0.1 + Math.random() * 0.5, (Math.random() - 0.5) * 1); P.setXYZ(i * 2, ...a); P.setXYZ(i * 2 + 1, ...e); a = e; } P.needsUpdate = true; } };
+    },
     k13(g, col) { // 蛇形走位，咬到時前方咬合
       const r = new Ribbon(g, col, 70, { w: 0.17, y: 0.05, life: 1, alpha: 0.75 }), bone = new Ribbon(g, '#ffe9b0', 70, { w: 0.05, y: 0.07, life: 0.9, alpha: 0.8 }), jaw = [1, -1].map(s => { const b = new T3.Group(); for (let i = -1; i <= 1; i += 2) { const t = mesh(new T3.ConeGeometry(0.09, 0.42, 8), mat('#fff3d0', 0.95)); t.position.set(0.75, s * 0.3, i * 0.18); t.rotation.z = s > 0 ? Math.PI : 0; b.add(t); } g.add(b); return b; }); let z = 0, was = 0, bite = 9;
-      return (c, m, dt, on, T) => { const a = calm.matches ? 0 : Math.sin(c.t * 9), want = on && !c.air ? a * (T.open ? 0.35 : 0.2) : 0; z += (want - z) * Math.min(1, dt * 14); m.position.set(...local(m, 0, 0, z)); if (on && !calm.matches) m.rotation.y -= Math.cos(c.t * 9) * 0.16; if (on) { const p = local(m, -0.5, 0, 0); r.add(...p, m.th); bone.add(...p, m.th); } r.tick(dt); bone.tick(dt); if (c.skN > was) bite = 0; was = c.skN; bite += dt; jaw.forEach((b, i) => { b.visible = bite < 0.45; follow(b, m); b.position.y += 0.2 + (i ? -1 : 1) * Math.max(0, 0.28 - bite * 1.6); }); };
-    },
-    k10(g, col) { // 兩道尾焰和壓地的風
-      const fl = [-0.16, 0.16].flatMap(z => [[col, 0.13, 1.5], ['#fff6d8', 0.07, 0.9]].map(([c, r, l]) => { const o = mesh(new T3.ConeGeometry(r, l, 14, 1, true).rotateZ(Math.PI / 2).translate(-l / 2, 0, 0), mat(c, 0.9)); o.userData = { z }; g.add(o); return o; })), press = mesh(flatRing(0.8, 1), mat('#ffffff', 0.5)); g.add(press);
-      return (c, m, dt, on) => { for (const o of fl) { o.visible = on; if (!on) continue; o.position.set(...local(m, -0.62, 0.24, o.userData.z)); o.rotation.set(0, m.th, m.rotation.z); o.scale.set(0.8 + c.v / 45 + (calm.matches ? 0 : Math.random() * 0.35), 1, 1); } press.visible = on; if (on) { const u = calm.matches ? 0.5 : 1 - c.t * 2.5 % 1; press.position.set(m.position.x, m.position.y + 0.04, m.position.z); press.scale.set(0.5 + u, 1, 0.4 + u * 0.7); press.material.opacity = 0.55 * (1 - u); m.position.y -= 0.02; } };
+      return (c, m, dt, on, T, k) => { const a = calm.matches ? 0 : Math.sin(c.t * 9), want = on && !c.air ? k && !T.open ? -Math.sign(k) * 0.3 : a * (T.open ? 0.35 : 0.2) : 0; z += (want - z) * Math.min(1, dt * 14); m.position.set(...local(m, 0, 0, z)); if (on && !calm.matches) m.rotation.y -= Math.cos(c.t * 9) * 0.16; if (on) { const p = local(m, -0.5, 0, 0); r.add(...p, m.th); bone.add(...p, m.th); } r.tick(dt); bone.tick(dt); if (c.skN > was) bite = 0; was = c.skN; bite += dt; jaw.forEach((b, i) => { b.visible = bite < 0.45; follow(b, m); b.position.y += 0.2 + (i ? -1 : 1) * Math.max(0, 0.28 - bite * 1.6); }); };
     },
     k14(g, col) { // 往後打出三道氣環
       const w = [0, 1, 2].map(i => new Wave(g, i % 2 ? '#ffffff' : col, new T3.TorusGeometry(0.5, 0.06, 8, 36).rotateY(Math.PI / 2), { t: 0.9, from: 0.5, to: 2.6 })), puff = new Puffs(g, '#eaf3ff', 30, { life: 0.8, size: 0.5, grow: 2, alpha: 0.32, spread: 1.2 }); let was = false, at = 9, dir = [0, 0], n = 3;

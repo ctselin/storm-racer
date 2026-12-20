@@ -28,7 +28,7 @@
     constructor(view) { this.v = view; this.best = null; this.n = 0; this.set = []; view.race.entrants.forEach((e, i) => this.swap(i)); }
     // 第 i 隊換了車（接力），或一開始建立
     swap(i) {
-      const v = this.v, sc = v.stage.scene, k = v.race.entrants[i].spec.sk, drop = o => { if (o) { sc.remove(o); v.free(o); } }; drop(this.set[i]); const o = this.set[i] = k.warp ? tornado(k.color) : k.wall ? band(k.color) : null; if (o) sc.add(o);
+      const v = this.v, sc = v.stage.scene, k = v.race.entrants[i].spec.sk, drop = o => { if (o) { sc.remove(o); v.free(o); } }; drop(this.set[i]); const o = this.set[i] = k.warp || k.spin ? tornado(k.color) : k.wall ? band(k.color) : null; if (o) sc.add(o);
       if (i === v.race.mine) { drop(this.target); this.target = null; this.best = null; if (k.warp) { this.target = target(); sc.add(this.target); } }
     }
     // 現在按下去會飛到哪裡（只算自己的車，每 6 格畫面算一次）
@@ -40,13 +40,22 @@
     // 回傳 true 表示車子位置已經由這裡決定
     place(i, dt) {
       const v = this.v, r = v.race, c = r.cars[i], m = v.models[i], o = this.set[i]; if (!o) return false; const sk = c.sp.sk;
+      if (sk.spin) { if (o.visible && !o.userData.on) this.fade(o, dt); o.userData.on = false; return false; }
       if (sk.warp) {
-        const f = S.flying(c) && S.flyPose(r.T, c); if (!f) { if (o.visible) { o.userData.fade = (o.userData.fade || 1) - dt * 2.5; if (o.userData.fade <= 0) o.visible = false; else { o.scale.x = o.scale.z = 1 + (1 - o.userData.fade) * 1.5; this.dim(o, o.userData.fade); o.rotation.y -= dt * 14; } } return false; }
-        c.err = 0; m.visible = true; const spin = calm.matches ? 0 : S.ease(f.u) * Math.PI * 2 * Math.max(1, Math.round(f.plan.len / 11)); m.rotation.set(calm.matches ? 0 : Math.sin(f.u * Math.PI) * 0.25, f.th + spin, Math.cos(f.u * Math.PI) * 0.35); m.position.set(f.x, f.h, -f.y);
-        for (const w of m.wheels || []) w.rotation.z -= 0.6; const low = f.plan.a.h + (f.plan.b.h - f.plan.a.h) * f.u; o.visible = true; o.userData.fade = 1; this.dim(o, Math.min(1, f.u * 8)); o.position.set(f.x, low, -f.y); const tall = Math.max(0.5, f.h - low + 0.35); o.scale.set(0.75 + tall * 0.12, tall, 0.75 + tall * 0.12); if (!calm.matches) o.rotation.y -= dt * 14; return true;
+        const f = S.flying(c) && S.flyPose(r.T, c); if (!f) { if (o.visible) this.fade(o, dt); return false; }
+        // 像子彈一樣：沿著車頭到車尾的軸翻滾，往前鑽。繞車身中心轉（離車底 0.25），落地時剛好轉回正面
+        const turns = Math.max(2, Math.round(f.plan.len / 5)), roll = calm.matches ? 0 : f.u * Math.PI * 2 * turns, up = 0.25, pitch = Math.cos(f.u * Math.PI) * 0.35, side = -up * Math.sin(roll), rise = up * (1 - Math.cos(roll));
+        c.err = 0; m.visible = true; m.rotation.set(roll, f.th, pitch); m.position.set(f.x + Math.sin(f.th) * side, f.h + rise, -f.y + Math.cos(f.th) * side);
+        for (const w of m.wheels || []) w.rotation.z -= 0.6; this.drill(o, f.x, f.h + up, -f.y, f.th, pitch, Math.min(1, f.u * 8), dt); return true;
       }
       const on = S.walling(c), want = on ? S.wallSide(r.T, c.s) : 0; m.side = (m.side || 0) + (want - (m.side || 0)) * Math.min(1, dt * 9); o.visible = Math.abs(m.side) > 0.04; return false;
     }
+    // 龍捲風放倒：尖端在車頭前，往車尾張開。x y z 是車身中心
+    drill(o, x, y, z, th, pitch, k, dt) {
+      const nose = 1.5, cp = Math.cos(pitch), tw = o.userData.twist = (o.userData.twist || 0) - (calm.matches ? 0 : dt * 22); o.visible = o.userData.on = true; o.userData.fade = 1; this.dim(o, k);
+      o.position.set(x + Math.cos(th) * nose * cp, y + nose * Math.sin(pitch), z - Math.sin(th) * nose * cp); o.rotation.set(0, th, pitch + Math.PI / 2, 'YZX'); o.rotateY(tw); o.scale.set(0.72, 4.4, 0.72);
+    }
+    fade(o, dt) { const k = o.userData.fade = (o.userData.fade || 1) - dt * 2.5; if (k <= 0) { o.visible = false; return; } o.scale.x = o.scale.z = 0.72 + (1 - k) * 1.5; this.dim(o, k); o.rotateY(-dt * 14); }
     dim(o, k) { o.userData.bands.material.opacity = 0.85 * k; o.userData.body.material.opacity = 0.22 * k; }
     // 一般擺放完成後，把貼牆的車翻上側牆
     lean(i) {

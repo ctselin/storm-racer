@@ -393,7 +393,7 @@
     sc.add(groundMesh,track(T,c),jumps(T,id==='storm'));
     // 起跑直線朝向背景圖的正中央
     CIRCUIT.wall(sc,id,x,z,radius,-.32,Math.acos(-z/radius)-Math.PI/2);
-    const lively=def.open?null:CIRCUIT.dress(sc,id,x,z,radius,-.305);
+    const lively=def.open?null:CIRCUIT.dress(sc,id,x,z,radius,-.305,T);
     const edge=mesh(new T3.CylinderGeometry(radius-.04,radius-.04,.17,128,1,true),mat('#423a37'),x,-.22,z);
     edge.castShadow=false;sc.add(edge);
     let update=lively?(t,dt,cam)=>lively(t,cam):null;

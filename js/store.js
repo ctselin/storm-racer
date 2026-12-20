@@ -111,7 +111,7 @@
   // 魔王賽：一般賽拿過冠軍才開放。打贏四成機率掉落，連兩次沒掉，第三次保證掉。等級 = 手上的星數 + 1，最多 3
   const CHANCE = 0.4, SURE = 3;
   const stars = track => { const r = S.rareOf(track); return [3, 2, 1].find(n => d.owned.includes(r.id + n)) || 0; };
-  const allStars = () => S.TRACKS.reduce((a, t) => a + stars(t.id), 0);
+  const allStars = () => S.TRACKS.reduce((a, t) => a + (t.hide ? 0 : stars(t.id)), 0);
   const bossOpen = track => d.rank[track] === 1;
   const bossLevel = track => Math.min(3, stars(track) + 1);
   const sureIn = track => SURE - (d.pity[track] || 0); // 再贏幾場一定掉

@@ -48,6 +48,7 @@ body[data-screen=garage] #ui{touch-action:pan-y;cursor:grab;user-select:none;-we
 .track:is([data-track=roof],:not([data-track]):nth-child(5)){--bg:url(scene/card-roof.webp)}
 .track:is([data-track=storm],:not([data-track]):nth-child(6)){--bg:url(scene/card-storm.webp)}
 .track[data-track=open]{--bg:url(scene/card-port.webp)}
+.track[data-track=black]{--bg:url(scene/card-black.webp)}
 .track h2,.card h2,dialog h2{font-size:21px;letter-spacing:.025em;font-weight:900}
 .track h2:before{content:counter(course,decimal-leading-zero);font:italic 800 22px var(--numbers);color:#ff5361;margin-right:12px}
 .track svg{position:absolute;right:12px;top:12px;width:29%;height:auto;max-height:110px;background:#10141ac9;padding:9px;border:1px solid #ffffff42;border-radius:4px}

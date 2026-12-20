@@ -47,13 +47,13 @@
       const k = 1.3 * this.canvas.clientHeight / (2 * Math.tan(this.cam.fov * Math.PI / 360));
       for (const m of this.teams && this.teams.some(t => t) ? this.teams.flat() : this.models) { const px = k / Math.max(0.5, this.cam.position.distanceTo(m.position)), l = m.lod; if (l.near.visible ? px < FAR : px > NEAR) { l.near.visible = !l.near.visible; l.far.visible = !l.near.visible; } }
     }
-    thumb(look, w = 600) { // 房間與對手卡片用的小圖
-      const key = JSON.stringify(look) + w, h = w / 1.5; if (this.thumbs.has(key)) return this.thumbs.get(key);
-      const s = new T3.Scene(), c = ART.car(look, 'far'), cam = new T3.PerspectiveCamera(26, 1.5, 0.1, 50); s.add(c, new T3.HemisphereLight(0xffffff, 0x999999, 0.75)); const l = new T3.DirectionalLight(0xffffff, 0.75); l.position.set(2, 5, 3); s.add(l); cam.position.set(1.95, 1.15, 2); cam.lookAt(0.02, 0.22, 0);
+    thumb(look, w = 600, lod = 'far') { // 房間與對手卡片用的小圖
+      const key = JSON.stringify(look) + w + (lod === 'far' ? '' : lod), out = w; if (this.thumbs.has(key)) return this.thumbs.get(key); w *= 2; const h = w / 1.5; // 先畫兩倍大再縮小，邊緣才不會有鋸齒
+      const s = new T3.Scene(), c = ART.car(look, lod), cam = new T3.PerspectiveCamera(26, 1.5, 0.1, 50); s.add(c, new T3.HemisphereLight(0xffffff, 0x999999, 0.75)); const l = new T3.DirectionalLight(0xffffff, 0.75); l.position.set(2, 5, 3); s.add(l); cam.position.set(1.95, 1.15, 2); cam.lookAt(0.02, 0.22, 0);
       const rt = new T3.WebGLRenderTarget(w, h, { encoding: T3.sRGBEncoding }), R = this.R, old = new T3.Color(), al = R.getClearAlpha(); R.getClearColor(old); R.setClearColor(0, 0); R.setRenderTarget(rt); R.clear(); R.render(s, cam);
       const px = new Uint8Array(w * h * 4); R.readRenderTargetPixels(rt, 0, 0, w, h, px); R.setRenderTarget(null); R.setClearColor(old, al); rt.dispose(); if (this.warm) this.free(s); else this.warm = s; // 留著第一張的材質，之後不用重新編譯著色器
       const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d'), im = g.createImageData(w, h); for (let y = 0; y < h; y++) im.data.set(px.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4); g.putImageData(im, 0, 0);
-      if (this.thumbs.size > 90) this.thumbs.clear(); const url = cv.toDataURL(); this.thumbs.set(key, url); return url;
+      if (this.thumbs.size > 90) this.thumbs.clear(); const sm = document.createElement('canvas'); sm.width = out; sm.height = out / 1.5; const q = sm.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(cv, 0, 0, sm.width, sm.height); const url = sm.toDataURL(); this.thumbs.set(key, url); return url;
     }
     placeCar(i, dt) {
       const r = this.race, c = r.cars[i], m = this.models[i], T = r.T; if (this.moves.place(i, dt)) return; c.err *= Math.pow(0.02, dt); let s = c.s + c.err, slot = c.slot; if (T.open) { c.errD = (c.errD || 0) * Math.pow(0.005, dt); slot += c.errD; }

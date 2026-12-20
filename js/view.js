@@ -6,8 +6,8 @@
   class View {
     constructor(canvas) {
       const R = this.R = new T3.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: false });
-      R.outputEncoding = T3.sRGBEncoding; R.shadowMap.enabled = true; R.shadowMap.type = T3.PCFSoftShadowMap;
-      this.canvas = canvas; this.ratio = Math.min(devicePixelRatio || 1, 2); this.cam = new T3.PerspectiveCamera(50, 1, 0.05, 500); this.mode = null; this.camMode = 0; this.slow = 0; this.thumbs = new Map();
+      R.outputEncoding = T3.sRGBEncoding; R.shadowMap.enabled = true; R.shadowMap.type = T3.PCFShadowMap;
+      this.canvas = canvas; this.ratio = this.best = Math.min(devicePixelRatio || 1, 2); this.cam = new T3.PerspectiveCamera(50, 1, 0.05, 500); this.mode = null; this.camMode = 0; this.slow = 0; this.thumbs = new Map();
       this.ro = new ResizeObserver(() => this.size()); this.ro.observe(canvas.parentElement); this.size();
     }
     size() { const b = this.canvas.parentElement, w = b.clientWidth || 1, h = b.clientHeight || 1; this.R.setPixelRatio(this.ratio); this.R.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
@@ -18,11 +18,12 @@
       if (this.key !== key) { if (this.show) { this.stage.scene.remove(this.show); this.free(this.show); } this.show = ART.car(look, 'garage'); this.stage.scene.add(this.show); this.key = key; }
     }
     startRace(race) {
-      this.clear(); this.show = null; this.mode = 'race'; this.race = race; this.stage = race.T.line ? SCENERY.stage(race.T, race.def) : race.T.open ? ROAD.stage(race.T, race.def) : ART.stage(S.flatTrack(race.T), race.def); this.camD = null; this.sparks = []; this.dusts = []; this.arms = null; this.gaze = 0;
-      if (race.T.line) this.stage.scene.add(RELAY.decor(race.T));
-      if (!race.T.line) for (const l of race.T.loops) this.stage.scene.add(LOOP.build(race.T, l));
+      this.clear(); this.show = null; this.slow = 0; if (this.ratio < this.best) { this.ratio = Math.min(this.best, this.ratio / 0.75); this.size(); } /* 每場先試著調回一級解析度 */ this.mode = 'race'; this.race = race; this.stage = race.T.line ? SCENERY.stage(race.T, race.def) : race.T.open ? ROAD.stage(race.T, race.def) : ART.stage(S.flatTrack(race.T), race.def); this.camD = null; this.sparks = []; this.dusts = []; this.arms = null; this.gaze = 0;
+      if (race.T.line) { this.stage.scene.add(RELAY.decor(race.T)); }
+      ART.cheap(this.stage.scene); // 場景用輕量材質，要在車子放進來之前換
+      if (!race.T.line) for (const l of race.T.loops) this.stage.scene.add(ART.cheap(LOOP.build(race.T, l)));
       this.teams = race.entrants.map((e, i) => e.team ? e.team.map((m, n) => { const o = this.raceCar(m.look, m.spec.sk.color); if (n) this.park(o, race.cars[i].slot, race.T.marks[n - 1]); return o; }) : null);
-      this.models = race.entrants.map((e, i) => e.team ? this.teams[i][0] : this.raceCar(e.look, e.spec.sk.color)); this.time = 0; this.moves = new MOVES(this); this.fx = new SKILLFX(this); this.manga = this.manga || new MANGA(this); this.R.compile(this.stage.scene, this.cam); // 先編譯好，切換時才不會頓
+      this.models = race.entrants.map((e, i) => e.team ? this.teams[i][0] : this.raceCar(e.look, e.spec.sk.color)); this.time = 0; this.moves = new MOVES(this); this.fx = new SKILLFX(this); this.manga = this.manga || new MANGA(this); this.R.compile(this.stage.scene, this.cam); this.manga.warm(); // 先編譯好，切換時才不會頓
     }
     // 接力賽：還沒輪到的車停在交棒點，跑完的車停在交棒點後面的護欄外
     park(m, slot, s) { const p = S.pose(this.race.T, slot, s); m.visible = true; m.fx.visible = false; m.rotation.set(0, p.th, 0); m.position.set(p.x, p.h, -p.y); }
@@ -148,7 +149,7 @@
       else { this.race.cars.forEach((c, i) => { this.placeCar(i, dt); this.skillFx(i, dt); this.combat(i, dt); }); this.fx.tickAll(dt); this.moves.aim(); this.sparkle(dt); this.settle(dt); this.zoom(dt); this.camera(); this.detail(); }
       if (this.stage.update) this.stage.update(this.time, dt, this.cam); if (this.mode !== 'race' || !this.manga.render()) this.R.render(this.stage.scene, this.cam);
       // 連續偏慢就降低解析度
-      if (dt > 0.03 && dt < 0.2) this.slow++; else if (this.slow > 0) this.slow -= 0.5; if (this.slow > 60 && this.ratio > 0.8) { this.ratio = Math.max(0.75, this.ratio * 0.75); this.slow = 0; this.size(); }
+      if (dt > 0.023 && dt < 0.2) this.slow++; else if (this.slow > 0) this.slow -= 0.5; if (this.slow > 60 && this.ratio > 0.8) { this.ratio = Math.max(0.75, this.ratio * 0.75); this.slow = 0; this.size(); }
     }
   }
   window.View = View; window.CAM_NAMES = CAMS;

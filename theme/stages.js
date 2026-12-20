@@ -411,8 +411,22 @@
     }
     return root;
   }
-  function stage(T,def=T.def){
-    if(def.id==='open')return portStage();
+  // 場景不需要烤漆等級的反光：換成輕量材質，內建顯示卡和手機才跑得順。車子不受影響
+  function cheap(root){
+    const done=new Map(),swap=m=>{
+      if(!m.isMeshStandardMaterial)return m;
+      if(!done.has(m)){
+        const n=new T3.MeshLambertMaterial({color:m.color,map:m.map,emissive:m.emissive,emissiveMap:m.emissiveMap,side:m.side,transparent:m.transparent,opacity:m.opacity,alphaTest:m.alphaTest,depthWrite:m.depthWrite,polygonOffset:m.polygonOffset,polygonOffsetFactor:m.polygonOffsetFactor,vertexColors:m.vertexColors});
+        if(Object.prototype.hasOwnProperty.call(m,'onBeforeCompile'))n.onBeforeCompile=m.onBeforeCompile; // 接力賽的草地混合效果
+        done.set(m,n);m.dispose();
+      }
+      return done.get(m);
+    };
+    root.traverse(o=>{if(o.material)o.material=Array.isArray(o.material)?o.material.map(swap):swap(o.material)});
+    return root;
+  }
+  const stage=(T,def=T.def)=>{const st=def.id==='open'?portStage():circuit(T,def);cheap(st.scene);return st;};
+  function circuit(T,def){
     const id=def.theme,[index,sky,ground,key,sunI,hemi,floor]=places[id]||places.shop;
     const sc=new T3.Scene(),dispose=studio(sc),r=SIM.rng(77);
     const c={ground,sun:key,hemi,sunI,floor,wall:'#a4a7ad',skirt:'#666974'};
@@ -427,7 +441,7 @@
     for(let i=0;i<T.n;i++)radius=Math.max(radius,Math.hypot(T.x[i]-x,T.y[i]+z));
     radius+=9;
     const groundMesh=mesh(new T3.PlaneGeometry(200,200),mat(ground,{map:CIRCUIT.floor(id,200),roughness:id==='storm'?.5:.95,envMapIntensity:id==='storm'?.2:.05}),x,-.305,z);
-    groundMesh.rotation.x=-Math.PI/2;groundMesh.castShadow=false;
+    groundMesh.rotation.x=-Math.PI/2;groundMesh.castShadow=false;groundMesh.renderOrder=1; // 最後畫，被賽道和車擋住的部分就不用算
     sc.add(groundMesh,track(T,c),jumps(T,id==='storm'));
     // 起跑直線朝向背景圖的正中央
     CIRCUIT.wall(sc,id,x,z,radius,-.32,Math.acos(-z/radius)-Math.PI/2);
@@ -573,5 +587,5 @@
     };
     return {scene:sc,sun,dispose,update};
   }
-  window.ART = Object.assign(window.ART || {}, { stage, garage, loop, road, jumps, lights, studio });
+  window.ART = Object.assign(window.ART || {}, { stage, cheap, garage, loop, road, jumps, lights, studio });
 })();

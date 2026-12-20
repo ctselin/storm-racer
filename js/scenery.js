@@ -1,5 +1,5 @@
 /* 接力賽的沿途風景。forest：山林長路；coast：海邊公路、山路、田野小鎮；city：商店街、高架道路、跨河大橋。
-   樹、草、觀眾是照片去背看板，地面、大樓、天空是照片貼圖（theme/scene/）。依位置分區，看不到的區不畫 */
+   樹、草是照片去背看板，地面、大樓、天空是照片貼圖（theme/scene/）。依位置分區，看不到的區不畫 */
 (function () {
   const T3 = THREE, S = SIM, { lin, graphic } = MODELS, GROUND = -0.34, CELL = 70;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -24,7 +24,7 @@
   const DIR = 'theme/scene/', loader = new T3.TextureLoader(), TILE = ['grass', 'forest', 'asphalt', 'rock', 'sand', 'paving'];
   const photo = (name, wrap, srgb = true) => { const t = loader.load(DIR + name + '.webp'); if (wrap) t.wrapS = t.wrapT = T3.RepeatWrapping; if (srgb) t.encoding = T3.sRGBEncoding; t.anisotropy = 4; return t; };
   // 看板：永遠面向鏡頭的去背照片。圖集每格的底邊中央是腳下
-  const ATLAS = { trees: [4, 2, 2 / 3], plants: [4, 2, 1], people: [8, 1, 0.4] };
+  const ATLAS = { trees: [4, 2, 2 / 3], plants: [4, 2, 1] };
   function cards(W, kind, list, o = {}) {
     const [nx, ny, ratio] = ATLAS[kind], zone = new Map(), out = []; for (const p of list) { const k = Math.floor(p.x / CELL) + ',' + Math.floor(p.z / CELL); if (!zone.has(k)) zone.set(k, []); zone.get(k).push(p); }
     const mat = new T3.ShaderMaterial({ fog: true, side: T3.DoubleSide, uniforms: T3.UniformsUtils.merge([T3.UniformsLib.fog, { map: { value: null }, tint: { value: lin(o.tint || '#ffffff') }, t: { value: 0 }, sway: { value: o.sway || 0 }, base: { value: o.base === undefined ? 0.55 : o.base } }]),
@@ -110,11 +110,6 @@
     const floor = (x, z, d, e, height) => { const t = height(x, z, d, e) - (1 - ss(6, 10, d)) * 0.4; return d < 8.5 ? Math.max(t, e - 0.12 - 0.57 * Math.max(0, Math.min(1, (d - 3.7) / 4.8))) : t; };
     const W = { floor, sc, r, at, dist, near, claim, put, ribbon, terrain, line, low, area, split, keep, tex, tick }; return W;
   }
-  // 觀眾：站在護欄外，起點、交棒點和終點最多
-  function crowd(W, T, tint) {
-    const { r, at } = W, list = []; for (const [s0, s1] of [[-4, 20], ...T.marks.map(m => [m - 18, m + 12]), [T.goal - 40, T.goal + 16]]) for (let s = s0; s < s1; s += 0.36) for (const k of [-1, 1]) { if ((s + k * 3 + 400) % 8 > 4.6 || r() < 0.35) continue; const row = r() * 3 | 0, p = at(s, k * (3.2 + row * 0.42 + r() * 0.2)); if (!p.loop) list.push({ x: p.x, y: p.e - 0.12 - row * 0.02, z: p.z, s: 0.8 + r() * 0.14, cell: r() * 8 | 0, flip: r() < 0.5, v: r() }); }
-    cards(W, 'people', list, { reach: 65, tint, base: 0.75, sway: 0.02 });
-  }
   const noise = (x, z) => Math.sin(x * 0.071 + 1) * Math.cos(z * 0.083) * 0.5 + Math.sin(x * 0.19 + z * 0.13) * 0.22 + Math.sin(x * 0.037 - z * 0.051 + 2) * 0.45;
   const day = (sc, ground, sunColor, dir, sunI, hemi) => { const sun = ART.lights(sc, { ground, hemi, sun: sunColor, sunI }); sun.position.set(...dir); sun.shadow.normalBias = 0.01; sun.shadow.bias = -0.0003; return sun; };
   // 沿路種東西。pick(位置, s, 離路多遠) 回傳 [圖集格, 高度] 或 null；near0 是離路最近距離，wide 是往外多遠
@@ -157,14 +152,9 @@
     cards(W,'plants',bushes,{tint:'#719e74',reach:65,base:.46});
     cards(W, 'plants', plant(W, T, 410, height, [7.5, 16], 0.45, (p, s, d, k) => { if (stands(p, s, k)) return null; const q = r(); if (k > 0 && d > 7 && thick(s, 3, 24, 0.25)) return q < 0.75 ? [4, 2.2] : [2, 0.9]; return q < 0.5 ? [2, 0.75] : q < 0.75 ? [3, 1.1] : q < 0.9 ? [3, 0.74] : [2, 0.6]; }), { tint, reach: 75 });
     tufts(W, T, 9500, height, tint, [0, 1, 2]);
-    stand(W, T, tint); for (const k of [-1, 1]) delineate(W, T, k);
+    for (const k of [-1, 1]) delineate(W, T, k);
     signs(W, [[52, 1, '黑森林', '#175a3a'], [m1 + 24, -1, '長上坡', '#9a1f28'], [m2 + 30, 1, '下坡注意', '#c99a14'], [T.goal - 210, -1, '全速衝刺', '#1c4d94']]);
      return { scene: sc, sun, update(t) { if (!calm.matches) W.tick.forEach(f => f(t)); } };
-  }
-  // 終點看台：水泥階梯、鋼構屋頂、坐滿照片觀眾
-  function stand(W, T, tint) {
-    const { r, at } = W, seat = [], fans = []; for (let s = T.goal - 92; s < T.goal + 4; s += 12.3) { const p = at(s, 10.6); seat.push({ x: p.x, y: p.e + GROUND, z: p.z, ry: p.th }); for (let i = 0; i < 6; i++) for (let j = 0; j < 24; j++) { if (r() < 0.2) continue; const q = at(s - 5.7 + j * 0.5, 8.4 + i * 0.85); fans.push({ x: q.x, y: p.e + GROUND + 0.75 + i * 0.62, z: q.z, s: 0.82 + r() * 0.1, cell: r() * 8 | 0, flip: r() < 0.5, v: r() * 0.8 }); } }
-    W.put(merge([...[0, 1, 2, 3, 4, 5].map(i => [box(12.3, 0.75 + i * 0.62, 0.85), '#8c8c88', 0, (0.75 + i * 0.62) / 2, 2.2 - i * 0.85]), [box(12.3, 0.14, 7), '#4b535c', 0, 7.2, -0.2, [0.09, 0, 0]], [box(0.16, 7.2, 0.16), '#59616a', -6, 3.6, -2.6], [box(0.1, 0.1, 6), '#59616a', -6, 6.9, -0.2], [box(12.3, 0.05, 0.05), '#b9bec4', 0, 1.35, 2.7], [box(12.3, 6.5, 0.1), '#6d747b', 0, 3.4, -2.7]]), std({ vertexColors: true, flatShading: true }), seat); cards(W, 'people', fans, { tint, reach: 110, base: 0.75 });
   }
   // 路邊反光柱：讓速度感和彎道走向看得清楚
   function delineate(W, T, k) { const L = []; for (let s = -30 + (k > 0 ? 3.7 : 0); s < T.len + 40; s += 7.5) { const i = S.locate(T, Math.max(0, Math.min(T.len - 1, s)))[0]; if (!(T.k[i] * k < 0) && ((s + 60) / 7.5 | 0) % 2 || (S.zoneAt(T, s) || {}).kind === 'fork') continue; const p = W.at(s, k * 3.05); if (!p.loop) L.push({ x: p.x, y: p.e - 0.1, z: p.z, ry: p.th }); } W.put(merge([[box(0.07, 0.85, 0.12), '#e8e6df', 0, 0.42, 0], [box(0.075, 0.16, 0.125), '#1c1d20', 0, 0.68, 0], [box(0.08, 0.09, 0.07), '#f08a1c', 0, 0.68, 0]]), std({ vertexColors: true }), L, 90); }
@@ -201,7 +191,7 @@
     const pole = []; for (let s = town - 60; s < T.len + 50; s += 15) { const p = at(s, 4.2); pole.push({ x: p.x, y: p.e + GROUND - 0.3, z: p.z, ry: p.th }); } put(merge([[cyl(0.08, 0.12, 6.4, 10), '#8f8c86', 0, 3.2, 0], [box(0.08, 0.08, 1.6), '#65625e', 0, 5.8, 0], [box(0.08, 0.08, 1.2), '#65625e', 0, 5.4, 0], [cyl(0.17, 0.17, 0.5, 12), '#7d8084', 0, 4.8, 0.28]]), std({ vertexColors: true }), pole);
     { const p = []; for (let i = 1; i < pole.length; i++) { const a = pole[i - 1], b = pole[i]; for (const o of [-0.7, 0, 0.7]) for (let n = 0; n < 8; n++) for (const t of [n / 8, (n + 1) / 8]) p.push(a.x + (b.x - a.x) * t - Math.sin(a.ry) * o, a.y + (b.y - a.y) * t + 5.85 - Math.sin(Math.PI * t) * 0.55, a.z + (b.z - a.z) * t - Math.cos(a.ry) * o); } W.line(p, '#2a2c30'); }
     for (const k of [-1, 1]) delineate(W, T, k); signs(W, [[60, 1, '海岸公路', '#1c4d94'], [m1 + 22, 1, '連續上坡', '#9a1f28'], [tunB + 12, 1, '連續下坡', '#c99a14']]);
-    crowd(W, T, '#f4efe2'); return { scene: sc, sun, update(t) { if (!calm.matches) W.tick.forEach(f => f(t)); } };
+    return { scene: sc, sun, update(t) { if (!calm.matches) W.tick.forEach(f => f(t)); } };
   }
 
   // ---- 夜城大橋 ----
@@ -245,7 +235,7 @@
     const train = new T3.Group(); { const m = std({ map: graphic(256, 64, c => { c.fillStyle = '#e8ecf2'; c.fillRect(0, 0, 256, 64); c.fillStyle = '#1f6ad8'; c.fillRect(0, 44, 256, 8); c.fillStyle = '#ffe6a8'; for (let x = 8; x < 250; x += 31) c.fillRect(x, 12, 22, 22); }), emissive: new T3.Color(0.25, 0.22, 0.16) }), g = box(2.2, 2, 11); for (let i = 0; i < 4; i++) { const o = new T3.Mesh(g, m); o.position.set(rail.x, base + 9.9, i * 11.6); train.add(o); } over.add(train); }
     // 跨河大橋：主塔、斜張鋼索、橋墩
     deck(sb - 1, T.len + 88); { const legs = [], cab = [], feet = []; for (let s = sb + 34; s < T.len + 60; s += 78) { const p = at(s), y = p.e + GROUND; for (const k of [-1, 1]) { legs.push({ x: p.x, y: y + 4.5, z: p.z + k * 3.7, sx: 1.3, sy: 27, sz: 1 }); for (let i = 1; i < 10; i++) for (const q of [-1, 1]) { const u = at(s + q * i * 3.9); cab.push(p.x, y + 17.8 - i * 0.6, p.z + k * 3.7, u.x, u.e + GROUND + 0.7, u.z + k * 2.95); } } legs.push({ x: p.x, y: y + 13.5, z: p.z, sx: 1, sy: 1, sz: 7.2 }); feet.push({ x: p.x, y: base - 4.6, z: p.z, sx: 4, sy: 2.4, sz: 11 }); } const steel = std({ color: lin('#e6e2f2'), emissive: new T3.Color(0.1, 0.09, 0.16) }); put(box(1, 1, 1), steel, legs); put(box(1, 1, 1), conc, feet); W.line(cab, '#ffe2b0'); }
-    crowd(W, T, '#d8ccee'); return { scene: sc, sun, update(t) { train.position.z = calm.matches ? zb - 20 : zb - 125 + (t * 16 + 60) % 210; if (calm.matches) return; W.tick.forEach(f => f(t)); } };
+    return { scene: sc, sun, update(t) { train.position.z = calm.matches ? zb - 20 : zb - 125 + (t * 16 + 60) % 210; if (calm.matches) return; W.tick.forEach(f => f(t)); } };
   }
 
   function stage(T, def) {

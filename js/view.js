@@ -3,6 +3,9 @@
   const T3 = THREE, S = SIM, calm = matchMedia('(prefers-reduced-motion: reduce)');
   const CAMS = ['追車', '空拍', '賽道邊'];
   const NEAR = 110, FAR = 85; // 車子在畫面上的長度（像素）：大於 NEAR 用細緻版，小於 FAR 用簡單版，中間維持原狀才不會閃
+  // 坡頂會擋住視線時，鏡頭要多高才看得到車
+  const PEEK = [1, 1.7, 2.5, 3.4];
+  function crest(T, c, b) { let top = -1e9; const y = c.y + 0.3; for (const d of PEEK) top = Math.max(top, y + (S.ground(T, c.slot, Math.max(0, c.s - d)) + 0.35 - y) * b / d); return top; }
   class View {
     constructor(canvas) {
       const R = this.R = new T3.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: false });
@@ -62,7 +65,6 @@
         else m.visible = Math.floor(t * 10) % 2 === 0;
       }
       for (const w of m.wheels || []) w.rotation.z -= c.wait > 0 ? 0.1 : Math.min(0.9, c.v * dt / 0.19);
-      this.moves.lean(i);
     }
     // 接力大路的出軌：翻過護欄飛出去，落地彈跳翻滾，最後閃爍回到路上
     tumble(i, p, dt) {
@@ -126,18 +128,19 @@
       }
     }
     camera() {
-      const r = this.race, i = r.mine < 0 ? 0 : r.mine, c = r.cars[i], T = r.T, lane = T.open ? this.camD = this.camD == null ? c.slot : this.camD + (c.slot - this.camD) * 0.12 : c.slot, p = S.flying(c) && S.flyPose(T, c) || S.pose(T, T.line && this.camMode===0 ? lane*(this.cam.aspect<.8?.12:.34) : lane, c.s, S.laneOf(c.slot)), x = p.x, z = -p.y, dx = Math.cos(p.th), dz = -Math.sin(p.th), tall = this.cam.aspect < 0.8; let to, look;
+      const r = this.race, i = r.mine < 0 ? 0 : r.mine, c = r.cars[i], T = r.T, lane = T.open ? this.camD = this.camD == null ? c.slot : this.camD + (c.slot - this.camD) * 0.12 : c.slot, p = S.flying(c) && S.flyPose(T, c) || S.pose(T, T.line && this.camMode===0 ? lane*(this.cam.aspect<.8?.12:.34) : lane, c.s, S.laneOf(c.slot)), x = p.x, z = -p.y, dx = Math.cos(p.th), dz = -Math.sin(p.th), tall = this.cam.aspect < 0.8, eye = T.line ? (tall ? 2.6 : 1.95) : tall ? 2.1 : 1.45; let to, look; // eye：鏡頭離路面多高，約 3 台車高
       let near = -1; // 0 在車後，1 在迴圈側面，-1 附近沒有迴圈。出迴圈後要再跑 7 到 15 單位才繞回車後，太早會穿過軌道
       for (const l of T.loops) { const u = (c.s - l.s) / l.len, e = c.s - l.s - l.len; if (u >= 0 && e < 15) near = Math.max(near, S.ease(Math.min(1, u / 0.3, e > 7 ? (15 - e) / 8 : 1))); }
       if (this.camMode === 1) { to = [x, 15, z + 7]; look = [x, 0, z]; }
       else if (this.camMode === 2) { const n = Math.max(6, Math.round(T.len / 26)), seg = Math.floor(c.s / T.len * n), q = S.pose(T, T.open ? 0 : 1, (seg + 0.5) / n * T.len), o = 4.4; if (q.loop) { q.x = q.bx; q.y = q.by; q.h = 0; } to = [q.x + Math.sin(q.th) * o, 2.6 + q.h, -(q.y - Math.cos(q.th) * o)]; look = [x, p.h + 0.3, z]; }
       else if (near >= 0) { // 進迴圈時鏡頭繞到右側（迴圈往左平移，右側是開的），出迴圈再回到車後
         const b = tall ? 5.6 : 4.3, side = near * (tall ? 11 : 8.5), gx = p.loop ? p.bx : x, gz = p.loop ? -p.by : z, d = b * (1 - near), up = this.models[i].position.y;
-        const mx = this.models[i].position.x, mz = this.models[i].position.z; to = [gx - dx * d - dz * side, (tall ? 3.4 : 2.6) + near * 0.4, gz - dz * d + dx * side]; look = [gx + (mx - gx) * 0.5 + dx * 2.2 * (1 - near), up * 0.6 + 0.3 + near * 0.8, gz + (mz - gz) * 0.5 + dz * 2.2 * (1 - near)];
+        const mx = this.models[i].position.x, mz = this.models[i].position.z; to = [gx - dx * d - dz * side, eye + near * 1.5, gz - dz * d + dx * side]; const lp = T.loops.find(l => c.s > l.s + l.len + 7 && c.s < l.s + l.len + 15); if (lp && c.s > b) { const q = S.pose(T, lane, c.s - b, S.laneOf(c.slot)), f = (1 - near) * (1 - near) * 0.5; to[0] += (q.x - (x - dx * b)) * f; to[2] += (-q.y - (z - dz * b)) * f; to[1] += (Math.max(c.y * 0.85 + eye, q.loop ? 0 : q.h + eye) - eye) * f * 2; } look = [gx + (mx - gx) * 0.5 + dx * 2.2 * (1 - near), up * 0.6 + 0.3 + near * 0.8, gz + (mz - gz) * 0.5 + dz * 2.2 * (1 - near)];
       }
-      else { const b = T.line ? (tall ? 6.1 : 5.25) : tall ? 5.6 : 4.3; let bs = c.s - b, slot = T.line ? lane*(tall ? .085 : .04) : lane; if (bs < 0) { if (c.lap > 0) { bs += T.len; if (!T.open) slot = (slot + 2) % 3; } else bs = null; } const r0 = bs === null ? null : S.pose(T, slot, bs, S.laneOf(c.slot)), bx = r0 ? r0.x * 0.5 + (x - dx * b) * 0.5 : x - dx * b, bz = r0 ? -r0.y * 0.5 + (z - dz * b) * 0.5 : z - dz * b; to = [bx, c.y * 0.7 + (tall ? 3.4 : 2.6), bz]; look = [x + dx * 2.2, c.y * 0.6 + 0.3, z + dz * 2.2]; }
+      else { const b = T.line ? (tall ? 6.1 : 5.25) : tall ? 5.6 : 4.3; let bs = c.s - b, slot = T.line ? lane*(tall ? .085 : .04) : lane; if (bs < 0) { if (c.lap > 0) { bs += T.len; if (!T.open) slot = (slot + 2) % 3; } else bs = null; } const r0 = bs === null ? null : S.pose(T, slot, bs, S.laneOf(c.slot)), bx = r0 ? r0.x * 0.5 + (x - dx * b) * 0.5 : x - dx * b, bz = r0 ? -r0.y * 0.5 + (z - dz * b) * 0.5 : z - dz * b; to = [bx, Math.max(c.y * 0.85 + eye, r0 && !r0.loop && !T.line ? r0.h + eye : 0, T.line || T.loops.some(l => c.s > l.s - 3 && c.s < l.s + l.len + 8) ? 0 : Math.min(c.y + eye + 2.4, crest(T, c, b))), bz]; look = [x + dx * 2.2, c.y * 0.6 + 0.3, z + dz * 2.2]; }
       const lv = T.e ? T.e[S.locate(T, c.s)[0]] : 0; if (lv && this.camMode === 1) { to[1] += lv; look[1] += lv; } // 俯視：跟著地勢升降
-      if (T.line && this.camMode === 0 && near < 0) { const g = T.g[S.locate(T, c.s)[0]]; to[1] = c.y + (tall ? 3.4 : 2.6) - g * (tall ? 5.6 : 4.3) * 0.6; look[1] = c.y + 0.3 + g * 2.2; } // 坡上鏡頭跟著路面傾斜
+      if (T.line && this.camMode === 0 && near < 0) { const g = T.g[S.locate(T, c.s)[0]]; to[1] = c.y + eye - g * (tall ? 5.6 : 4.3) * 0.6; look[1] = c.y + 0.3 + g * 2.2; } // 坡上鏡頭跟著路面傾斜
+      if (!T.line && !T.open && this.camMode === 0 && near < 0 && c.slot !== 2) { const u = (c.s - T.cs + 3) / (T.ce - T.cs + 6); if (u > 0 && u < 1) to[1] += 2.1 * Math.min(1, Math.sin(u * Math.PI) * 1.5); } // 別的車道從頭頂跨過去，鏡頭抬高才不會被橋擋住
       if (this.camMode === 0) [to, look] = this.moves.camera(c, to, look);
       if (T.line && this.camMode === 0) look[1] += (T.line ? (tall ? .48 : .68) : (tall ? 0.35 : 0.85)) * (1 - Math.max(0, near)); // 一條路有風景可看，鏡頭抬高一點
       if (!T.line && this.camMode === 0) look[1] += (tall ? .35 : .6) * (1 - Math.max(0, near)); // 環形賽道也抬高一點，看得到背景

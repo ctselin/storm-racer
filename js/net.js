@@ -54,7 +54,7 @@
   const cleanName = s => String(s == null ? '' : s).replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, 8) || '玩家';
   const BOTS = ['電腦阿寶', '電腦小葉'];
   /* 事件：onroom(room)、onstart(info)、onsnap(from, snap)、ongone(id)、onresult(r)、onclose(原因) */
-  const VER = 12, OLD = '兩邊的遊戲版本不同，都重新整理網頁再試一次'; // 賽道或物理有改就加一，避免兩邊算出不同結果
+  const VER = 18, OLD = '兩邊的遊戲版本不同，都重新整理網頁再試一次'; // 賽道或物理有改就加一，避免兩邊算出不同結果
   const cleanTeam = (t, car) => [0, 1, 2].map(i => STORE.cleanCar(Array.isArray(t) && t[i] || car)), isRelay = id => SIM.RELAYS.some(t => t.id === id);
   // 接力的電腦隊伍：零件免費時派強的兩隊，用自己的車時派弱的兩隊
   const squadOf = (n, open) => (open ? [2, 1] : [1, 0])[n % 2], squadCars = k => { const q = SIM.SQUADS[k]; return q.cars.map(x => STORE.cleanCar({ build: SIM.partIds(x.b), paint: { color: q.color, stripe: q.stripe, accent: '#ffd400' } })); };
@@ -101,7 +101,7 @@
       }
     }
     read(r) { // 房主傳來的房間也要檢查
-      if (!r || !Array.isArray(r.players) || !SIM.trackOf(r.track)) return null;
+      if (!r || !Array.isArray(r.players) || !SIM.openTrack(r.track)) return null;
       return { code: String(r.code).slice(0, 4), track: r.track, mode: r.mode === 'own' ? 'own' : 'open', phase: r.phase === 'race' ? 'race' : 'lobby', race: r.race | 0, champ: r.champ ? String(r.champ) : null, players: r.players.slice(0, 3).map(p => ({ id: String(p.id), name: cleanName(p.name), car: STORE.cleanCar(p.car), team: cleanTeam(p.team, p.car), ready: !!p.ready, wins: p.wins | 0, bot: !!p.bot })) };
     }
     gone(id) {
@@ -112,7 +112,7 @@
     setCar(car, team) { if (this.isHost) { this.self.car = STORE.cleanCar(car); this.self.team = cleanTeam(team, car); this.push(); } else this.link.send(this.host, { t: 'car', car, team }); }
     setReady(v) { if (!this.isHost) this.link.send(this.host, { t: 'ready', v }); }
     set(k, v) { if (!this.isHost) return; this.room[k] = v; if (k === 'mode') this.tuneBots(); if (k === 'mode') this.room.players.forEach(p => { if (p.id !== this.me && !p.bot) p.ready = false; }); this.push(); }
-    setTrack(id) { if (!this.isHost || this.room.phase !== 'lobby' || !SIM.trackOf(id)) return; this.room.track = id; this.tuneBots(); this.push(); }
+    setTrack(id) { if (!this.isHost || this.room.phase !== 'lobby' || !SIM.openTrack(id)) return; this.room.track = id; this.tuneBots(); this.push(); }
     addBot() {
       const R = this.room; if (!this.isHost || R.players.length >= 3) return; const name = BOTS.find(n => !R.players.some(p => p.name === n));
       R.players.push({ id: 'bot' + Math.random().toString(36).slice(2, 7), name, car: null, ready: true, wins: 0, bot: true }); this.tuneBots(); this.push();

@@ -1,15 +1,15 @@
 /* 飆風四驅 07 系列。場景與車庫共用反射環境。 */
 (function () {
-  const T3=THREE,{lin,mat,mesh,track}=MODELS;
+  const T3=THREE,{lin,mat,mesh,track}=MODELS,SCENE=new URL('scene/',document.currentScript.src).href;
   function lights(sc, c) { sc.add(new T3.HemisphereLight(lin('#ffffff'), lin(c.ground), c.hemi)); const s = new T3.DirectionalLight(lin(c.sun), c.sunI); s.position.set(-9, 18, 10); s.castShadow = true; s.shadow.mapSize.set(1024, 1024); const k = s.shadow.camera; k.left = k.bottom = -13; k.right = k.top = 13; k.far = 60; s.shadow.bias = -.0008; s.shadow.normalBias = .03; sc.add(s, s.target); return s; }
   const places={
     // 編號、背景頂色、地面染色、日光、主燈強度、環境補光、賽道
-    shop:   [0,'#8a5a38','#ffffff','#ffe3b8',.86,.56,'#dcd6cc'],
-    temple: [1,'#1c1d4e','#b9a6b4','#ffb070',.76,.60,'#c9bcc6'],
-    school: [2,'#3f8fe0','#ffffff','#fff3d8',.92,.58,'#dfe5ec'],
-    river:  [3,'#3f97e0','#ffffff','#fff1cc',.92,.56,'#dbe0e0'],
-    roof:   [4,'#7b4f9c','#f0c8bc','#ffb27c',.92,.56,'#dccbca'],
-    storm:  [5,'#0d1433','#8fa0cc','#a9cbff',.74,.60,'#b4c2dc']
+    shop:   [0,'#a8693a','#ffffff','#ffe9c4',1.15,.62,'#3d86f0'],
+    temple: [1,'#4f9be6','#ffffff','#ffe9c4',1.3,.68,'#3d86f0'],
+    school: [2,'#f8aa62','#d8b09c','#ffc27a',1.0,.50,'#3d8af5'],
+    river:  [3,'#f0b784','#ffe0b0','#ffc27a',1.0,.50,'#3d8af5'],
+    roof:   [4,'#a2749b','#f0c8b0','#ffae70',1.0,.50,'#3f7be6'],
+    storm:  [5,'#0d1433','#8fa0cc','#a9cbff',.74,.60,'#3a7de8']
   };
 
   // 迴圈外沿與跳台側板。貼圖長軸順著行車方向，箭頭和螺帽都印在同一層。
@@ -40,9 +40,9 @@
   }
 
   function loop(T,l){
-    const g=new T3.Group(),N=120,w=SIM.LW/2,H=.3;
+    const g=new T3.Group(),N=120,w=SIM.LW/2,H=SIM.WALL;
     const id=T.def.theme,storm=id==='storm',floor=places[id][6];
-    const {fm,wall,lip}=MODELS.trackFinish({floor,wall:'#a4a7ad'});
+    const {fm,wall,lip}=MODELS.trackFinish({floor,wall:'#2f6fe0'});
     const edge=fascia(storm,false),frame=mat('#313c50',{roughness:.48});
     const red=mat('#cc1a33',{roughness:.34});
     const reflector=storm?new T3.MeshBasicMaterial({color:lin('#95f5ff')}):lip;
@@ -120,7 +120,7 @@
       for(const [a,b] of T.hills){
         const ids=span(a,b),turns=Math.round((b-a)/1.6)/(b-a);
         // 貼在外牆外側 4 mm，不佔車道
-        for(const s of [-1,1])strip(ids,s>0?0:2,[s*(w+.006),-.12],[s*(w+.006),.297],x=>(x-a)*turns,edge);
+        for(const s of [-1,1])strip(ids,s>0?0:2,[s*(w+.006),-.12],[s*(w+.006),SIM.WALL-.003],x=>(x-a)*turns,edge);
       }
     }
     const arrows=MODELS.graphic(128,256,c=>{
@@ -136,8 +136,8 @@
   // 第七關。場景與道路分開，沿用 ROAD.stage 傳入的實際路寬和中心線。
   function portStage(){
     const scene=new T3.Scene(),dispose=studio(scene);
-    scene.background=lin('#3f97e0');
-    scene.fog=new T3.Fog(lin('#a9d8f2'),30,120);
+    scene.background=lin('#3d3f96');
+    scene.fog=new T3.Fog(lin('#b98a9c'),40,150);
     const sun=lights(scene,{ground:'#b4b6c3',hemi:.52,sun:'#fff0d4',sunI:1.06});
     sun.position.set(-8,13,7);sun.shadow.normalBias=.009;sun.shadow.bias=-.00027;
     const fill=new T3.DirectionalLight(lin('#cfe5ff'),.33);
@@ -151,9 +151,9 @@
       }
     });
     water.wrapS=water.wrapT=T3.RepeatWrapping;water.repeat.set(28,28);
-    const bay=mesh(new T3.PlaneGeometry(260,260),mat('#ffffff',{map:water,roughness:.47,envMapIntensity:.33}),22,-1.7,-28);
+    const bay=mesh(new T3.PlaneGeometry(260,260),mat('#b09ad0',{map:water,roughness:.47,envMapIntensity:.33}),22,-1.7,-28);
     bay.rotation.x=-Math.PI/2;bay.castShadow=false;scene.add(bay);
-    CIRCUIT.wall(scene,'port',22,-28,104,-1.7,-.3,10);
+    CIRCUIT.wall(scene,'port',22,-28,104,-1.7,-.3,8);
     // 俯視鏡頭在橋面上方，隱藏跨線結構以免看不到車。
     let viaduct;
     scene.onBeforeRender=(_,sc,cam)=>{
@@ -172,37 +172,15 @@
     const finish=(color,map=null,roughness=.8,metalness=0)=>new T3.MeshStandardMaterial({
       color:lin(color),map,roughness,metalness,envMapIntensity:.28,side:T3.DoubleSide
     });
+    // 藍色塑膠軌道：兩節的接縫、卡榫、防滑細紋
     const pave=texture(768,1024,(c,w,h)=>{
-      const a=c.createImageData(w,h),d=a.data;
-      for(let x=0;x<w;x++){
-        const edge=Math.min(x,w-x);
-        const tone=75+4*Math.sin(x*.06)+3*Math.sin(x*.158)-Math.max(0,34-edge)*.58;
-        for(let y=0;y<h;y++){
-          const j=(x+y*w)*4,v=tone+32*(rand()+rand()-1)+2*Math.sin(y*Math.PI/128);
-          d[j]=v-3;d[j+1]=v;d[j+2]=v+6;d[j+3]=255;
-        }
-      }
-      c.putImageData(a,0,0);
-      for(let i=0;i<42;i++){
-        const x=75+rand()*618;
-        c.fillStyle='#0b10151a';c.fillRect(x,0,1+rand()*7,h);
-      }
-      for(const s of [0,1]){
-        c.save();if(s){c.translate(w,0);c.scale(-1,1)}
-        c.fillStyle='#deddd3';c.fillRect(31,0,9,h);
-        c.fillStyle='#ffac21';c.fillRect(18,0,4,h);
-        for(let j=0;j<4;j++){
-          c.fillStyle='#1c2229';c.fillRect(2,256*j+5,12,74);
-          c.fillStyle='#93969b';for(let k=0;k<10;k++)c.fillRect(2,256*j+8+7*k,12,2);
-        }
-        c.restore();
-      }
-      for(let j=0;j<2;j++){
-        c.fillStyle='#ffd162';c.fillRect(w/2-4,j*512,8,236);
-        c.fillStyle='#2f303460';c.fillRect(0,256+j*512,w,2);
-      }
-      for(let i=0;i<2400;i++){
-        c.fillStyle='#32343d64';c.fillRect(rand()*w,rand()*h,rand()*2,rand()*5);
+      c.fillStyle='#3d86f0';c.fillRect(0,0,w,h);
+      for(let x=0;x<w;x+=12){c.fillStyle='#1d4fa818';c.fillRect(x,0,4,h);}
+      for(let i=0;i<70;i++){c.fillStyle=rand()>.5?'#ffffff16':'#12357a1c';c.fillRect(40+rand()*690,rand()*h,2+rand()*3,60+rand()*240);}
+      for(const x of [0,w-22]){c.fillStyle='#12357a55';c.fillRect(x,0,22,h);}
+      for(const y of [0,512]){
+        c.fillStyle='#12357ad0';c.fillRect(0,y,w,6);c.fillStyle='#ffffff8c';c.fillRect(0,y+6,w,4);
+        for(const x of [w/6,w/2,w*5/6]){c.strokeStyle='#12357a99';c.lineWidth=6;c.stroke(new Path2D('M'+(x-34)+' '+(y+6)+'l-14 44h96l-14 -44'));}
       }
     });
     const shoulder=texture(64,256,(c,w,h)=>{
@@ -217,7 +195,7 @@
         c.fillStyle='#48505a';c.beginPath();c.arc(x,15+i*12,4,0,Math.PI*2);c.fill();
       }
     });
-    const asphalt=finish('#ffffff',pave),kerb=finish('#ffffff',shoulder),rail=finish('#ffffff',steel,.38,.38);
+    const asphalt=finish('#ffffff',pave),kerb=finish('#ffffff',shoulder),rail=finish('#2f6fe0',null,.45);
     const concrete=finish('#747e86'),cap=finish('#c9d1d7',null,.35,.35);
     // 以距離分配 UV，閉合處重用起點。一次建立整圈，沒有逐幀路面運算。
     const samples=[0];
@@ -246,9 +224,9 @@
     for(const s of [-1,1]){
       const at=(d,h,u)=>[s*(W+d),h,u];
       strip([at(-.14,.004,0),at(0,.038,.62),at(.13,.038,1)],kerb,2.5);
-      strip([at(.02,.065,0),at(.02,.31,1)],rail,3.6);
-      strip([at(.02,.313,0),at(.13,.313,1)],cap);
-      strip([at(.13,.31,0),at(.13,-.26,1),at(-.32,-.26,1)],concrete);
+      strip([at(.02,.065,0),at(.02,SIM.WALL,1)],rail,3.6);
+      strip([at(.02,SIM.WALL+.003,0),at(.13,SIM.WALL+.003,1)],cap);
+      strip([at(.13,SIM.WALL,0),at(.13,-.26,1),at(-.32,-.26,1)],concrete);
     }
     // 起點格紋、發車框和跳台箭頭都在平直路段，寬度隨 T.open 變化。
     const marking=(s,len,draw)=>{
@@ -332,7 +310,7 @@
     for(const s of [-1,1]){
       for(let d=.45;d<T.len;d+=1.8){
         spot(d,s*(W+.105),.12,.095,.46,.12,'#525e68',enamel);
-        spot(d,s*(W+.07),.35,.115,.075,.105,s>0?'#ffcb4b':'#f94330',light);
+        spot(d,s*(W+.07),.25,.115,.075,.105,s>0?'#ffcb4b':'#f94330',light);
       }
       for(let d=3;d<T.len;d+=6){
         const p=SIM.pose(T,s*(W-.45),d);
@@ -357,7 +335,7 @@
       }
     }
     // 斜向吊臂與貨櫃碼頭留在護欄以外。
-    const boxes=['#b33831','#204065','#cc7a27','#087782','#536373'];
+    const spots=[],boxes=['#b33831','#204065','#cc7a27','#087782','#536373'];
     const freight=finish('#ffffff',texture(256,128,(c,w,h)=>{
       c.fillStyle='#ebebeb';c.fillRect(0,0,w,h);
       for(let j=4;j<w;j+=9){
@@ -366,43 +344,13 @@
       c.strokeStyle='#777';c.lineWidth=6;c.strokeRect(0,0,w,h);
       c.fillStyle='#ffffffaa';c.fillRect(23,22,48,8);c.fillRect(23,36,31,5);
     }),.65,.18);
-    function quay(x,z,w,d){
-      put(x,-.99,z,w,1.42,d,'#697683');
-      for(let xx=x-w/2+2;xx<x+w/2-1.8;xx+=4.4){
-        for(let i=0;i<2;i++){
-          const h=1+Math.floor(rand()*3);
-          for(let j=0;j<h;j++){
-            const zz=z+(i-.5)*2.2;
-            put(xx,.42+j*1.45,zz,4.15,1.4,2,boxes[Math.floor(rand()*boxes.length)],0,freight);
-            for(const k of [-1,1])put(xx+k*1.85,.42+j*1.45,zz,.06,1.43,2.04,'#b1aca1',0,enamel);
-          }
-        }
-      }
+    const far=(x,z)=>{let m=1e9;for(let i=0;i<n;i+=3)m=Math.min(m,Math.hypot(T.x[i]-x,T.y[i]+z));return m;};
+    for(let i=0,got=0;i<900&&got<26;i++){
+      const a=rand()*Math.PI*2,q=Math.sqrt(rand())*86,x=22+Math.cos(a)*q,z=-28+Math.sin(a)*q,turn=rand()<.5?0:Math.PI/2;
+      if(far(x,z)<19||spots.some(p=>Math.hypot(p[0]-x,p[1]-z)<23))continue;spots.push([x,z]);got++;
+      const floors=1+Math.floor(rand()*3);
+      for(let k=0;k<floors;k++)put(x,-1.7+4.6+k*9.3,z,20,9.2,9,boxes[Math.floor(rand()*boxes.length)],turn+(rand()-.5)*.05,freight);
     }
-    quay(38,11,37,9);quay(5,-43,26,9);quay(40,-16,23,8);quay(56,-43,28,8);
-    for(const x of [26,47,64]){
-      const z=x===64?-45:12;
-      for(const dx of [-2.6,2.6]){
-        put(x+dx,4.55,z,.48,10.1,.6,'#cf4834');
-        put(x+dx,8.3,z,.56,.56,12,'#d9462d');
-      }
-      put(x,9.5,z,6.1,.72,.8,'#ee633e');put(x,8.2,z-5.6,5.8,.64,.7,'#e95b30');
-      put(x,6.2,z-5.6,.07,3.9,.08,'#192737');put(x,4.25,z-5.6,1.1,.25,.32,'#faaa28');
-    }
-    // 高架橫跨發車直線，橋底淨空 4.9；橋墩不放在任何可行駛區。
-    const vi=(x,y,z,w,h,d,color,m=paint)=>put(x,y,z,w,h,d,color,0,m,cube,bridge);
-    for(const z of [6,-6,-18,-30,-42,-50,-62]){
-      vi(13,1.42,z,1.4,6.1,1.15,'#88949d');vi(13,4.53,z,5.3,.82,1.4,'#a2adb5');
-      vi(13,.22,z,1.55,.62,1.28,'#e69527');
-    }
-    vi(13,5.22,-28,6.4,.62,92,'#829398');
-    for(const x of [9.85,16.15]){
-      vi(x,5.69,-28,.27,.48,92,'#c1c9cb');
-      vi(x,5.32,-28,.31,.18,92,'#ea5c35');
-    }
-    const gate=signs('STORM   /   07','#0b263e','#fff4d2',true);
-    put(9.58,5.18,0,7.75,1.28,.15,'#ffffff',-Math.PI/2,gate,cube,bridge);
-    put(16.42,5.18,-56,7.75,1.28,.15,'#ffffff',Math.PI/2,gate,cube,bridge);
     for(const {geo,m,parent,data} of batches.values()){
       const instances=new T3.InstancedMesh(geo,m,data.length);
       data.forEach(([matrix,color],i)=>{instances.setMatrixAt(i,matrix);instances.setColorAt(i,color)});
@@ -429,12 +377,12 @@
   function circuit(T,def){
     const id=def.theme,[index,sky,ground,key,sunI,hemi,floor]=places[id]||places.shop;
     const sc=new T3.Scene(),dispose=studio(sc),r=SIM.rng(77);
-    const c={ground,sun:key,hemi,sunI,floor,wall:'#a4a7ad',skirt:'#666974'};
+    const c={ground,sun:key,hemi,sunI,floor,wall:'#2f6fe0',skirt:'#1f4fae'};
     sc.background=lin(sky);sc.fog=new T3.Fog(lin(sky),22,115);
     const sun=lights(sc,c);
-    sun.position.set(-8,id==='roof'?7:14,9);
+    sun.position.set(-8,id==='storm'?14:7,9);
     sun.shadow.normalBias=.008;sun.shadow.bias=-.00028;
-    const fill=new T3.DirectionalLight(lin(id==='temple'?'#ff9760':'#bdd9ff'),.23);
+    const fill=new T3.DirectionalLight(lin('#bdd9ff'),.23);
     fill.position.set(7,3,-10);sc.add(fill);
     const x=(Math.min(...T.x)+Math.max(...T.x))/2,z=-(Math.min(...T.y)+Math.max(...T.y))/2;
     let radius=0;
@@ -445,28 +393,9 @@
     sc.add(groundMesh,track(T,c),jumps(T,id==='storm'));
     // 起跑直線朝向背景圖的正中央
     CIRCUIT.wall(sc,id,x,z,radius,-.32,Math.acos(-z/radius)-Math.PI/2);
-    const lively=def.open?null:CIRCUIT.dress(sc,T,id,x,z,radius,-.305);
+    const lively=def.open?null:CIRCUIT.dress(sc,id,x,z,radius,-.305);
     const edge=mesh(new T3.CylinderGeometry(radius-.04,radius-.04,.17,128,1,true),mat('#423a37'),x,-.22,z);
     edge.castShadow=false;sc.add(edge);
-    // 場邊安全標記牌，沿賽道法線取樣後，再以實際距離排除近旁的另一段車道。
-    const markers=[];
-    for(let i=6;i<T.n;i+=43){
-      const side=(i%2?1:-1),a=T.th[i];
-      const px=T.x[i]-side*3.45*Math.sin(a),pz=-T.y[i]-side*3.45*Math.cos(a);
-      if(T.x.every((v,j)=>Math.hypot(v-px,T.y[j]+pz)>3.25)) markers.push([px,.034,pz,a]);
-    }
-    if(markers.length){
-      const decal=MODELS.graphic(512,256,ctx=>{
-        ctx.fillStyle='#171d29';ctx.fillRect(0,0,512,256);
-        ctx.fillStyle='#ec1836';ctx.fillRect(0,0,512,14);
-        ctx.fillStyle='#f6f6f8';ctx.font='italic 900 72px Arial';ctx.fillText('STORM RACER',26,129,454);
-        ctx.fillStyle='#a5afc3';ctx.font='bold 42px Arial';ctx.fillText('CIRCUIT    /    0'+(index+1),34,205);
-      });
-      const sign=new T3.InstancedMesh(new T3.BoxGeometry(1.2,.66,.054),mat('#ffffff',{map:decal}),markers.length);
-      const anchor=new T3.Object3D();
-      markers.forEach(([x,y,z,a],i)=>{anchor.position.set(x,y,z);anchor.rotation.y=a;anchor.updateMatrix();sign.setMatrixAt(i,anchor.matrix);});
-      sign.castShadow=true;sign.receiveShadow=true;sc.add(sign);
-    }
     let update=lively?(t,dt,cam)=>lively(t,cam):null;
     if(id==='storm'){
       const pts=[];
@@ -510,7 +439,6 @@
   // 讓手機與桌機的前後輪透視一致。View 的相機也供比賽使用，每幀畫完還原。
   function displayLens(sc){
     const saved=new T3.PerspectiveCamera(),distance=7.5,angle=.458;
-    sc.fog=new T3.Fog(lin('#11151c'),distance+.83,distance+3.25);
     let active=false,model,clearance=1.065;
     sc.onBeforeRender=(_renderer,_scene,cam)=>{
       if(!cam.isPerspectiveCamera||document.body.dataset.screen!=='garage')return;
@@ -538,35 +466,26 @@
   function garage() {
     const sc=new T3.Scene(), dispose=studio(sc,true);
     displayLens(sc);
-    sc.background=lin('#11151c');
-    const sun=lights(sc,{sun:'#fff9f4',ground:'#687691',hemi:.23,sunI:.86});
+    // 背景是接力賽的草原，整個遊戲同一種畫風。圖固定在畫面上，依視窗比例裁切
+    sc.background=lin('#8fc4ee');
+    let gone=false;const back=new T3.TextureLoader().load(SCENE+'garage-back.webp',t=>{if(!gone)sc.background=t;});back.encoding=T3.sRGBEncoding;
+    const fit=()=>{const c=document.querySelector('#view canvas, canvas#view')||document.querySelector('canvas'),a=c.clientWidth/Math.max(1,c.clientHeight),b=16/9,w=Math.min(1,a/b),h=Math.min(1,b/a);back.repeat.set(w,h);back.offset.set((1-w)/2,(1-h)*.35);};
+    const sun=lights(sc,{sun:'#fff9f4',ground:'#a9c46a',hemi:.42,sunI:.95});
     sun.position.set(-2.6,4,2.1);sun.shadow.normalBias=.002;sun.shadow.bias=-.00018;
     Object.assign(sun.shadow.camera,{left:-1.22,right:1.22,bottom:-1.22,top:1.22,far:10});
     sun.shadow.camera.updateProjectionMatrix();
     const rim=new T3.DirectionalLight(lin('#cfdeff'),.81);rim.position.set(2,1.1,-3);sc.add(rim);
     const strip=new T3.DirectionalLight(lin('#fff4dd'),.29);strip.position.set(3,.45,1);sc.add(strip);
-    const grid=MODELS.graphic(1024,1024,g=>{
-      g.fillStyle='#202530';g.fillRect(0,0,1024,1024);
-      for(let i=0;i<1024;i+=64){
-        g.fillStyle=i%256===0?'#404956':'#303744';
-        g.fillRect(i,0,1,1024);g.fillRect(0,i,1024,1);
-        for(let j=0;j<1024;j+=64) {
-          g.fillStyle='#5e6572';g.fillRect(i-3,j,7,1);g.fillRect(i,j-3,1,7);
-        }
-      }
-      const random=SIM.rng(7);
-      for(let i=0;i<70000;i++){g.fillStyle=random()>.45?'#ffffff0b':'#00000033';g.fillRect(random()*1024,random()*1024,1,1);}
-    });
-    grid.wrapS=grid.wrapT=T3.RepeatWrapping;grid.repeat.set(8,8);
-    const floor=mesh(new T3.PlaneGeometry(16,16),mat('#929bad',{map:grid,roughness:.91,envMapIntensity:.025}),0,-.001,0);
-    floor.rotation.x=-Math.PI/2;floor.castShadow=false;sc.add(floor);
+    // 展示台：賽道的藍色塑膠，白車黑車都看得清楚
+    const plate=new T3.Mesh(new T3.CylinderGeometry(1.24,1.24,.05,96),[new T3.MeshLambertMaterial({color:lin('#e8edf2')}),new T3.MeshLambertMaterial({color:lin('#2f6fd0')}),new T3.MeshLambertMaterial({color:lin('#e8edf2')})]);
+    plate.position.y=-.026;plate.receiveShadow=true;sc.add(plate);
     const marks=MODELS.graphic(1024,1024,g=>{
       g.translate(512,512);g.lineWidth=1;
       for(const r of [420,447]){
-        g.beginPath();g.arc(0,0,r,0,Math.PI*2);g.strokeStyle='#99accb75';g.stroke();
+        g.beginPath();g.arc(0,0,r,0,Math.PI*2);g.strokeStyle='#ffffffaa';g.stroke();
       }
       for(let i=0;i<180;i++){
-        g.fillStyle=i%45===0?'#ee243c':'#b8c7d886';
+        g.fillStyle=i%45===0?'#ffd23e':'#ffffff99';
         g.fillRect(-1,425,i%45===0?7:2,i%5===0?19:7);g.rotate(Math.PI/90);
       }
     });
@@ -576,7 +495,7 @@
     // 沿用 View 傳來的角度變化，因此減少動態效果時仍保持靜止。
     let last,pose=-2.073;
     const update=t=>{
-      const car=sc.children.find(o=>o.wheels);
+      fit();const car=sc.children.find(o=>o.wheels);
       if(!car)return;
       const input=car.rotation.y;
       if(last!==undefined){
@@ -585,7 +504,7 @@
       }
       last=input;car.rotation.y=pose+(car.userData.studioYaw||0);
     };
-    return {scene:sc,sun,dispose,update};
+    return {scene:sc,sun,dispose:()=>{gone=true;back.dispose();dispose();},update};
   }
   window.ART = Object.assign(window.ART || {}, { stage, cheap, garage, loop, road, jumps, lights, studio });
 })();

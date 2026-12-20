@@ -741,7 +741,7 @@
 
   // 換道橋自然交錯。flatTrack 以 -9 標出迴圈，必須斷開網格，不能連到地下。
   function track(T, c, base) {
-    const g = new T3.Group(), n = T.n, b = base == null ? -.3 : base, H = .3, th = .05;
+    const g = new T3.Group(), n = T.n, b = base == null ? -.3 : base, H = SIM.WALL, th = .05;
     const samples=[];
     for(let i=0;i<=n;i++){
       if(i>0&&i<n&&T.s[i]===T.s[i-1]&&T.h[i]===T.h[i-1])continue;

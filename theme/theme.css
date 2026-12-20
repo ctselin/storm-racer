@@ -25,8 +25,8 @@ input{background:#0d1015;padding:6px 12px;accent-color:var(--red)}
 body[data-screen=title] #view{visibility:hidden}
 .title{position:relative;isolation:isolate;background:#0a0d12;justify-content:center;gap:clamp(28px,8vh,92px);padding:5.6vw}
 .title:before,.title:after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none}
-.title:before{background:url(studio07/hero-07.webp) right center/93% auto no-repeat;mask-image:linear-gradient(90deg,transparent 7%,black 40%),linear-gradient(0deg,transparent,black 9%,black 91%,transparent);mask-composite:intersect}
-.title:after{background:linear-gradient(90deg,#060810cc,transparent 47%),linear-gradient(0deg,#090c11a6,transparent 18%)}
+.title:before{background:url(studio07/hero-07.webp) right center/cover no-repeat}
+.title:after{background:linear-gradient(90deg,#06081080,transparent 47%)}
 .title h1{font-size:clamp(42px,6.45vw,118px);font-weight:1000;line-height:1.18;letter-spacing:-.052em;transform:skew(-11deg);-webkit-text-stroke:.025em;color:#fff;text-shadow:0 .035em #7b8595,0 .07em #080a10}
 .title h1:before{display:block;content:"STORM RACER  /  07";font:900 clamp(12px,1.2vw,19px) var(--numbers);letter-spacing:.21em;white-space:pre;color:#ff4557;text-shadow:none;-webkit-text-stroke:0;border-left:26px solid currentColor;padding-left:12px;margin:0 0 12px 6px}
 .title h1:after{display:block;content:"";height:5px;margin-top:12px;background:linear-gradient(90deg,#e71d3a 68%,transparent 68% 69%,#efefef 69% 78%,transparent 78% 79%,#245ebf 79%)}
@@ -75,8 +75,8 @@ circle.loop{stroke:var(--gold);fill:#0c111b;filter:drop-shadow(0 0 1px #090d16)}
 .part button{grid-column:3;min-width:86px;padding-inline:10px}
 .part.on{border-color:#c64551;box-shadow:inset 3px 0 #ef243e;background:linear-gradient(114deg,#361d27,#1f202a)}
 .part.on .diff{color:#ff8290;font-weight:bold}
-.part:before{content:"";grid-column:1;grid-row:1/4;aspect-ratio:1;width:100%;border-radius:4px;background:#101318 var(--sheet,url(studio07/parts-kit.webp)) var(--px,100%) var(--py,100%)/400% 400% no-repeat}
-.part.face:before{background:#101318 var(--sheet,none) center/142% no-repeat;aspect-ratio:1.25}
+.part:before{content:"";grid-column:1;grid-row:1/4;aspect-ratio:1;width:100%;border-radius:4px;background:#171238 var(--sheet,url(studio07/parts-kit.webp)) var(--px,100%) var(--py,100%)/400% 400% no-repeat}
+.part.face:before{background:#171238 var(--sheet,none) center/142% no-repeat;aspect-ratio:1.25}
 .part[data-part=x0]:before,.garage:has([data-arg=extra][aria-pressed=true]) article:first-of-type:not([data-part]):before{background:linear-gradient(-45deg,transparent 49%,#424958 49% 51%,transparent 51%),#101318}
 .part[data-part=c1],.garage:has([data-arg=chassis][aria-pressed=true]) .part:not([data-part]):nth-of-type(1){--px:0%;--py:0%}
 .part[data-part=c2],.garage:has([data-arg=chassis][aria-pressed=true]) .part:not([data-part]):nth-of-type(2){--px:33.3333%;--py:0%}
@@ -149,7 +149,7 @@ path.crash{stroke:#ffcf51;filter:drop-shadow(0 0 1px #090d16) drop-shadow(0 1px 
 .crashes li::marker{color:var(--gold);content:"×  "}
 .lamps i{background:#39101a;border:5px solid #131623;box-shadow:0 3px 9px #0008}
 .lamps i.on{background:#ff3847;box-shadow:0 0 16px #ff003d}.lamps.go i{background:#5bffa6;box-shadow:0 0 17px #32ea83}
-body:is([data-screen=join],[data-screen=result]){background:linear-gradient(#0b0e15c9,#0b0e15f5),url(studio07/race-01.webp) center/cover}
+body:is([data-screen=join],[data-screen=result]){background:linear-gradient(#0b0e1540 45%,#0b0e15c8 92%),url(studio07/race-01.webp) center/cover}
 .seat{background:radial-gradient(ellipse,#374252,#151b25);overflow:hidden}
 .seat header,.seat footer{background:#10141c;padding:12px;font-weight:bold}
 .seat header{border-top:3px solid #ec2840;display:flex;justify-content:space-between;flex-wrap:wrap}
@@ -198,7 +198,7 @@ dialog{padding:22px}dialog::backdrop{background:#03060bcc}
   .title{justify-content:space-between;align-items:center;padding:6vh 6vw 3vh;text-align:center;gap:34vh}
   .title h1{font-size:clamp(47px,13vw,86px)}.title h1:before{width:max-content;margin:0 auto 8px}
   .title p{margin-top:10px}.title nav{width:min(100%,380px);gap:7px}
-  .title:before{background-position:97% 41%;background-size:min(124vw,90vh) auto;mask-image:linear-gradient(transparent 16%,black 31%,black 54%,transparent 68%)}
+  .title:before{background-position:86% 38%;background-size:min(158vw,84vh) auto;mask-image:linear-gradient(transparent 25%,black 31%,black 55%,transparent 63%)}
   .title:after{background:linear-gradient(0deg,#090c11,transparent 47%)}
   .title nav button{min-height:clamp(45px,6.2vh,61px)}.title [data-act=sound]{text-align:center}
 }
@@ -206,7 +206,7 @@ dialog{padding:22px}dialog::backdrop{background:#03060bcc}
   .title{padding:4vh 5vw;gap:4vh;justify-content:flex-start}.title nav{gap:5px;width:210px}
   .title nav button{min-height:44px;font-size:15px}.title p{margin-top:7px}
   .title h1{font-size:9vh}.title h1:before{margin-bottom:4px}.title h1:after{margin-top:5px}
-  .title:before{background-size:auto 95%}
+  .title:before{background-size:cover}
   .small{top:8px;bottom:auto;left:50%;transform:translateX(-50%);height:44px;gap:5px}.small button{padding-inline:7px;font-size:13px}
   .place,.dash{width:28vw}.map{width:23vw}.map svg{max-height:49px}.polebtn{height:76px;width:30vw}
   .call{top:max(92px,25%);font-size:16px}

@@ -90,11 +90,25 @@
       return (c, m, dt, on) => { if (on) p.rate(dt, 85, () => p.emit(...local(m, -0.6 + Math.random() * 0.7, 0.12, (Math.random() - 0.5) * 1.3), ...drag(c, m, 0.82))); p.tick(dt); r.forEach((o, i) => { o.visible = on; o.position.set(m.position.x, m.position.y + 0.14 + i * 0.22, m.position.z); if (!calm.matches) o.rotation.y += dt * (i ? -11 : 13); }); };
     }
   };
+  Object.assign(FX, {
+    grip(g, col) { // 四輪壓出兩道亮痕，車頂往下壓的箭頭
+      const r = [-0.38, 0.38].map(z => [z, new Ribbon(g, col, 60, { w: 0.06, y: 0.05, life: 0.9, alpha: 0.9 })]), d = [0, 1, 2].map(() => { const o = mesh(new T3.ConeGeometry(0.16, 0.2, 4).rotateX(Math.PI), mat(col, 0.8)); g.add(o); return o; });
+      return (c, m, dt, on) => { for (const [z, x] of r) { if (on) { const p = local(m, -0.4, 0, z); x.add(p[0], p[1] + 0.05, p[2], m.th); } x.tick(dt); } d.forEach((o, i) => { o.visible = on; if (!on) return; const u = calm.matches ? 0.5 : (c.t * 2.5 + i / 3) % 1; o.position.set(...local(m, (i - 1) * 0.36, 1.05 - u * 0.55, 0)); o.material.opacity = 0.85 * Math.sin(Math.PI * u); }); };
+    },
+    cannon(g, col) { // 往前打出三道氣環，車身往後一頓
+      const w = [0, 1, 2].map(i => new Wave(g, i % 2 ? '#ffffff' : col, new T3.TorusGeometry(0.42, 0.07, 8, 36).rotateY(Math.PI / 2), { t: 0.75, from: 0.5, to: 2.4 })), puff = new Puffs(g, '#eaf3ff', 26, { life: 0.6, size: 0.45, grow: 2, alpha: 0.35, spread: 1 }); let was = false, at = 9, n = 3, dir = [0, 0];
+      return (c, m, dt, on) => { if (on && !was) { at = 0; n = 0; dir = [Math.cos(m.th) * (c.v + 13), -Math.sin(m.th) * (c.v + 13)]; for (let i = 0; i < 18; i++) puff.emit(...local(m, 0.8, 0.3, 0), dir[0] * (0.7 + Math.random() * 0.3), 0, dir[1] * (0.7 + Math.random() * 0.3)); } was = on; at += dt; while (n < 3 && at >= n * 0.08) w[n++].fire(...local(m, 0.9, 0.35, 0), m.th); w.forEach(x => x.tick(dt, dir)); puff.tick(dt); if (at < 0.35 && !calm.matches) m.rotation.z += 0.22 * Math.sin(Math.PI * at / 0.35); };
+    },
+    wake(g, col, v) { // 前車到自己之間的尾流，兩側翻起浪花
+      const r = [-1, 1].map(s => [s, new Ribbon(g, col, 50, { w: 0.14, y: 0.1, life: 0.7, alpha: 0.75 })]), puff = new Puffs(g, ['#dff3ff', col], 36, { life: 0.5, size: 0.22, grow: 1.6, rise: 1.4, fall: 4, alpha: 0.6, spread: 0.5 }), P = Array.from({ length: 8 }, () => { const o = mesh(new T3.TorusGeometry(0.3, 0.025, 6, 24).rotateY(Math.PI / 2), mat(col, 0.7)); g.add(o); return o; });
+      return (c, m, dt, on) => { const t = on && c.skK > 0 && v.models[c.skK - 1]; P.forEach((o, i) => { o.visible = !!t; if (!t) return; const u = (i / P.length + (calm.matches ? 0 : 1 - c.t * 1.8 % 1)) % 1; o.position.lerpVectors(m.position, t.position, u); o.position.y += 0.3; o.rotation.y = m.th; o.scale.setScalar(0.6 + u); o.material.opacity = 0.7 * Math.sin(Math.PI * u); }); for (const [s, x] of r) { if (on) { const p = local(m, -0.3, 0, s * 0.5); x.add(p[0], p[1] + 0.1, p[2], m.th); } x.tick(dt); } if (on) puff.rate(dt, 40, () => { const s = Math.random() < 0.5 ? -1 : 1; puff.emit(...local(m, 0.45, 0.1, s * 0.45), ...drag(c, m, 0.7)); }); puff.tick(dt); };
+    },
+  });
   // 被干擾的車：頭上轉著灰圈
   function dizzy(g) { const o = mesh(new T3.TorusGeometry(0.42, 0.04, 6, 30, Math.PI * 1.5).rotateX(Math.PI / 2), mat('#dfe6f2', 0.9)), p = mesh(new T3.TorusGeometry(0.26, 0.03, 6, 24, Math.PI * 1.4).rotateX(Math.PI / 2), mat('#8d97aa', 0.9)); g.add(o, p); return (c, m, dt) => { const on = c.slow > 0 && !(c.wait > 0) && m.visible; o.visible = p.visible = on; if (!on) return; o.position.set(m.position.x, m.position.y + 0.72, m.position.z); p.position.set(m.position.x, m.position.y + 0.82, m.position.z); if (!calm.matches) { o.rotation.y += dt * 7; p.rotation.y -= dt * 9; } }; }
   window.SKILLFX = class {
     constructor(v) { this.v = v; this.g = new T3.Group(); v.stage.scene.add(this.g); this.set = []; v.race.entrants.forEach((e, i) => this.swap(i)); this.tickAll(0); }
-    swap(i) { const v = this.v, e = v.race.entrants[i], old = this.set[i]; if (old) for (const o of old.own) { this.g.remove(o); v.free(o); } const had = new Set(this.g.children); this.set[i] = (() => { const id = e.spec.sk && Object.keys(S.SKILLS).find(k => S.SKILLS[k].note === e.spec.sk.note), make = FX[id], g = new T3.Group(); this.g.add(g); return { run: make && make(g, e.spec.sk.color, v, i), dizzy: dizzy(this.g) }; })(); this.set[i].own = this.g.children.filter(o => !had.has(o)); }
+    swap(i) { const v = this.v, e = v.race.entrants[i], old = this.set[i]; if (old) for (const o of old.own) { this.g.remove(o); v.free(o); } const had = new Set(this.g.children); this.set[i] = (() => { const id = e.spec.sk && e.spec.sk.fx || e.spec.sk && Object.keys(S.SKILLS).find(k => S.SKILLS[k].note === e.spec.sk.note), make = FX[id], g = new T3.Group(); this.g.add(g); return { run: make && make(g, e.spec.sk.color, v, i), dizzy: dizzy(this.g) }; })(); this.set[i].own = this.g.children.filter(o => !had.has(o)); }
     tickAll(dt) { const r = this.v.race; r.cars.forEach((c, i) => this.tick(i, c, dt)); }
     tick(i, c, dt) { const v = this.v, m = v.models[i], s = this.set[i]; const on = S.MAIN(c) && !(c.wait > 0) && m.visible; s.idle = on ? 0 : (s.idle || 0) + dt; if (s.run && s.idle < 5) { /* 尾跡最久留 3 秒多，之後就不用算 */ m.th = m.rotation.y; const T = v.race.T; s.run(c, m, dt, on, T, S.loopAt(T, c.s) ? 0 : T.k[S.locate(T, c.s)[0]]); } s.dizzy(c, m, dt); }
   };

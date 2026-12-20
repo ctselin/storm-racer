@@ -29,7 +29,7 @@
   }
   function mapOf(id) {
     if (maps[id]) return maps[id];
-    const T = S.buildTrack(S.trackOf(id)), my = T.line ? 3 : 1, xs = T.x, ys = T.y.map(y => -y * my), x0 = Math.min(...xs) - 4, y0 = Math.min(...ys) - 4, w = Math.max(...xs) - x0 + 4, h = Math.max(...ys) - y0 + 4;
+    const T = S.buildTrack(S.trackOf(id)), my = T.line ? 3 : 1, xs = T.x, ys = T.y.map(y => -y * my), pad = Math.max(4, (Math.max(...xs) - Math.min(...xs)) / 60 * 2.6), x0 = Math.min(...xs) - pad, y0 = Math.min(...ys) - pad, w = Math.max(...xs) - x0 + pad, h = Math.max(...ys) - y0 + pad;
     let d = ''; for (let i = 0; i < T.n; i += 4) d += (i ? 'L' : 'M') + xs[i].toFixed(1) + ' ' + ys[i].toFixed(1);
     return maps[id] = { loops: T.loops.map(l => { const p = S.pose(T, 1, l.s + l.len / 2); return [p.bx, -p.by * my]; }), box: [x0, y0, w, h].map(v => v.toFixed(1)).join(' '), marks: T.marks.concat(T.line ? T.goal : []).map(s => { const p = S.pose(T, 1, s); return [p.x, -p.y * my]; }), my, up: T.line ? profile(T) : '', d: d + (T.line ? '' : 'Z'), w };
   }
@@ -38,7 +38,7 @@
     return `<svg viewBox="${m.box}" role="img" aria-label="賽道形狀"><path class="r" d="${m.d}" fill="none" stroke-width="${(3.4 * k).toFixed(2)}" stroke-linejoin="round"/><path d="${m.d}" fill="none" stroke="#fff" stroke-width="${(1.7 * k).toFixed(2)}" stroke-linejoin="round"/>${m.loops.map(([x, y]) => `<circle class="loop" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(3.6 * k).toFixed(2)}" fill="none" stroke="#ffd400" stroke-width="${(1.5 * k).toFixed(2)}"><title>360 度迴圈</title></circle>`).join('')}${m.marks.map(([x, y], i) => { const end = i === m.marks.length - 1; return `<circle class="loop" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(2 * k).toFixed(2)}" style="fill:${end ? '#e0233a' : '#3f8cff'};stroke:#fff" stroke-width="${(0.8 * k).toFixed(2)}"><title>${end ? '終點' : '交棒點'}</title></circle>`; }).join('')}${(dots || []).map(c => `<circle r="${(2.4 * k).toFixed(2)}" fill="${esc(c)}" stroke="#17181c" stroke-width="${(0.7 * k).toFixed(2)}"/>`).join('')}${(marks || []).map(m => crashMark(m, k)).join('')}</svg>`;
   }
 
-  const whyText = w => ({ corner: '彎道甩出去', loopslow: '迴圈速度不夠，掉下來', loopfast: '迴圈衝太快，晃出去', downhill: '下坡衝太快，晃出去', hit: '被撞飛', rail: '撞上護欄翻出去' })[w] || '跳台落地不穩';
+  const whyText = w => ({ corner: '彎道甩出去', loopslow: '迴圈速度不夠，掉下來', loopfast: '迴圈衝太快，晃出去', downhill: '下坡衝太快，晃出去', hit: '被撞飛', rail: '撞上護欄翻出去', recoil: '開路氣砲後座力太大，翻車' })[w] || '跳台落地不穩';
   const crashMark = (m, k) => { const r = 3 * k, x = m.x, y = m.y; return `<path class="crash" d="M${(x - r).toFixed(1)} ${(y - r).toFixed(1)}L${(x + r).toFixed(1)} ${(y + r).toFixed(1)}M${(x + r).toFixed(1)} ${(y - r).toFixed(1)}L${(x - r).toFixed(1)} ${(y + r).toFixed(1)}" fill="none" stroke-width="${(2 * k).toFixed(2)}" stroke-linecap="round"><title>第 ${m.lap} 圈，${whyText(m.why)}</title></path>`; };
   const crashAt = (T, l) => { const p = S.pose(T, 1, l.s); return { ...l, x: p.x, y: -p.y * (T.line ? 3 : 1) }; };
 
@@ -366,16 +366,18 @@
     const v = t < 0 || c.done ? 0 : c.v, w = Math.min(1, c.w); hud.v.textContent = (v * KMH).toFixed(1); SOUND.engine(v); hud.bat.style.width = c.bat * 100 + '%'; hud.w.style.width = w * 100 + '%';
     race.cars.forEach((x, i) => { const p = S.flying(x) && S.flyPose(race.T, x) || S.pose(race.T, x.slot, x.s); hud.dots[i].setAttribute('cx', p.x.toFixed(1)); hud.dots[i].setAttribute('cy', (-p.y * (race.T.line ? 3 : 1)).toFixed(1)); });
     if (c.sk > 0) hud.skill.style.setProperty('--left', c.sk / c.sp.sk.dur);
+    if (race.T.line && S.laneOf(c.slot) > 0 && !c.done) { const z = S.zoneAt(race.T, c.s), d = z && z.tag === 'log' ? z.a + S.LOG.cut * (z.b - z.a) - c.s : 99; if (d > 0 && d < 16 && hud.jump !== c.leg) { hud.jump = c.leg; call('飛！按住導桿，落地更穩', 1300); } }
     if (hud.n++ % 8) return;
-    const aim = S.canSkill(c) && view.moves && view.moves.target ? view.moves.best : null, cut = aim && aim.save >= MOVES_GOOD ? Math.round(aim.save) : 0; hud.skill.classList.toggle('aim', cut > 0); if (hud.aim) { hud.aim.style.display = cut ? '' : 'none'; if (cut) { hud.aim.setAttribute('cx', aim.b.x.toFixed(1)); hud.aim.setAttribute('cy', (-aim.b.y * (race.T.line ? 3 : 1)).toFixed(1)); } } // 飛越絕招：現在按有沒有近路
+    const aim = S.canSkill(c) && view.moves && view.moves.target ? view.moves.best : null, cut = aim && (c.sp.sk.crest || aim.save >= MOVES_GOOD) ? Math.max(1, Math.round(aim.save)) : 0; hud.skill.classList.toggle('aim', cut > 0); if (hud.aim) { hud.aim.style.display = cut ? '' : 'none'; if (cut) { hud.aim.setAttribute('cx', aim.b.x.toFixed(1)); hud.aim.setAttribute('cy', (-aim.b.y * (race.T.line ? 3 : 1)).toFixed(1)); } } // 飛越絕招：現在按有沒有近路
     const Z = race.T.zones; if (hud.guard) {
       const hot = race.cars.some(o => o.aim && o.aim.j === race.mine), g = c.guard > 0 ? 'on' : t < 0 || c.done || c.wait > 0 ? 'off' : c.rest > 0 ? 'used' : hot ? 'hot' : 'ready'; hud.guard.disabled = g === 'off' || g === 'used'; hud.guard.dataset.s = g; hud.guard.lastElementChild.textContent = g === 'on' ? '護罩開啟' : g === 'off' ? c.done ? '完賽' : '還不能用' : g === 'used' ? `${Math.ceil(c.rest)} 秒後` : touch ? '' : '按 Z';
-      const z = Z.find(z => c.s < z.a && z.a - c.s < 62); if (z && hud.zone !== z && t > 1) { if (now > callT - 300) { hud.zone = z; call({ fork: '選路：左飛橋　中直通　右斜彎', split: '前面分成三條，先選好線', dual: '左邊雙線　右邊單線', one: '單線，不能超車！用絕招撞飛前車' }[z.kind], 1500, 'lap'); } }
+      const z = Z.find(z => c.s < z.a && z.a - c.s < 62); if (z && hud.zone !== z && t > 1) { if (now > callT - 300) { hud.zone = z; call({ fork: '選路：左飛橋　中直通　右斜彎', split: '前面分成三條，先選好線', dual: '左邊雙線　右邊單線', one: '單線，不能超車！用絕招撞飛前車', log: '左巨木最快，落地要按住導桿　中樹根　右斜彎', bridge: '獨木橋，先到先過！', hollow: '樹洞，單線，穩住', cleft: '石縫，單線，不能超車' }[SIM.RELAYS.some(d => d.id === race.def.id) ? z.tag : z.kind], 1500, 'lap'); } }
     }
     const sk = c.sk > 0 ? 'on' : c.skUsed ? 'used' : S.canSkill(c) ? 'ready' : 'wait'; if (hud.skill.dataset.s !== sk) { hud.skill.dataset.s = sk; hud.skill.disabled = sk === 'used' || sk === 'on'; hud.skill.lastElementChild.textContent = { on: '發動中', used: '這場用過了', ready: Z.length ? touch ? '可以攻擊' : '攻擊，按 X' : touch ? '每場一次' : '每場一次，按 X', wait: '起跑後才能用' }[sk]; }
     if (sk === 'wait' && Z.length) hud.skill.lastElementChild.textContent = c.done ? '完賽' : c.wait > 0 ? '回來就能用' : '起跑後才能用';
     if (sk === 'used' && Z.length) hud.skill.lastElementChild.textContent = `${Math.ceil(c.cool || S.FIGHT.cool)} 秒後再用`;
-    if (sk === 'ready' && view.moves && view.moves.target) hud.skill.lastElementChild.textContent = cut ? `現在飛，省 ${cut} 格` : '等綠色落點出現';
+    if (sk === 'ready' && view.moves && view.moves.target) hud.skill.lastElementChild.textContent = c.sp.sk.crest ? cut ? '前面有坡頂，按！' : Z.length ? '攻擊；坡頂前按會飛' : '等跳台或坡頂' : cut ? `現在飛，省 ${cut} 格` : '等綠色落點出現';
+    if (sk === 'ready' && c.sp.sk.lock && c.sp.sk.lock.need && !Z.length) { const ok = S.skillGate(race.T, c, race.cars); hud.skill.classList.toggle('aim', ok); hud.skill.lastElementChild.textContent = ok ? '前面有車，按！' : '要先貼近前車'; }
     if (sk === 'ready' && c.sp.sk.charge) hud.skill.lastElementChild.textContent = `已存電 ${Math.round(35 + 65 * Math.min(1, S.legU(race.T, c) / 0.7))}%`;
     hud.batn.textContent = Math.round(c.bat * 100) + '%'; hud.wn.textContent = w > 0.6 ? '危險' : w > 0.2 ? '注意' : '穩'; hud.lap.textContent = race.T.line ? `第 ${c.leg + 1}/3 棒` : `第 ${Math.min(race.def.laps, c.lap + 1)}/${race.def.laps} 圈`;
     const start = !c.launched && t < 0.4, pass = race.passIn(); hud.pole.firstElementChild.textContent = start ? '按一下起跑' : pass !== null ? '交棒！' : '導桿穩車'; hud.pole.classList.toggle('pass', pass !== null); hud.pole.lastElementChild.textContent = pass !== null ? '車到拱門的瞬間按' : start ? '綠燈亮的瞬間' : c.pole > 0 ? `按住，剩 ${(c.pole * 4).toFixed(1)} 秒` : '用完了'; hud.pole.classList.toggle('on', c.poleOn);

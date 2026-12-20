@@ -1,7 +1,7 @@
 /* 360 度迴圈的基本外觀。美術做好 ART.loop(T, loop) 之後會自動改用那一個。
    T.loops 每一筆：s 起點、len 路長、r 半徑、x y th 入口位置與方向。座標換算：畫面 x = x、畫面 z = -y */
 (function () {
-  const T3 = THREE, S = SIM, N = 96, H = 0.3, TH = 0.05;
+  const T3 = THREE, S = SIM, N = 96, H = S.WALL, TH = 0.05;
   // 迴圈上任一點：k 車道、u 進度 0..1、o 離車道中線多遠（左正）、h 離路面多高（往圈內）
   function at(T, l, k, u, o, h) {
     const ph = u * 2 * Math.PI, c = Math.cos(l.th), n = Math.sin(l.th), w = T.shift * S.ease(u) + S.offset(T, k, l.s) + o, f = (l.r - h) * Math.sin(ph);

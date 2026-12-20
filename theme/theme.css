@@ -149,7 +149,8 @@ path.crash{stroke:#ffcf51;filter:drop-shadow(0 0 1px #090d16) drop-shadow(0 1px 
 .crashes li::marker{color:var(--gold);content:"×  "}
 .lamps i{background:#39101a;border:5px solid #131623;box-shadow:0 3px 9px #0008}
 .lamps i.on{background:#ff3847;box-shadow:0 0 16px #ff003d}.lamps.go i{background:#5bffa6;box-shadow:0 0 17px #32ea83}
-body:is([data-screen=join],[data-screen=result]){background:linear-gradient(#0b0e1540 45%,#0b0e15c8 92%),url(studio07/race-01.webp) center/cover}
+body:is([data-screen=join],[data-screen=result]){background:#f4e6cc url(studio07/race-01.webp) center/cover}
+body[data-screen=join] .narrow>p:not(.card){width:fit-content;background:#0c111be8;border-radius:4px;padding:9px 13px}
 .seat{background:radial-gradient(ellipse,#374252,#151b25);overflow:hidden}
 .seat header,.seat footer{background:#10141c;padding:12px;font-weight:bold}
 .seat header{border-top:3px solid #ec2840;display:flex;justify-content:space-between;flex-wrap:wrap}

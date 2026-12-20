@@ -6,9 +6,9 @@
     // 編號、背景頂色、地面染色、日光、主燈強度、環境補光、賽道
     shop:   [0,'#a8693a','#ffffff','#ffe9c4',1.15,.62,'#3d86f0'],
     temple: [1,'#4f9be6','#ffffff','#ffe9c4',1.3,.68,'#3d86f0'],
-    school: [2,'#f8aa62','#d8b09c','#ffc27a',1.0,.50,'#3d8af5'],
-    river:  [3,'#f0b784','#ffe0b0','#ffc27a',1.0,.50,'#3d8af5'],
-    roof:   [4,'#a2749b','#f0c8b0','#ffae70',1.0,.50,'#3f7be6'],
+    school: [2,'#4f9be6','#ffffff','#ffe9c4',1.3,.68,'#3d8af5'],
+    river:  [3,'#4f9be6','#ffffff','#ffe9c4',1.3,.68,'#3d8af5'],
+    roof:   [4,'#4f9be6','#ffffff','#ffe9c4',1.3,.68,'#3f7be6'],
     storm:  [5,'#0d1433','#8fa0cc','#a9cbff',.74,.60,'#3a7de8']
   };
 

@@ -8,9 +8,9 @@
   const LOOK = {
     shop: { floor: 'shop', tile: 9 },
     temple: { floor: 'temple', tile: 9 },
-    school: { floor: 'run', tile: 5, big: [[0, 20, 14], [1, 15, 112], [0, 20, 236, 1]], tint: '#fff0dc' },
-    river: { floor: 'lawn', tile: 5, big: [[0, 25, 16], [1, 22, 112], [2, 9, 236]], tint: '#fff0dc' },
-    roof: { floor: 'slab', tile: 6, big: [[0, 22, 14], [1, 13, 112], [2, 11, 236]], tint: '#ffe6d4' },
+    school: { floor: 'school', tile: 8 },
+    river: { floor: 'river', tile: 9 },
+    roof: { floor: 'roof', tile: 9 },
     storm: { floor: 'wet', tile: 6, big: [[0, 6, 60], [1, 6, 170], [2, 6, 270]], tint: '#9fb4dc' }
   };
   /* 照概念圖做的場景（文具店、廟埕、操場、河堤、頂樓）：一圈四面不同的背景，加上真的擺在場內外、遠近不同的物件，車一動就看得出景深。
@@ -24,8 +24,6 @@
   school: { fix: [], at: [['hoop', 19, 34, 10], ['cone', 3.4, 14, -8], ['ball', 1.8, 21, -6], ['slide', 13, 5, -28], ['tree', 24, 42, -36], ['tree', 24, 72, 8, 1], ['tree', 24, -27, -14, 1], ['cone', 3.4, -4, 6], ['ball', 1.8, 47, -10], ['hoop', 19, -25, -42, 1], ['cone', 3.4, 28, -27]], rope: [[9, 0, 17, 4.8, 0], [24, 0, 17, 4.8, 0], [-13, -22, 17, 4.6, 90], [44, -21, 17, 4.6, 0]] },
   river: { fix: [], at: [['tree', 24, 25, 14], ['bench', 6, 12, -8], ['reed', 7, 22, 6.5], ['bike', 8, 27, -15], ['reed', 7, 8, -24], ['lamp', 19, 38, 8], ['tree', 24, 60, -30, 1], ['tree', 24, -27, -20], ['reed', 7, -19, -38, 1], ['lamp', 19, 18, -50], ['bench', 6, -7, 7, 1], ['reed', 7, 46, -36]] },
   roof: { fix: [], at: [['ac', 9, 14, 8.5], ['rocket', 9, 14, -14], ['pot', 5.5, 24, 6.5], ['kiosk', 16, 52, -5], ['tower', 25, 9, -45], ['pot', 5.5, 48, -31], ['ac', 9, -21, -14, 1], ['rocket', 9, 58, -32, 1], ['tower', 25, 84, -20], ['pot', 5.5, -2, -15], ['kiosk', 16, -20, -38, 1]], rope: [[9, 0, 17, 4.8, 0], [21, 0, 17, 4.8, 0], [52, -21, 17, 4.6, 0], [52, -42, 17, 4.6, 0]] } };
-  // 新圖還沒放進來的場地先用舊場景。放好圖就從這裡拿掉，再把上面 LOOK 的地面換成 floor-<場地>（格子 8～9）、stages.js 的顏色換成跟廟埕一樣
-  for (const k of ['school', 'river', 'roof']) delete PLAZA[k];
   const spot = (sc, w, h, at, y) => { const f = new T3.Mesh(new T3.CircleGeometry(0.5, 32).rotateX(-Math.PI / 2), new T3.MeshBasicMaterial({ color: 0x1c0c1c, transparent: true, opacity: 0.4, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); f.position.set(at[0], y + 0.02, at[1]); f.scale.set(w, 1, h); f.renderOrder = 2; sc.add(f); return f; };
   function ring(sc, id, x, z, r, foot) {
     const a0 = Math.asin(Math.max(-1, Math.min(1, z / r))), q = Math.PI / 2;

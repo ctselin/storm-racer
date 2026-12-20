@@ -67,7 +67,6 @@ path.crash{stroke:#ffb000}
 .steer button{flex:1;padding:0;font-size:26px;line-height:1;touch-action:none;user-select:none;-webkit-user-select:none}
 #ui .steer button.on{background:#f5f8fc;color:#121820}
 #ui .place.many li{height:28px;font-size:13px}#ui .place.many{gap:3px}
-.track[data-track=open]{--vx:100%;--vy:50%}
 .track[data-track=open] .rivals{flex-wrap:wrap}.track[data-track=open] .rivals figure{flex:1 1 30%}
 .skillbtn{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;width:100%;min-height:48px;padding:6px 12px;text-align:left;touch-action:none;user-select:none;-webkit-user-select:none}
 #ui .skillbtn{align-items:center;background:linear-gradient(90deg,var(--sk) calc(var(--left,0)*100%),#0000 0) #171d28;border:2px solid var(--sk);color:#fff}
@@ -165,3 +164,11 @@ body[data-screen=garage] #view{right:0;top:64px;bottom:calc(56% + 96px)}
 #ui .guardbtn[data-s=hot]{background:#e31b35;border-color:#fff;box-shadow:0 0 0 4px #ff3a52,0 0 22px #ff3a52}
 @media(max-width:760px){.guardbtn{right:10px;bottom:178px;width:min(220px,40vw);height:44px;flex-direction:row;gap:6px}}
 @media(max-height:540px) and (orientation:landscape){.guardbtn{right:calc(30vw + 30px);bottom:20px;width:78px;height:76px}}
+/* 漫畫分鏡時的招式大字 */
+#ui #h-call[data-kind=manga]{display:block;background:none;border:0;box-shadow:none;padding:0;color:#fff;font-size:clamp(38px,8vmin,84px);font-style:italic;font-weight:900;line-height:1.1;letter-spacing:.04em;-webkit-text-stroke:.16em #0b0c10;paint-order:stroke fill;top:20%;left:50%;max-width:none;width:max-content;position:fixed;transform:translateX(-50%) rotate(-5deg);animation:manga .16s ease-out}
+#ui #h-call[data-kind=manga]::before{content:none}
+@keyframes manga{from{transform:translateX(-50%) rotate(-5deg) scale(1.35);opacity:0}}
+@media(prefers-reduced-motion:reduce){#ui #h-call[data-kind=manga]{animation:none}}
+/* 手機選關：標題會和獎金疊在一起，窄螢幕不顯示標題 */
+@media(max-width:480px){body[data-screen=map] .bar h1{display:none}}
+@media(orientation:portrait){#ui #h-call[data-kind=manga]{top:27%}}

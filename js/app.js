@@ -256,11 +256,13 @@
     const list = r.players.map((p, i) => ent(p.id, p.name, p.car, Array.isArray(info.slots) && [0, 1, 2].includes(info.slots[i]) ? info.slots[i] : i, p.bot ? hostId : p.id, p.bot, p.bot ? S.botFor(def.id, bot++, r.mode === 'open').skill : 1));
     if (def.open) fill(list, r.players[0].car, hostId); startAt = info.at; begin(def, list, info.seed, room.me, 'net', a => { if (room) room.snap(a); });
   }
-  function call(s, t, kind) { hud.call.textContent = s; hud.call.dataset.kind = kind || ''; callT = performance.now() + (t || 1200); }
+  // 招式大字剛出來時，只讓緊急提示蓋過去
+  function call(s, t, kind) { if (kind !== 'manga' && performance.now() - titled < 700 && !/快防禦|飛出去|翻出去|出軌|退賽|馬上回來|交棒|衝線/.test(s)) return; hud.call.textContent = s; hud.call.dataset.kind = kind || ''; callT = performance.now() + (t || 1200); }
+  let titled = 0; // 招式大字剛出來時，不要被別的提示蓋掉
   function onEvent(t, i, c, x) {
     if (!race) return; const me = i === race.mine, name = i >= 0 ? race.entrants[i].name : '';
-    if (t === 'out') { if (me) { SOUND.crash(); markCrash(c); call(c.dnf ? '第三次出軌，退賽' : race.T.line ? { corner: '彎道太快，飛出去了！', downhill: '下坡失控，飛出去了！', rail: '撞上護欄，翻出去了！', hit: '被撞飛了！', jump: '落地失控，飛出去了！' }[c.why] || '飛出去了！' : race.T.open ? '被撞飛了！馬上回來' : '出軌了！', 2200); } else if (race.T.open && c.by === race.mine && c.t - c.byT < 1) call(`你把「${name}」撞飛了！`, 1800); else call(name + (race.T.open ? ' 飛出去了' : ' 出軌')); }
-    if (t === 'skill') { const n = c.sp.sk.name; if (me) { SOUND.skill(); call(n + '！', 1500, 'skill'); } else call(`${name}：${n}`, 1300); }
+    if (t === 'out') { if (me) { view.manga.fire(0.45); SOUND.crash(); markCrash(c); call(c.dnf ? '第三次出軌，退賽' : race.T.line ? { corner: '彎道太快，飛出去了！', downhill: '下坡失控，飛出去了！', rail: '撞上護欄，翻出去了！', hit: '被撞飛了！', jump: '落地失控，飛出去了！' }[c.why] || '飛出去了！' : race.T.open ? '被撞飛了！馬上回來' : '出軌了！', 2200); } else if (race.T.open && c.by === race.mine && c.t - c.byT < 1) call(`你把「${name}」撞飛了！`, 1800); else call(name + (race.T.open ? ' 飛出去了' : ' 出軌')); }
+    if (t === 'skill') { const n = c.sp.sk.name; if (me) { view.manga.fire(0.75); titled = performance.now(); SOUND.skill(); call(n + '！', 1300, 'manga'); } else call(`${name}：${n}`, 1300); }
     if (t === 'aim') { const w = race.entrants[x.j].name; if (me) { SOUND.bad(); call(`${w} 瞄準你，快防禦！`, 800); } else if (x.j === race.mine) call(x.back ? `干擾後面的 ${name}` : `鎖定 ${name}！`, 700, 'skill'); }
     if (t === 'block') { if (me) { SOUND.good(); call('擋下來了！', 1100, 'skill'); } else if (x.j === race.mine) { SOUND.land(3); call(`被 ${name} 擋下來了`, 1100); } view.spark(i, x.j, 4); }
     if (t === 'strike') { view.spark(i, x.j, 7); if (me && x.back) { SOUND.hurt(); call(`被 ${race.entrants[x.j].name} 的尾流拖慢了`, 1200); } else if (x.j === race.mine) { SOUND.hit(4); if (x.back) call(`拖慢了 ${name}！`, 1100, 'skill'); } }

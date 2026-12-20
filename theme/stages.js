@@ -2,86 +2,14 @@
 (function () {
   const T3=THREE,{lin,mat,mesh,track}=MODELS;
   function lights(sc, c) { sc.add(new T3.HemisphereLight(lin('#ffffff'), lin(c.ground), c.hemi)); const s = new T3.DirectionalLight(lin(c.sun), c.sunI); s.position.set(-9, 18, 10); s.castShadow = true; s.shadow.mapSize.set(1024, 1024); const k = s.shadow.camera; k.left = k.bottom = -13; k.right = k.top = 13; k.far = 60; s.shadow.bias = -.0008; s.shadow.normalBias = .03; sc.add(s, s.target); return s; }
-  const atlas=new URL('studio07/venues.webp',document.currentScript?.src || location.href).href;
-  // 每格寬 724。主景與側景按原方向環繞，避開連續重複的窗框、廟頂和高樓。
-  // 只在進場時合成一次，首尾也用同樣的漸變銜接。
-  function venueBand(image,index){
-    const full=[5,719],shelf=[361,716],trees=[148,618],east=[526,719],west=[5,192];
-    const strips=[
-      [full,shelf,[414,633],shelf,[351,634],full,shelf],
-      [full,[558,718],west,[524,719],west,[555,719],full,west],
-      [full,trees,[270,718],trees,full,[220,613]],
-      [full,[552,719],[50,197],east,west,[545,719],full,[36,186]],
-      [full,east,west,[339,453],east,west,[279,444],east,west],
-      [full,east,west,[335,510],east,west,[275,622],east,west]
-    ][index];
-    const band=document.createElement('canvas'),layer=document.createElement('canvas');
-    const width=band.width=4096,height=band.height=256,fade=index===0?14:52;
-    const g=band.getContext('2d'),ox=index%2*724,oy=Math.floor(index/2)*362+4;
-    const crop=362*(1-[.12,.23,.28,.26,.19,.19][index])-4;
-    const span=strips.reduce((sum,[a,b])=>sum+b-a,0);
-    let start=0;
-    for(const [a,b] of strips){
-      const x=Math.round(width*start/span);
-      start+=b-a;
-      const w=Math.round(width*start/span)-x+fade;
-      layer.width=w;layer.height=height;
-      const c=layer.getContext('2d');
-      c.drawImage(image,ox+a,oy,b-a,crop,0,0,w,height);
-      const mask=c.createLinearGradient(0,0,fade,0);
-      mask.addColorStop(0,'transparent');mask.addColorStop(1,'#000');
-      c.globalCompositeOperation='destination-in';c.fillStyle=mask;c.fillRect(0,0,w,height);
-      g.drawImage(layer,x,0);
-      if(x+w>width){
-        g.globalCompositeOperation='destination-over';
-        g.drawImage(layer,x-width,0);
-        g.globalCompositeOperation='source-over';
-      }
-      if(index===0){
-        // 木製層架立柱遮住書架和玻璃交接的透視差。
-        const post=g.createLinearGradient(x,0,x+fade,0);
-        post.addColorStop(0,'#3a2418');post.addColorStop(.23,'#805536');
-        post.addColorStop(.32,'#593a24');post.addColorStop(1,'#291810');
-        g.fillStyle=post;g.fillRect(x,0,fade,height);
-      }
-    }
-    return {band,focus:(index===0?300:360)/span};
-  }
-  // 從檔案總管直接開啟遊戲時，瀏覽器不允許 WebGL 讀取相鄰的 file: 圖片。
-  // 僅在本機預覽時使用同一張 WebP 的內嵌版本。網站仍由瀏覽器快取原圖。
-  let localImage;
-  function loadVenue(backdrop,index){
-    const apply=src=>{
-      new T3.ImageLoader().load(src,image=>{
-        if(disposed)return;
-        const {band,focus}=venueBand(image,index);
-        const texture=new T3.CanvasTexture(band);
-        texture.offset.x=focus;
-        texture.wrapS=T3.RepeatWrapping;
-        texture.encoding=T3.sRGBEncoding;texture.minFilter=T3.LinearFilter;texture.generateMipmaps=false;
-        backdrop.map=texture;backdrop.color.set(0xffffff);backdrop.needsUpdate=true;
-      });
-    };
-    let disposed=false;
-    backdrop.addEventListener('dispose',()=>{disposed=true;});
-    if(!atlas.startsWith('file:')){apply(atlas);return;}
-    if(!localImage) localImage=new Promise(resolve=>{
-      const script=document.createElement('script');
-      script.src=new URL('venues.local.js',atlas).href;
-      script.onload=()=>{resolve(script.dataset.src);script.remove();};
-      script.onerror=()=>{resolve(null);script.remove();};
-      document.head.append(script);
-    });
-    localImage.then(src=>{if(src&&!disposed)apply(src);});
-  }
   const places={
-    // 圖格、天空、地面、日光、主燈強度、環境補光、賽道
-    shop:   [0,'#be9671','#aa7852','#ffdebc',.78,.50,'#bdb8b4'],
-    temple: [1,'#354868','#514959','#ffab68',.72,.53,'#b1a8ac'],
-    school: [2,'#b3d8fb','#a6523f','#fff1dc',.73,.54,'#c7cbd0'],
-    river:  [3,'#abd9f3','#63724a','#ffefcf',.81,.49,'#bbbdbe'],
-    roof:   [4,'#deb0a8','#847879','#ffc38b',.84,.51,'#cac5c3'],
-    storm:  [5,'#2b3953','#2b3546','#aecaff',.65,.54,'#a6b1bd']
+    // 編號、背景頂色、地面染色、日光、主燈強度、環境補光、賽道
+    shop:   [0,'#8a5a38','#ffffff','#ffe3b8',.86,.56,'#dcd6cc'],
+    temple: [1,'#1c1d4e','#b9a6b4','#ffb070',.76,.60,'#c9bcc6'],
+    school: [2,'#3f8fe0','#ffffff','#fff3d8',.92,.58,'#dfe5ec'],
+    river:  [3,'#3f97e0','#ffffff','#fff1cc',.92,.56,'#dbe0e0'],
+    roof:   [4,'#7b4f9c','#f0c8bc','#ffb27c',.92,.56,'#dccbca'],
+    storm:  [5,'#0d1433','#8fa0cc','#a9cbff',.74,.60,'#b4c2dc']
   };
 
   // 迴圈外沿與跳台側板。貼圖長軸順著行車方向，箭頭和螺帽都印在同一層。
@@ -177,29 +105,6 @@
     return MODELS.batch(g);
   }
 
-  function surface(id) {
-    const tex=MODELS.graphic(512,512,g=>{
-      const random=SIM.rng(752);
-      g.fillStyle='#dddddd';g.fillRect(0,0,512,512);
-      if(id==='shop'){
-        for(let i=0;i<8;i++){
-          g.fillStyle=i%2?'#ffffff16':'#0000000d';g.fillRect(0,64*i,512,64);
-          g.fillStyle='#4236297a';g.fillRect(0,i*64,512,2);g.fillRect((i*187)%512,i*64,2,64);
-        }
-      }else if(id==='school'){
-        g.fillStyle='#fff';g.fillRect(0,0,512,8);
-      }else if(id!=='river'){
-        g.fillStyle='#292d3355';g.fillRect(0,0,512,3);g.fillRect(0,0,3,512);
-        g.fillStyle='#ffffff66';g.fillRect(0,3,512,1);g.fillRect(3,0,1,512);
-      }
-      for(let i=0;i<23000;i++){
-        g.fillStyle=random()>.5?'#ffffff36':'#00000026';
-        g.fillRect(512*random(),512*random(),id==='shop'?random()*48:1,id==='river'?5:1);
-      }
-    });
-    tex.wrapS=tex.wrapT=T3.RepeatWrapping;tex.repeat.set(id==='shop'?21:49,49);
-    return tex;
-  }
   // 龍背與平台：外牆貼警示側板。跳台和迴圈前的路面印箭頭，提醒前面要有速度。
   function jumps(T,storm){
     const g=new T3.Group(),w=SIM.LW/2;
@@ -231,23 +136,24 @@
   // 第七關。場景與道路分開，沿用 ROAD.stage 傳入的實際路寬和中心線。
   function portStage(){
     const scene=new T3.Scene(),dispose=studio(scene);
-    scene.background=lin('#c3ddf0');
-    scene.fog=new T3.Fog(lin('#d6e2e8'),19,83);
+    scene.background=lin('#3f97e0');
+    scene.fog=new T3.Fog(lin('#a9d8f2'),30,120);
     const sun=lights(scene,{ground:'#b4b6c3',hemi:.52,sun:'#fff0d4',sunI:1.06});
     sun.position.set(-8,13,7);sun.shadow.normalBias=.009;sun.shadow.bias=-.00027;
     const fill=new T3.DirectionalLight(lin('#cfe5ff'),.33);
     fill.position.set(6,3,-9);scene.add(fill);
     const water=MODELS.graphic(256,256,c=>{
       const r=SIM.rng(770);
-      c.fillStyle='#326579';c.fillRect(0,0,256,256);
+      c.fillStyle='#1b86b8';c.fillRect(0,0,256,256);
       for(let i=0;i<1800;i++){
-        c.fillStyle=r()>.4?'#c1edff26':'#0e405c33';
+        c.fillStyle=r()>.4?'#d6f6ff3a':'#0c5a8a40';
         c.fillRect(r()*256,r()*256,1+r()*20,1);
       }
     });
     water.wrapS=water.wrapT=T3.RepeatWrapping;water.repeat.set(28,28);
     const bay=mesh(new T3.PlaneGeometry(260,260),mat('#ffffff',{map:water,roughness:.47,envMapIntensity:.33}),22,-1.7,-28);
     bay.rotation.x=-Math.PI/2;bay.castShadow=false;scene.add(bay);
+    CIRCUIT.wall(scene,'port',22,-28,104,-1.7,-.3,10);
     // 俯視鏡頭在橋面上方，隱藏跨線結構以免看不到車。
     let viaduct;
     scene.onBeforeRender=(_,sc,cam)=>{
@@ -460,19 +366,6 @@
       c.strokeStyle='#777';c.lineWidth=6;c.strokeRect(0,0,w,h);
       c.fillStyle='#ffffffaa';c.fillRect(23,22,48,8);c.fillRect(23,36,31,5);
     }),.65,.18);
-    const facade=finish('#ffffff',texture(256,512,(c,w,h)=>{
-      const randLight=SIM.rng(201),glass=c.createLinearGradient(0,0,0,h);
-      glass.addColorStop(0,'#d1e1ec');glass.addColorStop(.67,'#6888a6');glass.addColorStop(1,'#4a6583');
-      c.fillStyle=glass;c.fillRect(0,0,w,h);
-      for(let y=0;y<h;y+=20){
-        for(let x=0;x<w;x+=16){
-          c.fillStyle=randLight()>.95?'#ffefbbbf':randLight()>.6?'#effaff40':'#2935464d';
-          c.fillRect(x,y,14,16);
-        }
-        c.fillStyle='#cdd9dc';c.fillRect(0,y+16,w,3);
-      }
-      for(let x=0;x<w;x+=64){c.fillStyle='#dee6eb';c.fillRect(x,0,4,h)}
-    }));
     function quay(x,z,w,d){
       put(x,-.99,z,w,1.42,d,'#697683');
       for(let xx=x-w/2+2;xx<x+w/2-1.8;xx+=4.4){
@@ -495,11 +388,6 @@
       }
       put(x,9.5,z,6.1,.72,.8,'#ee633e');put(x,8.2,z-5.6,5.8,.64,.7,'#e95b30');
       put(x,6.2,z-5.6,.07,3.9,.08,'#192737');put(x,4.25,z-5.6,1.1,.25,.32,'#faaa28');
-    }
-    for(let i=0;i<58;i++){
-      const a=i*2.4,r=58+rand()*14,x=22+r*Math.cos(a),z=-28+r*Math.sin(a),h=5+rand()*23;
-      put(x,h/2-2,z,4+rand()*5,h,5,i%2?'#96acbc':'#d6dde2',0,facade);
-      put(x,h-1.55,z,3,1.2,3,'#4f7183');
     }
     // 高架橫跨發車直線，橋底淨空 4.9；橋墩不放在任何可行駛區。
     const vi=(x,y,z,w,h,d,color,m=paint)=>put(x,y,z,w,h,d,color,0,m,cube,bridge);
@@ -538,16 +426,12 @@
     let radius=0;
     for(let i=0;i<T.n;i++)radius=Math.max(radius,Math.hypot(T.x[i]-x,T.y[i]+z));
     radius+=9;
-    const groundMesh=mesh(new T3.PlaneGeometry(200,200),mat(ground,{map:surface(id),roughness:id==='storm'?.38:.68,envMapIntensity:.14}),x,-.305,z);
+    const groundMesh=mesh(new T3.PlaneGeometry(200,200),mat(ground,{map:CIRCUIT.floor(id,200),roughness:id==='storm'?.5:.95,envMapIntensity:id==='storm'?.2:.05}),x,-.305,z);
     groundMesh.rotation.x=-Math.PI/2;groundMesh.castShadow=false;
     sc.add(groundMesh,track(T,c),jumps(T,id==='storm'));
-    // 整圈共用一張貼圖，環境只放在最外車道之外。
-    const backdrop=new T3.MeshBasicMaterial({color:lin(sky),side:T3.DoubleSide,fog:false});
-    const geo=new T3.CylinderGeometry(radius,radius,radius*.29,126,1,true);
-    const panorama=new T3.Mesh(geo,backdrop);
-    // 起跑直線朝向各場地的主景。
-    panorama.position.set(x,radius*.145-.34,z);panorama.rotation.y=Math.acos(-z/radius);sc.add(panorama);
-    loadVenue(backdrop,index);
+    // 起跑直線朝向背景圖的正中央
+    CIRCUIT.wall(sc,id,x,z,radius,-.32,Math.acos(-z/radius)-Math.PI/2);
+    const lively=def.open?null:CIRCUIT.dress(sc,T,id,x,z,radius,-.305);
     const edge=mesh(new T3.CylinderGeometry(radius-.04,radius-.04,.17,128,1,true),mat('#423a37'),x,-.22,z);
     edge.castShadow=false;sc.add(edge);
     // 場邊安全標記牌，沿賽道法線取樣後，再以實際距離排除近旁的另一段車道。
@@ -569,7 +453,7 @@
       markers.forEach(([x,y,z,a],i)=>{anchor.position.set(x,y,z);anchor.rotation.y=a;anchor.updateMatrix();sign.setMatrixAt(i,anchor.matrix);});
       sign.castShadow=true;sign.receiveShadow=true;sc.add(sign);
     }
-    let update;
+    let update=lively?(t,dt,cam)=>lively(t,cam):null;
     if(id==='storm'){
       const pts=[];
       for(let i=0;i<1600;i++){
@@ -579,7 +463,7 @@
       const geom=new T3.BufferGeometry();geom.setAttribute('position',new T3.Float32BufferAttribute(pts,3));
       const rain=new T3.LineSegments(geom,new T3.LineBasicMaterial({color:lin('#c9ddfc'),transparent:true,opacity:.35,depthWrite:false}));
       sc.add(rain);const calm=matchMedia('(prefers-reduced-motion: reduce)');
-      update=t=>{rain.position.y=calm.matches?0:-(t*19%5);};
+      update=(t,dt,cam)=>{if(lively)lively(t,cam);rain.position.y=calm.matches?0:-(t*19%5);};
     }
     return {scene:sc,sun,dispose,update};
   }

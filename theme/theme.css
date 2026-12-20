@@ -39,14 +39,14 @@ body[data-screen=title] #view{visibility:hidden}
 .tracks{grid-template-columns:repeat(3,minmax(0,1fr))}
 .track,.card,.result{padding:18px}
 .track{position:relative;overflow:hidden;gap:10px;counter-increment:course;box-shadow:0 8px 24px #0002}
-.track:before{content:"";display:block;margin:-18px -18px 0;aspect-ratio:2.04;background:linear-gradient(0deg,#1e242fe6,transparent 48%),url(studio07/venues.webp) var(--vx) var(--vy)/201% 302%}
-.track:is([data-track=shop],:not([data-track]):nth-child(1)){--vx:0%;--vy:0%}
-.track:is([data-track=temple],:not([data-track]):nth-child(2)){--vx:100%;--vy:0%}
-.track:is([data-track=school],:not([data-track]):nth-child(3)){--vx:0%;--vy:50%}
-.track:is([data-track=river],:not([data-track]):nth-child(4)){--vx:100%;--vy:50%}
-.track:is([data-track=roof],:not([data-track]):nth-child(5)){--vx:0%;--vy:100%}
-.track:is([data-track=storm],:not([data-track]):nth-child(6)){--vx:100%;--vy:100%}
-.track[data-track=open]:before{background:linear-gradient(0deg,#121b28a8,transparent 34%),url(studio07/port-07.webp) center/cover}
+.track:before{content:"";display:block;margin:-18px -18px 0;aspect-ratio:2.04;background:linear-gradient(0deg,#1e242fe6,transparent 48%),var(--bg) center/cover}
+.track:is([data-track=shop],:not([data-track]):nth-child(1)){--bg:url(scene/card-shop.webp)}
+.track:is([data-track=temple],:not([data-track]):nth-child(2)){--bg:url(scene/card-temple.webp)}
+.track:is([data-track=school],:not([data-track]):nth-child(3)){--bg:url(scene/card-school.webp)}
+.track:is([data-track=river],:not([data-track]):nth-child(4)){--bg:url(scene/card-river.webp)}
+.track:is([data-track=roof],:not([data-track]):nth-child(5)){--bg:url(scene/card-roof.webp)}
+.track:is([data-track=storm],:not([data-track]):nth-child(6)){--bg:url(scene/card-storm.webp)}
+.track[data-track=open]{--bg:url(scene/card-port.webp)}
 .track h2,.card h2,dialog h2{font-size:21px;letter-spacing:.025em;font-weight:900}
 .track h2:before{content:counter(course,decimal-leading-zero);font:italic 800 22px var(--numbers);color:#ff5361;margin-right:12px}
 .track svg{position:absolute;right:12px;top:12px;width:29%;height:auto;max-height:110px;background:#10141ac9;padding:9px;border:1px solid #ffffff42;border-radius:4px}

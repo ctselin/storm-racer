@@ -43,7 +43,11 @@
       ART.cheap(this.stage.scene); // 場景用輕量材質，要在車子放進來之前換
       if (!race.T.line) for (const l of race.T.loops) this.stage.scene.add(ART.cheap(LOOP.build(race.T, l)));
       this.teams = race.entrants.map((e, i) => e.team ? e.team.map((m, n) => { const o = this.raceCar(m.look, m.spec.sk.color); if (n) this.park(o, race.cars[i].slot, race.T.marks[n - 1]); return o; }) : null);
-      this.models = race.entrants.map((e, i) => e.team ? this.teams[i][0] : this.raceCar(e.look, e.spec.sk.color)); this.time = 0; this.moves = new MOVES(this); this.fx = new SKILLFX(this); this.manga = this.manga || new MANGA(this); this.ov = null; this.rain = window.RAIN && RAIN.boss(race) ? RAIN.make(this, race) : null; /* 魔王關下雨，只有畫面 */ this.R.compile(this.stage.scene, this.cam); this.manga.warm(); // 先編譯好，切換時才不會頓
+      this.models = race.entrants.map((e, i) => e.team ? this.teams[i][0] : this.raceCar(e.look, e.spec.sk.color)); this.time = 0; this.moves = new MOVES(this); this.fx = new SKILLFX(this); this.manga = this.manga || new MANGA(this); this.mark = this.marker(); this.stage.scene.add(this.mark); this.ov = null; this.rain = window.RAIN && RAIN.boss(race) ? RAIN.make(this, race) : null; /* 魔王關下雨，只有畫面 */ this.R.compile(this.stage.scene, this.cam); this.manga.warm(); // 先編譯好，切換時才不會頓
+    }
+    marker() { // 遠景時標出自己的車：小小的白邊黃色三角形，不跳動（原本那個太大又一直跳，很干擾）
+      const g = new THREE.Group(), tri = (r, c, o) => { const m = new THREE.Mesh(new THREE.ConeGeometry(r, r * 1.6, 3), new THREE.MeshBasicMaterial({ color: c, depthTest: false, fog: false, transparent: true, opacity: o })); m.rotation.x = Math.PI; m.frustumCulled = false; return m; };
+      const a = tri(0.5, '#ffd400', 0.95), b = tri(0.68, '#ffffff', 0.85); b.renderOrder = 30; a.renderOrder = 31; g.add(b, a); g.visible = false; return g;
     }
     // 接力賽：還沒輪到的車停在交棒點，跑完的車停在交棒點後面的護欄外
     park(m, slot, s) { const p = S.pose(this.race.T, slot, s); m.visible = true; m.fx.visible = false; m.rotation.set(0, p.th, 0); m.position.set(p.x, p.h, -p.y); }
@@ -191,6 +195,7 @@
       this.cam.userData.far = this.camMode === 2; this.cam.position.set(...to); this.cam.lookAt(...look); // 不做位置平滑：車速快或幀率低時會跟丟
       const sun = this.stage.sun; if (sun) { if (!sun.userData.off) sun.userData.off = sun.position.clone().sub(sun.target.position); sun.target.position.set(x + dx * 6, lv, z + dz * 6); sun.position.copy(sun.target.position).add(sun.userData.off); sun.target.updateMatrixWorld(); }
     }
+    markTick() { const g = this.mark, r = this.race; if (!g) return; const m = this.models[r.mine < 0 ? 0 : r.mine], on = this.camMode === 2 && !!m; g.visible = on; if (!on) return; const k = (this.ov ? this.ov.dist : 60) * 0.04; g.scale.setScalar(k); g.position.set(m.position.x, m.position.y + 1.3 * k, m.position.z); g.quaternion.copy(this.cam.quaternion); }
     zoom(dt) { const c = this.race.cars[this.race.mine], base = this.race.T.line && this.camMode === 0 ? (this.cam.aspect < 1 ? 62 : 58) : 50, to = c && c.sk > c.sp.sk.tail && c.sp.sk.vm > 1 && !calm.matches ? base + 10 : base, f = this.cam.fov + (to - this.cam.fov) * Math.min(1, dt * 6); if (Math.abs(f - this.cam.fov) > 0.01) { this.cam.fov = f; this.cam.updateProjectionMatrix(); } } // 自己衝刺時視野拉開
     // 倒數時先把整個場景（連藏起來的特效）用 1 個點的大小畫一次，貼圖和著色器都備好，跑到一半才不會頓一下
     ready() {
@@ -209,7 +214,7 @@
       if (!this.stage) return; this.time = (this.time || 0) + dt;
       if (this.mode === 'garage' && this.tint) { const t = this.tint, f = this.show.userData.repaint; if (f) { this.tint = null; f(t.look); this.key = t.key; } else if (performance.now() - t.at > 160) { this.bare = null; this.garage(t.look); } }
       if (this.mode === 'garage') { if (!this.drag && this.glide) { this.spin += this.glide * dt; this.glide *= Math.exp(-5 * dt); if (Math.abs(this.glide) < 0.02) this.glide = 0; } this.show.rotation.y = this.spin; const a = this.cam.aspect, side = document.body.dataset.screen === 'title', d = Math.max(side ? 2.1 : 1.6, 2.05 / a), x = side && a > 1 ? -0.3 * a : 0, y = side && a <= 1 ? -0.1 : 0.19; this.cam.position.set(x, d * 0.52, d); this.cam.lookAt(x, y, 0); }
-      else { if (!this.primed && (this.race.elapsed > -1.5 || this.race.elapsed > -3 && !loading)) { this.primed = true; this.ready(); } const back = this.smooth(); this.race.cars.forEach((c, i) => { this.placeCar(i, dt); this.skillFx(i, dt); this.combat(i, dt); }); this.fx.tickAll(dt); this.moves.aim(); this.sparkle(dt); this.settle(dt); this.zoom(dt); this.camera(); this.detail(); back(); if (this.rain) this.rain.tick(dt); }
+      else { if (!this.primed && (this.race.elapsed > -1.5 || this.race.elapsed > -3 && !loading)) { this.primed = true; this.ready(); } const back = this.smooth(); this.race.cars.forEach((c, i) => { this.placeCar(i, dt); this.skillFx(i, dt); this.combat(i, dt); }); this.fx.tickAll(dt); this.moves.aim(); this.sparkle(dt); this.settle(dt); this.zoom(dt); this.camera(); this.detail(); back(); this.markTick(); if (this.rain) this.rain.tick(dt); }
       if (this.stage.update) this.stage.update(this.time, dt, this.cam); const fog = this.mode === 'race' && this.camMode === 2 && this.ov && this.stage.scene.fog, fn = fog && fog.near, ff = fog && fog.far; if (fog) { fog.near += this.ov.dist; fog.far += this.ov.dist; } /* 遠景鏡頭離得遠，霧往後推，畫完還原 */ if (this.mode !== 'race' || !this.manga.render()) this.R.render(this.stage.scene, this.cam); if (fog) { fog.near = fn; fog.far = ff; }
       // 連續偏慢就降低解析度
       if (this.mode !== 'race') this.slow = 0; else if (dt > 0.023 && dt < 0.2) this.slow++; else if (this.slow > 0) this.slow -= 0.5; if (this.slow > 60) { this.slow = 0; if (this.ratio > 0.8) { const f = this.fails = this.fails || {}, k = this.ratio.toFixed(2); f[k] = (f[k] || 0) + 1; this.ratio = Math.max(0.75, this.ratio * 0.75); if (f[k] > 1) this.best = this.ratio; this.size(); } }

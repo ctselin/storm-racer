@@ -3,7 +3,7 @@
   const T3 = THREE, S = SIM, calm = matchMedia('(prefers-reduced-motion: reduce)');
   const CAMS = ['追車', '空拍', '遠景'];
   // 遠景視角：az 是鏡頭在賽道的哪個方向（0 = 南邊往北看，90 = 東邊往西看），el 是俯角，pad 留邊
-  const OVERVIEW = { shop: { az: 0, el: 80 }, temple: { az: 0, el: 45 }, school: { az: 0, el: 45 }, river: { az: 0, el: 45 }, storm: { az: 0, el: 80 }, roof: { az: 0, el: 45 } }; // 機車人：文具店、教室用鳥瞰，其他 45 度，盡量看得到全局 // 機車人：鏡頭不要太遠，一小段看不到車沒關係
+  const OVERVIEW = { shop: { az: 0, el: 80 }, temple: { az: 0, el: 45, pel: 72 }, school: { az: 0, el: 45 }, river: { az: 0, el: 45, near: 1.05 }, storm: { az: 0, el: 80 }, roof: { az: 0, el: 45 } }; // 機車人：文具店、教室用鳥瞰，其他 45 度，盡量看得到全局 // 機車人：鏡頭不要太遠，一小段看不到車沒關係
   const NEAR = 110, FAR = 85; // 車子在畫面上的長度（像素）：大於 NEAR 用細緻版，小於 FAR 用簡單版，中間維持原狀才不會閃
   // 坡頂會擋住視線時，鏡頭要多高才看得到車
   const PEEK = [1, 1.7, 2.5, 3.4];
@@ -151,7 +151,7 @@
     /* 遠景視角：從斜上方看整條賽道。每條賽道的方向和高度在 OVERVIEW 裡調；距離依畫面長寬自動算到剛好裝得下 */
     overview(T) {
       const a = this.cam.aspect, key = T.len + ':' + a.toFixed(3); if (this.ov && this.ov.key === key) return this.ov;
-      const o = OVERVIEW[this.race.def.id] || {}, near = o.near || 0.95, az = (o.az || 0) * Math.PI / 180, el = (o.el || 50) * Math.PI / 180, pad = o.pad || 1.06;
+      const o = OVERVIEW[this.race.def.id] || {}, near = o.near || 0.95, az = (o.az || 0) * Math.PI / 180, el = ((a < 1 && o.pel) || o.el || 50) * Math.PI / 180 /* pel：直拿手機用的俯角 */, pad = o.pad || 1.06;
       let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < T.n; i += 3) { x0 = Math.min(x0, T.x[i]); x1 = Math.max(x1, T.x[i]); z0 = Math.min(z0, -T.y[i]); z1 = Math.max(z1, -T.y[i]); }
       const top = (T.loops.length ? 2.2 : 0.6) + (T.e ? Math.max(...T.e) : 0), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, look = [cx, top * 0.3, cz];
       const dir = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)), up = new THREE.Vector3(0, 1, 0), fwd = dir.clone().negate(), right = new THREE.Vector3().crossVectors(fwd, up).normalize(), vup = new THREE.Vector3().crossVectors(right, fwd);

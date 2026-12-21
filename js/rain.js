@@ -62,7 +62,7 @@
         if (extra && extra.tick) extra.tick(dt);
         const cam = view.cam; if (rain) { const u = rain.material.uniforms; u.t.value += dt; u.eye.value.copy(cam.position); }
         cam.getWorldDirection(fwd); for (const m of [v.dim, v.flash]) { m.position.copy(cam.position).addScaledVector(fwd, 0.2); m.quaternion.copy(cam.quaternion); }
-        if (!audio && race.elapsed > -3) audio = sound();
+        if (!audio && !race.over && race.elapsed > -3) audio = sound(); // 比完不要再重建雨聲
         if (race.over && audio) { audio.stop(); audio = null; } if (race.over) return;
         next -= dt; if (next < 0) { next = 7 + Math.random() * 9; glow = calm.matches ? 0 : 1; rumble = 0.25 + Math.random() * 0.6; }
         if (rumble >= 0 && (rumble -= dt) < 0 && audio) audio.thunder(0.6 + Math.random() * 0.4);

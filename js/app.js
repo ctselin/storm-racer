@@ -124,7 +124,7 @@
       : rare() + S.PARTS[tab].items.concat(tab === 'motor' ? st().customs : tab === 'body' ? VAULT.cars() : []).map(part).join('') + gifts() + (tab === 'body' ? vaultCard() : '');
     const wind = tab === 'motor' ? `<div class="card blue stack"><h2>自己繞馬達</h2><p>圈數少轉得快，圈數多力氣大。繞得越整齊，馬達越強。最多留三顆。</p>${B('wind', full ? '已經有三顆了，先丟掉一顆' : open ? '開始繞線' : `開始繞線，${yuan(STORE.WIND_COST)}`, 'pri', null, off(full || poor))}</div>` : '';
     const rookie = !open && !st().customs.length && st().owned.length <= Object.keys(S.START).length;
-    const hint = rookie ? `<div class="hint"><p>第一次改車：你有 ${yuan(st().money)}，可以換 250 元的標準齒，或花 200 元自己繞一顆馬達。</p><div class="row">${B('tab', '看齒輪', '', 'gear')}${B('wind', '繞馬達')}</div></div>` : '';
+    const hint = rookie ? `<div class="hint"><p>第一次改車：你有 ${yuan(st().money)}，可以換 ${yuan(S.find('gear', 'g2').price)}的標準齒，或花 200 元自己繞一顆馬達。</p><div class="row">${B('tab', '看齒輪', '', 'gear')}${B('wind', '繞馬達')}</div></div>` : '';
     draw('garage', `<header class="bar">${B('leaveGarage', { lobby: '回房間', map: '回選關', title: '回首頁', relay: '回接力賽' }[back])}<h1>${leg ? `改第${NTH[leg.n]}棒的車` : open ? '對戰用車' : '我的車庫'}</h1><span class="money">${open ? '零件全部免費' : '獎金 ' + yuan(st().money)}</span>${back === 'lobby' || leg ? '' : B('test', '試跑', 'pri')}${go ? B(go[0], go[1], 'hot', go[2]) : ''}</header>
       <section class="garage" aria-label="零件"><div class="tabs">${Object.entries(S.PARTS).map(([k, v]) => B('tab', v.name, '', k, `aria-pressed="${tab === k}"`)).join('')}${B('tab', '烤漆', '', 'paint', `aria-pressed="${tab === 'paint'}"`)}</div>${legs}${where}${slots()}${hint}${wind}${list}</section>
       <section class="stats" aria-label="性能">${STATS.map((s, i) => `<div class="stat"><span>${s[0]}</span><span class="meter"><i style="width:${Math.max(4, Math.min(100, (now[i] - s[2]) / (s[3] - s[2]) * 100)).toFixed(0)}%"></i></span><b>${now[i].toFixed(s[4])}</b></div>`).join('')}</section>`);
@@ -398,16 +398,17 @@
   function skill() { if (race && race.mine >= 0) race.skill(); }
   function up() { if (race) race.setPole(false); }
   function tipFor(R, c) {
+    const on = n => Object.entries(st().build || {}).some(([k, id]) => { const p = S.find(k, id); return p && p.name.includes(n); }); // 已經裝的就不再推薦
     const corner = c.log.filter(l => l.why === 'corner').length, slow = c.log.filter(l => l.why === 'loopslow').length, fast = c.log.filter(l => l.why === 'loopfast').length, hit = c.log.filter(l => l.why === 'hit').length, jump = c.log.length - corner - slow - fast - hit;
-    if (hit && hit >= corner && hit >= jump) return `被撞飛 ${hit} 次。裝制震錘比較耐撞，但起步會慢一點。進彎前先避開旁車。`;
-    if (slow && slow >= corner && slow >= jump) return `在迴圈掉下來 ${slow} 次。扭力馬達加速快，極速較低。進迴圈前先放開導桿。`;
-    if (fast && fast >= corner && fast >= jump) return `在迴圈晃出去 ${fast} 次。制震錘能穩住車身，但會增加重量。也可以在迴圈裡按導桿。`;
-    if (corner && corner >= jump) return `在彎道甩出去 ${corner} 次。滾珠導輪容易甩尾，鋁合金或膠圈導輪抓牆更牢，但彎中會慢一點。車子一晃就按導桿。`;
-    { const n = c.log.filter(o => o.why === 'downhill').length; if (n) return `下坡衝太快，晃出去 ${n} 次。海綿煞車能減速，上坡也會變慢。下坡時也能按住導桿。`; }
-    if (jump) return `跳台落地不穩，飛出去 ${jump} 次。試試制震錘，增加一點重量換落地穩定。低扁硬胎也能穩車，但極速較低。`;
-    if (c.bat < 0.25) return '電量快用完了。鹼性電池比碳鋅耐跑，長程可換鎳氫。容量越大，起步越吃力。';
-    if (R.maxLoad < 0.8) return '過彎還很穩。長直線可以試超速齒，起步和爬坡會比較吃力。';
-    return '車子跑得穩。直線多可以試黑潮，起步較慢。急彎多可以試銀燕，直線較慢。';
+    if (hit && hit >= corner && hit >= jump) return on('制震錘') ? `被撞飛 ${hit} 次。進彎前先避開旁車，被鎖定時按導桿。` : `被撞飛 ${hit} 次。裝制震錘比較耐撞，但起步會慢一點。進彎前先避開旁車。`;
+    if (slow && slow >= corner && slow >= jump) return on('扭力') ? `在迴圈掉下來 ${slow} 次。進迴圈前先放開導桿，讓車子衝上去。` : `在迴圈掉下來 ${slow} 次。扭力馬達加速快，極速較低。進迴圈前先放開導桿。`;
+    if (fast && fast >= corner && fast >= jump) return on('制震錘') ? `在迴圈晃出去 ${fast} 次。在迴圈裡按導桿。` : `在迴圈晃出去 ${fast} 次。制震錘能穩住車身，但會增加重量。也可以在迴圈裡按導桿。`;
+    if (corner && corner >= jump) return on('鋁合金') || on('膠圈') ? `在彎道甩出去 ${corner} 次。車子一晃就按導桿，或換起步慢一點的馬達。` : `在彎道甩出去 ${corner} 次。滾珠導輪容易甩尾，鋁合金或膠圈導輪抓牆更牢，但彎中會慢一點。車子一晃就按導桿。`;
+    { const n = c.log.filter(o => o.why === 'downhill').length; if (n) return on('海綿') ? `下坡衝太快，晃出去 ${n} 次。下坡時按住導桿。` : `下坡衝太快，晃出去 ${n} 次。海綿煞車能減速，上坡也會變慢。下坡時也能按住導桿。`; }
+    if (jump) return on('制震錘') ? `跳台落地不穩，飛出去 ${jump} 次。低扁硬胎也能穩車，但極速較低。` : `跳台落地不穩，飛出去 ${jump} 次。試試制震錘，增加一點重量換落地穩定。低扁硬胎也能穩車，但極速較低。`;
+    if (c.bat < 0.25) return on('鎳氫') ? '電量快用完了。換省電一點的馬達會比較撐得住。' : '電量快用完了。鹼性電池比碳鋅耐跑，長程可換鎳氫。容量越大，起步越吃力。';
+    if (R.maxLoad < 0.8 && !on('超速')) return '過彎還很穩。長直線可以試超速齒，起步和爬坡會比較吃力。';
+    return on('黑潮') ? '車子跑得穩。急彎多的賽道可以試銀燕，直線較慢。' : on('銀燕') ? '車子跑得穩。直線多的賽道可以試黑潮，起步較慢。' : '車子跑得穩。直線多可以試黑潮，起步較慢。急彎多可以試銀燕，直線較慢。';
   }
   function showResult(local, official) {
     const R = race, k = kind, me = R.mine, def = R.def, c = R.cars[me], odd = k === 'net' ? R.suspects() : []; let list = local;
@@ -415,7 +416,7 @@
       const by = official.slice(0, 6).map(o => { const x = o && local.find(y => y.id === o.id); return x && { ...x, time: +o.time || 0, dnf: !!o.dnf, outs: o.outs | 0 }; }).filter(Boolean); if (new Set(by.map(x => x.id)).size === local.length) list = by;
     }
     const rank = list.findIndex(r => r.i === me) + 1; let prize = null, loot = null;
-    if (k === 'solo' && curBoss) { loot = STORE.bossReward(def, c.dnf ? 3 : rank, curBoss, Math.random()); prize = { got: loot.got }; } else if (k === 'solo') prize = STORE.reward(def, c.dnf ? 3 : rank, c.time);
+    if (k === 'solo' && curBoss) { loot = STORE.bossReward(def, c.dnf ? 99 : rank, curBoss, Math.random()); /* 機車人：退賽不給獎金 */ prize = { got: loot.got }; } else if (k === 'solo') prize = STORE.reward(def, c.dnf ? 99 : rank, c.time);
     if (k === 'test' && c.time && !(st().test[def.id] <= c.time)) st().test[def.id] = c.time;
     if (c.pole < 0.98) st().pole++; STORE.save(); const crashes = c.log.map(l => crashAt(R.T, l));
     closeRace(); if (rank === 1 && k !== 'test' && !c.dnf) SOUND.win();

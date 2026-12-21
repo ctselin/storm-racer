@@ -155,7 +155,7 @@
       let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < T.n; i += 3) { x0 = Math.min(x0, T.x[i]); x1 = Math.max(x1, T.x[i]); z0 = Math.min(z0, -T.y[i]); z1 = Math.max(z1, -T.y[i]); }
       const top = (T.loops.length ? 2.2 : 0.6) + (T.e ? Math.max(...T.e) : 0), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, look = [cx, top * 0.3, cz];
       const dir = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)), up = new THREE.Vector3(0, 1, 0), fwd = dir.clone().negate(), right = new THREE.Vector3().crossVectors(fwd, up).normalize(), vup = new THREE.Vector3().crossVectors(right, fwd);
-      const tv = Math.tan(this.cam.fov * Math.PI / 360), th = tv * a, pts = []; for (const x of [x0, x1]) for (const z of [z0, z1]) for (const y of [0, top]) pts.push(new THREE.Vector3(x - cx, y - look[1], z - cz));
+      const tv = Math.tan(50 * Math.PI / 360) /* 距離照 50 度算，畫面用 60 度：機車人覺得放絕招拉遠的寬度剛好 */, th = tv * a, pts = []; for (const x of [x0, x1]) for (const z of [z0, z1]) for (const y of [0, top]) pts.push(new THREE.Vector3(x - cx, y - look[1], z - cz));
       const fits = d => pts.every(p => { const q = p.clone().sub(dir.clone().multiplyScalar(d)), depth = q.dot(fwd); return depth > 0.1 && Math.abs(q.dot(right)) / depth <= th / pad && Math.abs(q.dot(vup)) / depth <= tv / pad; });
       let lo = 5, hi = 600; for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (fits(m)) hi = m; else lo = m; }
       hi *= near; return this.ov = { key, to: [cx + dir.x * hi, look[1] + dir.y * hi, cz + dir.z * hi], look, dist: hi };
@@ -196,7 +196,7 @@
       const sun = this.stage.sun; if (sun) { if (!sun.userData.off) sun.userData.off = sun.position.clone().sub(sun.target.position); sun.target.position.set(x + dx * 6, lv, z + dz * 6); sun.position.copy(sun.target.position).add(sun.userData.off); sun.target.updateMatrixWorld(); }
     }
     markTick() { const g = this.mark, r = this.race; if (!g) return; const m = this.models[r.mine < 0 ? 0 : r.mine], on = this.camMode === 2 && !!m; g.visible = on; if (!on) return; const k = (this.ov ? this.ov.dist : 60) * 0.04; g.scale.setScalar(k); g.position.set(m.position.x, m.position.y + 1.3 * k, m.position.z); g.quaternion.copy(this.cam.quaternion); }
-    zoom(dt) { const c = this.race.cars[this.race.mine], base = this.race.T.line && this.camMode === 0 ? (this.cam.aspect < 1 ? 62 : 58) : 50, to = this.camMode !== 2 && c && c.sk > c.sp.sk.tail && c.sp.sk.vm > 1 && !calm.matches ? base + 10 : base, f = this.cam.fov + (to - this.cam.fov) * Math.min(1, dt * 6); if (Math.abs(f - this.cam.fov) > 0.01) { this.cam.fov = f; this.cam.updateProjectionMatrix(); } } // 自己衝刺時視野拉開
+    zoom(dt) { const c = this.race.cars[this.race.mine], base = this.race.T.line && this.camMode === 0 ? (this.cam.aspect < 1 ? 62 : 58) : this.camMode === 2 ? 60 : 50, to = this.camMode !== 2 && c && c.sk > c.sp.sk.tail && c.sp.sk.vm > 1 && !calm.matches ? base + 10 : base, f = this.cam.fov + (to - this.cam.fov) * Math.min(1, dt * 6); if (Math.abs(f - this.cam.fov) > 0.01) { this.cam.fov = f; this.cam.updateProjectionMatrix(); } } // 自己衝刺時視野拉開
     // 倒數時先把整個場景（連藏起來的特效）用 1 個點的大小畫一次，貼圖和著色器都備好，跑到一半才不會頓一下
     ready() {
       const R = this.R, sc = this.stage.scene, old = [], hook = sc.onBeforeRender, size = R.getSize(new T3.Vector2()); sc.onBeforeRender = () => {};

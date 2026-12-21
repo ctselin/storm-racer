@@ -188,7 +188,7 @@
     let viaduct;
     scene.onBeforeRender=(_,sc,cam)=>{
       if(!viaduct)viaduct=sc.getObjectByName('port-viaduct');
-      if(viaduct)viaduct.visible=cam.position.y<4.45;
+      /* 高架橋一直顯示，不因鏡頭高度藏起來 */
     };
     return {scene,sun,dispose};
   }

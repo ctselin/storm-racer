@@ -55,7 +55,7 @@
       bar(z, 0.24, [-2.7, 0.1], [-2.15, 0.35], [-2.3, 2.6], [-2, 5.3], [-2.3, 6.6], [-1.6, 7.5], [0.6, 7.45], [2.5, 7.3]); bar(z, 0.24, [3.3, 0.1], [2.7, 0.4], [2.2, 2.7], [1.9, 5.2], [2.5, 7.2], [3.15, 10]); bar(z, 0.2, [-2.1, 5.28], [0, 5.2], [2, 5.22]); bar(z, 0.16, [-2.2, 2.3], [0, 4], [2.2, 2.5]);
       for (const x of [-2.4, 3]) spot(sc, 1.3, 0.9, [px + x * K, z * K], y);
     }
-    sc.add(g); return cam => { const over = cam.position.y > 3.4 && Math.abs(cam.position.x - px) < 14 && Math.abs(cam.position.z) < 12; g.visible = !over; }; // 空拍時椅面會蓋住車，先收起來
+    sc.add(g); return cam => { const over = false && Math.abs(cam.position.x - px) < 14 && Math.abs(cam.position.z) < 12; g.visible = !over; }; // 空拍時椅面會蓋住車，先收起來
   }
   // 頂樓的大花台：紅陶磚牆圍著土，賽道爬上花台、從兩排花中間穿過，再從另一頭俯衝。位置照賽道的平台算，賽道一改就跟著走
   function bed(sc, T, y, turn) {
@@ -276,7 +276,7 @@
     const turn = [], prop = (n, h, r, x, up, z, shade = 1) => { const o = new T3.Mesh(new T3.PlaneGeometry(h * r, h).translate(0, h / 2, 0), paint(n, { cut: true })); o.name = 'giant'; o.position.set(x, y + up, z); sc.add(o); turn.push(o); if (shade) blot(h * r * 0.95, h * r * 0.5, x, z); };
     prop('globe', 3.6, 0.63, px + 6.6, top + 7, pz - 3, 0); prop('mop', 7, 0.48, 65.5, 0, -72); prop('bag', 3.4, 1.02, 8, 0, -40); prop('bag', 3.4, 1.02, 29, 0, -20.5); prop('ball', 1.9, 1, 48, 0, 7); if (!lite) { prop('ball', 1.9, 1, -2, 0, -73); prop('mop', 7, 0.48, 78, 0, -13); }
     veil.done(g);
-    const was = new T3.Vector3(), every = (1 << seats.length) - 1; let gone = 0; return (t, cam) => { const over = cam.position.y > 9; let hide = over ? every : 0;
+    const was = new T3.Vector3(), every = (1 << seats.length) - 1; let gone = 0; return (t, cam) => { const over = false; /* 機車人：桌椅不要藏，車跑到桌子底下看不到就跟現實一樣 */ let hide = over ? every : 0;
       const still = cam.position.distanceToSquared(was) < 1e-6 && Math.abs(cam.position.y - 2.6) < 0.02; was.copy(cam.position); if (still && !over) seats.forEach(([x, z], i) => { if (Math.hypot(cam.position.x - x, cam.position.z - z) < 10) hide |= 1 << i; }); if (hide !== gone) { gone = hide; for (const s of sets) s.show(hide); } /* 賽道邊的固定鏡頭：收起擋在鏡頭前的那一組 */ screen.visible = !(over && Math.abs(cam.position.z - R.wall - 4) < 13); for (const o of turn) o.rotation.y = Math.atan2(cam.position.x - o.position.x, cam.position.z - o.position.z); };
   }
   /* 立體場景：js/room-<場地>.js 各自登記 CIRCUIT.ROOMS[場地] = (sc, T, y, env) => (t, cam) => {…}，有登記就取代背景圖和物件。

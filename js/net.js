@@ -69,7 +69,7 @@
   const HEX = /^[0-9a-f]{24}$/, seedOf = (nonce, salts) => parseInt(sha(nonce + '|' + Object.keys(salts).sort().map(k => k + '=' + salts[k]).join('|')).slice(0, 7), 16);
   const BOTS = ['電腦阿寶', '電腦小葉'];
   /* 事件：onroom(room)、onstart(info)、onsnap(from, snap)、ongone(id)、onresult(r)、onclose(原因) */
-  const VER = 22, OLD = '兩邊的遊戲版本不同，都重新整理網頁再試一次'; // 賽道或物理有改就加一，避免兩邊算出不同結果
+  const VER = 23, OLD = '兩邊的遊戲版本不同，都重新整理網頁再試一次'; // 賽道或物理有改就加一，避免兩邊算出不同結果
   const matchId = (room, start) => JSON.stringify([room.code, room.race, room.track, start.at, start.seed]);
   const cleanTeam = (t, car, mode) => [0, 1, 2].map(i => fair(Array.isArray(t) && t[i] || car, mode)), isRelay = id => SIM.RELAYS.some(t => t.id === id);
   // 接力的電腦隊伍：零件免費時派強的兩隊，用自己的車時派弱的兩隊

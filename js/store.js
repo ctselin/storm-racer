@@ -110,7 +110,7 @@
   function dropMotor(id) { d.customs = d.customs.filter(m => m.id !== id); for (const b of [d.build, d.openBuild]) if (b.motor === id) b.motor = 'm1'; save(); }
   const unlocked = i => i === 0 || !!S.TRACKS[i].open || (d.rank[S.TRACKS[i - 1].id] || 9) <= 2;
   // 名次有進步拿全額，重跑拿四成
-  const prize = (track, rank) => { const base = track.prize[rank - 1] || 0; return rank < (d.rank[track.id] || 9) ? base : Math.round(base * 0.4 / 10) * 10; };
+  const prize = (track, rank) => { const base = Math.round((track.prize[rank - 1] || 0) * 0.6 / 10) * 10; return rank < (d.rank[track.id] || 9) ? base : Math.round(base * 0.4 / 10) * 10; };
   function reward(track, rank, time) {
     const old = d.rank[track.id] || 9, got = prize(track, rank);
     d.money += got; d.rank[track.id] = Math.min(old, rank); const up = rank === 1 && old !== 1, rec = !!time && (!d.best[track.id] || time < d.best[track.id]); if (rec) d.best[track.id] = time; save(); return { got, rec, up };
@@ -123,7 +123,7 @@
   const bossLevel = track => Math.min(3, stars(track) + 1);
   const sureIn = track => SURE - (d.pity[track] || 0); // 再贏幾場一定掉
   const bossEase = track => 1 - 0.02 * Math.min(5, d.lost[track] || 0); // 每輸一次魔王弱 2%，最多 10%，打贏就恢復
-  const bossPrize = (track, rank) => Math.round((track.prize[rank - 1] || 0) * 0.4 / 10) * 10;
+  const bossPrize = (track, rank) => Math.round((track.prize[rank - 1] || 0) * 0.24 / 10) * 10;
   function bossReward(track, rank, level, roll) {
     const got = bossPrize(track, rank), r = S.rareOf(track.id), had = stars(track.id); let drop = null; d.money += got; d.lost[track.id] = rank === 1 ? 0 : Math.min(5, (d.lost[track.id] || 0) + 1);
     if (rank === 1 && level === had + 1 && level <= 3) {

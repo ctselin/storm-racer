@@ -3,24 +3,24 @@
 (function (root) {
   const PARTS = {
     chassis: { name: '底盤', items: [
-      { id: 'c1', name: '基本型底盤', price: 0, mass: 70, hold: 8, stab: 2.4, loss: 1.0, note: '什麼都普通，耐撞' },
-      { id: 'c2', name: '輕量挖空底盤', price: 900, mass: 56, hold: 7, stab: 2.0, loss: 0.97, note: '輕，但落地比較跳' },
-      { id: 'c3', name: '低重心底盤', price: 1800, mass: 66, hold: 15, stab: 2.9, loss: 0.95, note: '貼地，過彎穩' },
-      { id: 'c4', name: '雙軸中置底盤', price: 3600, mass: 62, hold: 15, stab: 3.6, loss: 0.9, note: '馬達放中間，前後平衡' }] },
+      { id: 'c1', name: '基本型底盤', price: 0, mass: 66, hold: 13, stab: 3.3, loss: 0.965, note: '耐撞，傳動損耗偏高' },
+      { id: 'c2', name: '輕量挖空底盤', price: 480, mass: 52, hold: 6, stab: 0.1, loss: 0.935, note: '起步快，落地容易彈' },
+      { id: 'c3', name: '低重心底盤', price: 720, mass: 65, hold: 19, stab: 0.5, loss: 0.952, note: '貼地好轉彎，傳動損耗偏高' },
+      { id: 'c4', name: '雙軸中置底盤', price: 900, mass: 69, hold: 14, stab: 0.8, loss: 0.895, note: '傳動順，車身重，跳台宜配制震錘' }] },
     // guest：私人車庫的車只放性能，名字和外形要有金鑰才讀得到。別人畫面上用 as 那台的外形，兩邊算出的成績才會一樣
     body: { name: '上蓋', items: [
-      { id: 'b1', name: '小旋風', num: '07', price: 0, mass: 24, drag: 0.92, hold: 2, stab: 0, vm: 1, fs: 1, note: '入門車殼，各方面平均', paint: '#f5f4ef #d4222e #1f55c8' },
-      { id: 'b2', name: '赤兔', num: '16', price: 700, mass: 17, drag: 0.81, hold: 0, stab: -0.15, vm: 1.035, fs: 0.97, note: '直線快，彎道容易飛', paint: '#b3202a #17181c #e6e6e8' },
-      { id: 'b3', name: '鐵犀牛', num: '50', price: 1400, mass: 32, drag: 0.89, hold: 8, stab: 0.35, vm: 1.01, fs: 1.1, note: '最重，出彎有力，跳台穩', paint: '#c9a468 #3d5a34 #b9ab94' },
-      { id: 'b4', name: '銀燕', num: '24', price: 1900, mass: 17, drag: 0.81, hold: 12, stab: 0.1, vm: 1, fs: 1.02, note: '車身輕，過彎穩', paint: '#d3d8e0 #262a3c #63e6f2' },
-      { id: 'b5', name: '黑潮', num: '99', price: 3200, mass: 16, drag: 0.69, hold: 7, stab: 0, vm: 1.07, fs: 0.895, note: '極速最高，但起步慢', paint: '#101216 #1e6ff0 #8fd0ff' }],
+      { id: 'b1', name: '小旋風', num: '07', price: 0, mass: 20, drag: 0.81, hold: 9, stab: 0.3, vm: 1.015, fs: 1.042, note: '各項平均，適合直彎交錯的路線', paint: '#f5f4ef #d4222e #1f55c8' },
+      { id: 'b2', name: '赤兔', num: '16', price: 600, mass: 15, drag: 0.85, hold: 6, stab: -0.15, vm: 0.98, fs: 1.115, note: '起步、出彎快，極速偏低', paint: '#b3202a #17181c #e6e6e8' },
+      { id: 'b3', name: '鐵犀牛', num: '50', price: 800, mass: 32, drag: 0.85, hold: 11, stab: 1.45, vm: 1, fs: 1.108, note: '耐撞、落地穩，車身重', paint: '#c9a468 #3d5a34 #b9ab94' },
+      { id: 'b4', name: '銀燕', num: '24', price: 750, mass: 18, drag: 0.84, hold: 18, stab: 0.05, vm: 0.995, fs: 1.02, note: '急彎抓得牢，直線吃虧', paint: '#d3d8e0 #262a3c #63e6f2' },
+      { id: 'b5', name: '黑潮', num: '99', price: 900, mass: 19, drag: 0.69, hold: 4, stab: 0, vm: 1.08, fs: 0.952, note: '風阻低、極速高，起步慢', paint: '#101216 #1e6ff0 #8fd0ff' }],
       // 買不到的獎勵車：won 是要打贏哪一關的魔王；lock 是顏色固定，不能烤漆
       prize: [
-      { id: 'b6', name: '小黃', num: '88', price: 0, won: 'roof', lock: true, mass: 22, drag: 0.79, hold: 10, stab: 0.2, vm: 1.03, fs: 1.03, note: '台灣街頭最會鑽的計程車，什麼路都能跑', paint: '#ffc400 #17181c #f4f5f7' },
+      { id: 'b6', name: '小黃', num: '88', price: 0, won: 'roof', lock: true, mass: 22, drag: 0.81, hold: 10, stab: 0.45, vm: 1.015, fs: 1.03, note: '台灣街頭最會鑽的計程車，什麼路都能跑', paint: '#ffc400 #17181c #f4f5f7' },
       // won: 'code' 的車只能用首頁的代碼拿，沒拿到之前車庫不顯示
-      { id: 'b7', name: '站站停', num: '886', price: 0, won: 'code', lock: true, mass: 30, drag: 0.88, hold: 10, stab: 0.35, vm: 1.02, fs: 1.1, note: '又高又重的公車，跑得穩、推得動，直線風阻比較大', paint: '#f8faf7 #00845e #95cf32' },
-      { id: 'b8', name: '紅斑馬', num: '110', price: 0, won: 'code', lock: true, mass: 20, drag: 0.76, hold: 8, stab: 0.1, vm: 1.045, fs: 1, note: '國道巡邏車，直線最會追', paint: '#f8fafc #e40928 #1255eb' },
-      { id: 'b9', name: '菜市場女王', num: '66', price: 0, won: 'code', lock: true, mass: 19, drag: 0.86, hold: 12, stab: 0.3, vm: 1, fs: 1.08, note: '奶奶的代步車，載滿菜也不會翻，彎道和出彎都很有力', paint: '#96132c #d3dbe0 #ffebc9' }],
+      { id: 'b7', name: '站站停', num: '886', price: 0, won: 'code', lock: true, mass: 33, drag: 0.94, hold: 12, stab: 0.95, vm: 0.998, fs: 1.089, note: '又高又重的公車，跑得穩、推得動，直線風阻比較大', paint: '#f8faf7 #00845e #95cf32' },
+      { id: 'b8', name: '紅斑馬', num: '110', price: 0, won: 'code', lock: true, mass: 21, drag: 0.74, hold: 5, stab: 0.05, vm: 1.06, fs: 0.927, note: '國道巡邏車，直線最會追', paint: '#f8fafc #e40928 #1255eb' },
+      { id: 'b9', name: '菜市場女王', num: '66', price: 0, won: 'code', lock: true, mass: 23, drag: 0.9, hold: 13, stab: 0.5, vm: 0.982, fs: 1.036, note: '奶奶的代步車，載滿菜也不會翻，彎道和出彎都很有力', paint: '#96132c #d3dbe0 #ffebc9' }],
       guest: [
       { id: 'k2', as: 'b2', mass: 17, drag: 0.81, hold: 0, stab: -0.15, vm: 1.035, fs: 0.97 },
       { id: 'k4', as: 'b2', mass: 17, drag: 0.77, hold: 7, stab: 0.1, vm: 1.035, fs: 1 },
@@ -44,47 +44,47 @@
       { id: 'k20', as: 'b5', mass: 22, drag: 0.78, hold: 11, stab: 0.15, vm: 1.015, fs: 1 },
       { id: 'k21', as: 'b3', mass: 27, drag: 0.9, hold: 8, stab: 0.8, vm: 0.985, fs: 1.11 }] },
     motor: { name: '馬達', items: [
-      { id: 'm1', name: '附贈馬達', price: 0, mass: 18, rpm: 14, tq: 14, draw: 0.8, note: '盒子裡那顆' },
-      { id: 'm2', name: '扭力馬達', price: 600, mass: 18, rpm: 16, tq: 19, draw: 1.0, note: '爬坡、出彎快' },
-      { id: 'm3', name: '高轉馬達', price: 700, mass: 18, rpm: 20, tq: 14.5, draw: 1.1, note: '長直線用' },
-      { id: 'm4', name: '均衡改馬達', price: 1700, mass: 18, rpm: 21, tq: 18, draw: 1.25, note: '轉速扭力都有' },
-      { id: 'm5', name: '暴力馬達', price: 3400, mass: 19, rpm: 26, tq: 20, draw: 1.7, note: '很快，也很容易飛出去' }] },
+      { id: 'm1', name: '附贈馬達', price: 0, mass: 15, rpm: 18.6, tq: 18.8, draw: 0.69, note: '輕又省電，衝刺力有限' },
+      { id: 'm2', name: '扭力馬達', price: 600, mass: 19, rpm: 17.5, tq: 23.45, draw: 1.05, note: '扭力大、轉速低，適合爬坡' },
+      { id: 'm3', name: '高轉馬達', price: 700, mass: 17, rpm: 22, tq: 17.35, draw: 1.02, note: '轉速高、扭力小，適合長直線' },
+      { id: 'm4', name: '均衡改馬達', price: 800, mass: 18, rpm: 20.5, tq: 19.6, draw: 1.19, note: '轉速和扭力適中，耗電偏高' },
+      { id: 'm5', name: '暴力馬達', price: 950, mass: 21, rpm: 24, tq: 17.15, draw: 1.8, note: '轉速最高，耗電又重' }] },
     gear: { name: '齒輪', items: [
       { id: 'g1', name: '5.0:1 爬坡齒', price: 0, mass: 3, ratio: 5, note: '加速快，極速低' },
-      { id: 'g2', name: '4.2:1 標準齒', price: 250, mass: 3, ratio: 4.2, note: '中庸' },
-      { id: 'g3', name: '3.7:1 高速齒', price: 600, mass: 3, ratio: 3.7, note: '要有扭力才推得動' },
-      { id: 'g4', name: '3.5:1 超速齒', price: 1000, mass: 2, ratio: 3.5, note: '極速最高，起步慢' }] },
+      { id: 'g2', name: '4.2:1 標準齒', price: 300, mass: 3, ratio: 4.2, note: '起步和極速都適中' },
+      { id: 'g3', name: '3.7:1 高速齒', price: 550, mass: 3, ratio: 3.7, note: '極速高，爬坡較吃力' },
+      { id: 'g4', name: '3.5:1 超速齒', price: 750, mass: 4, ratio: 3.5, note: '極速最高，起步、爬坡較吃力' }] },
     tire: { name: '輪胎', items: [
-      { id: 't1', name: '標準胎', price: 0, mass: 14, dia: 26, hold: 6, stab: 0.4, note: '直徑 26 mm' },
-      { id: 't2', name: '海綿胎', price: 450, mass: 9, dia: 26, hold: 11, stab: 0.2, note: '輕又抓地' },
-      { id: 't3', name: '大徑胎', price: 800, mass: 15, dia: 31, hold: 5, stab: 0.2, note: '直徑 31 mm，極速高' },
-      { id: 't4', name: '低扁硬胎', price: 1300, mass: 10, dia: 24, hold: 10, stab: 1.2, note: '直徑 24 mm，落地不彈' }] },
+      { id: 't1', name: '標準胎', price: 0, mass: 12, dia: 26, hold: 14, stab: 0.4, note: '直徑 26 mm，抓地穩，但較重' },
+      { id: 't2', name: '海綿胎', price: 400, mass: 10, dia: 26, hold: 13, stab: 0.1, note: '抓地強，落地容易彈' },
+      { id: 't3', name: '大徑胎', price: 800, mass: 11, dia: 31, hold: 8, stab: 0.3, note: '直徑 31 mm，極速高、起步慢' },
+      { id: 't4', name: '低扁硬胎', price: 650, mass: 10, dia: 24, hold: 11, stab: 0.6, note: '直徑 24 mm，落地穩、極速低' }] },
     roller: { name: '導輪', items: [
-      { id: 'r1', name: '塑膠導輪', price: 0, mass: 3, hold: 40, cl: 0.055, note: '附贈' },
-      { id: 'r2', name: '膠圈導輪', price: 400, mass: 5, hold: 54, cl: 0.060, note: '咬得住牆，比較慢' },
-      { id: 'r3', name: '鋁合金導輪', price: 1200, mass: 8, hold: 58, cl: 0.036, note: '滑順又穩' },
-      { id: 'r4', name: '滾珠軸承導輪', price: 2800, mass: 9, hold: 68, cl: 0.022, note: '彎道幾乎不掉速' }] },
+      { id: 'r1', name: '塑膠導輪', price: 0, mass: 3, hold: 55, cl: 0.039, note: '輕巧，急彎比較抓不住' },
+      { id: 'r2', name: '膠圈導輪', price: 450, mass: 6, hold: 72, cl: 0.052, note: '咬得住牆，彎中掉速多' },
+      { id: 'r3', name: '鋁合金導輪', price: 650, mass: 8, hold: 65, cl: 0.028, note: '比滾珠抓牆更牢，彎中掉速稍多' },
+      { id: 'r4', name: '滾珠軸承導輪', price: 850, mass: 9, hold: 53, cl: 0.019, note: '彎中掉速少，連續彎容易甩出去' }] },
     battery: { name: '電池', items: [
-      { id: 'e1', name: '碳鋅電池', price: 0, mass: 36, volt: 0.95, cap: 60, note: '輕，後段沒力' },
-      { id: 'e2', name: '鹼性電池', price: 300, mass: 46, volt: 1.02, cap: 95, note: '夠跑完全程' },
-      { id: 'e3', name: '鎳氫充電電池', price: 1200, mass: 50, volt: 1.07, cap: 150, note: '輸出穩定' }] },
+      { id: 'e1', name: '碳鋅電池', price: 0, mass: 28, volt: 1.034, cap: 53, note: '最輕，適合短程，後段沒力' },
+      { id: 'e2', name: '鹼性電池', price: 500, mass: 42, volt: 1.052, cap: 100, note: '重量和續航適中，適合中程' },
+      { id: 'e3', name: '鎳氫充電電池', price: 850, mass: 60, volt: 1.073, cap: 155, note: '有力又耐跑，但很重' }] },
     extra: { name: '配件', items: [
       { id: 'x0', name: '不裝', price: 0, mass: 0, stab: 0, brake: 0, note: '最輕' },
-      { id: 'x1', name: '海綿煞車', price: 350, mass: 3, stab: 0.4, brake: 14, note: '上坡自動減速，避免飛車' },
-      { id: 'x2', name: '制震錘', price: 900, mass: 14, stab: 2.2, brake: 0, note: '壓住落地彈跳，但是重' },
-      { id: 'x3', name: '制震錘＋煞車', price: 1600, mass: 16, stab: 2.4, brake: 9, note: '跳台專用' }] }
+      { id: 'x1', name: '海綿煞車', price: 350, mass: 2, stab: 1.6, brake: 9.5, note: '上坡減速防飛車，爬坡較慢' },
+      { id: 'x2', name: '制震錘', price: 650, mass: 2, stab: 2.8, brake: 0, note: '落地穩，但起步較慢' },
+      { id: 'x3', name: '制震錘＋煞車', price: 850, mass: 3, stab: 3.1, brake: 1, note: '輕煞車配制震錘，爬坡會減速' }] }
   };
   for (const g of PARTS.body.guest) { const b = PARTS.body.items.find(p => p.id === g.as); Object.assign(g, { name: '私人車', num: b.num, price: 0, note: '', paint: b.paint }); }
   /* 特別零件：買不到，只能打魔王賽掉落。一條賽道一個，三顆星，每顆星是一個獨立 id（例 gs1、gs2、gs3）。
      look 是外形和圖示借用的一般零件。零件免費模式不能裝 */
   const RARE = [
-    { cat: 'gear', id: 'gs', track: 'shop', look: 'g3', name: '老師傅手磨齒', mass: 2, ratio: 3.7, fs: [1.08, 1.13, 1.18], note: '3.7:1，極速齒卻很有力' },
-    { cat: 'tire', id: 'ts', track: 'temple', look: 't2', name: '夜市熔膠胎', mass: 8, dia: 27, hold: [13, 16, 19], stab: [0.6, 0.8, 1], note: '直徑 27 mm，黏在地上' },
-    { cat: 'extra', id: 'xs', track: 'school', look: 'x3', name: '體育組避震架', mass: [12, 10, 8], stab: [2.6, 3, 3.4], brake: [8, 7, 6], note: '落地最穩，又比制震錘輕' },
-    { cat: 'battery', id: 'es', track: 'river', look: 'e3', name: '河堤高壓電池', mass: [47, 45, 43], volt: [1.085, 1.1, 1.115], cap: [160, 170, 180], note: '電壓最高，跑到最後都有力' },
-    { cat: 'roller', id: 'rs', track: 'roof', look: 'r4', name: '頂樓懸浮導輪', mass: 8, hold: [71, 75, 79], cl: [0.018, 0.014, 0.01], note: '過彎像沒有摩擦' },
-    { cat: 'motor', id: 'ms', track: 'storm', look: 'm5', name: '自然課電磁馬達', mass: 18, rpm: [24.5, 25.5, 26.5], tq: [21, 22, 23], draw: [1.5, 1.45, 1.4], note: '轉速、扭力都最強，又省電' },
-    { cat: 'chassis', id: 'cs', track: 'open', look: 'c4', name: '公路裝甲底盤', mass: [63, 61, 59], hold: [17, 19, 21], stab: [4, 4.3, 4.6], loss: [0.885, 0.87, 0.855], note: '很穩，撞車時不容易被撞飛' }];
+    { cat: 'gear', id: 'gs', track: 'shop', look: 'g3', name: '老師傅手磨齒', mass: 6, ratio: 3.85, fs: [1.015, 1.02, 1.025], note: '3.85:1，額外推力換來較重的齒輪' },
+    { cat: 'tire', id: 'ts', track: 'temple', look: 't2', name: '夜市熔膠胎', mass: 12, dia: 27, hold: [13, 14, 15], stab: 0.15, note: '直徑 27 mm，抓地強，落地容易彈' },
+    { cat: 'extra', id: 'xs', track: 'school', look: 'x3', name: '體育組避震架', mass: [10, 9, 8], stab: [2.05, 2.15, 2.25], brake: 2, note: '輕煞車搭配避震，減速不如海綿煞車' },
+    { cat: 'battery', id: 'es', track: 'river', look: 'e3', name: '河堤高壓電池', mass: 46, volt: [1.064, 1.067, 1.07], cap: 74, note: '高電壓衝刺，後段電力不足' },
+    { cat: 'roller', id: 'rs', track: 'roof', look: 'r4', name: '頂樓懸浮導輪', mass: 11, hold: [50, 51, 52], cl: [0.018, 0.017, 0.016], note: '彎中阻力小，份量重、抓牆力有限' },
+    { cat: 'motor', id: 'ms', track: 'storm', look: 'm5', name: '自然課電磁馬達', mass: 20, rpm: [21.4, 21.5, 21.6], tq: [18.2, 18.3, 18.4], draw: 1.42, note: '高轉速兼顧推力，耗電偏高' },
+    { cat: 'chassis', id: 'cs', track: 'open', look: 'c4', name: '公路裝甲底盤', mass: [75, 74, 73], hold: [20, 21, 22], stab: [1.3, 1.4, 1.5], loss: 0.925, note: '耐撞、貼地，重量拖慢起步' }];
   for (const c in PARTS) PARTS[c].rare = [];
   for (const r of RARE) for (let n = 1; n <= 3; n++) { const p = { ...r, id: r.id + n, star: n, price: 0 }; for (const k in p) if (Array.isArray(p[k])) p[k] = p[k][n - 1]; PARTS[r.cat].rare.push(p); }
   const rareOf = track => RARE.find(r => r.track === track);
@@ -705,9 +705,9 @@
     shop: [R('雜貨店阿寶', '#2d7dd2', '#ffffff', {}, 0.93), R('眼鏡小葉', '#37a35a', '#ffe14d', { gear: 'g2' }, 0.95)],
     temple: [R('糖葫蘆阿弟', '#f28c1c', '#ffffff', { motor: 'm2', roller: 'r2' }, 0.97), R('廟口小霸王', '#7a3fb0', '#ffd400', { motor: 'm2', gear: 'g2', roller: 'r2', tire: 't2' }, 0.96)],
     school: [R('短跑健將小琪', '#e84a8a', '#ffffff', { motor: 'm3', gear: 'g2', roller: 'r2', tire: 't2', battery: 'e2' }, 0.94), R('風紀股長', '#1e2a78', '#ff5a3c', { motor: 'm3', gear: 'g2', roller: 'r2', tire: 't2', body: 'b2', battery: 'e2', chassis: 'c2' }, 0.94)],
-    river: [R('釣魚伯的孫子', '#1a9c9c', '#ffffff', { motor: 'm4', gear: 'g2', roller: 'r2', tire: 't2', body: 'b2', battery: 'e2', extra: 'x1' }, 0.93), R('單車隊長', '#c7d21c', '#111111', { motor: 'm4', gear: 'g2', roller: 'r3', tire: 't2', body: 'b2', battery: 'e2', extra: 'x3', chassis: 'c3' }, 0.92)],
-    storm: [R('隔壁班班長', '#e9e9ee', '#c8a24a', { motor: 'm4', gear: 'g2', roller: 'r3', tire: 't2', body: 'b4', battery: 'e3', extra: 'x3', chassis: 'c3' }, 0.91), R('飛毛腿阿凱', '#ff4f9a', '#39d0ff', { motor: 'm4', gear: 'g2', roller: 'r4', tire: 't2', body: 'b4', battery: 'e3', extra: 'x3', chassis: 'c3' }, 0.91)],
-    roof: [R('北區冠軍 雷', '#ffd400', '#111111', { motor: 'm4', gear: 'g3', roller: 'r4', tire: 't2', body: 'b4', battery: 'e3', chassis: 'c4' }, 0.87), R('衛冕者 黑羽', '#17181c', '#e5261f', { motor: 'm4', gear: 'g4', roller: 'r4', tire: 't4', body: 'b5', battery: 'e3', chassis: 'c4' }, 0.88)]
+    river: [R('釣魚伯的孫子', '#1a9c9c', '#ffffff', { motor: 'm4', gear: 'g2', roller: 'r3', tire: 't2', body: 'b2', battery: 'e2', chassis: 'c3' }, 0.96), R('單車隊長', '#c7d21c', '#111111', { motor: 'm4', gear: 'g2', roller: 'r3', tire: 't2', body: 'b2', battery: 'e2', extra: 'x3', chassis: 'c3' }, 0.92)],
+    storm: [R('隔壁班班長', '#e9e9ee', '#c8a24a', { motor: 'm4', gear: 'g4', roller: 'r3', tire: 't2', body: 'b4', battery: 'e3', extra: 'x3', chassis: 'c3' }, 0.95), R('飛毛腿阿凱', '#ff4f9a', '#39d0ff', { motor: 'm4', gear: 'g2', roller: 'r4', tire: 't2', body: 'b4', battery: 'e3', extra: 'x3', chassis: 'c3' }, 0.90)],
+    roof: [R('北區冠軍 雷', '#ffd400', '#111111', { motor: 'm5', gear: 'g3', roller: 'r3', tire: 't2', body: 'b4', battery: 'e3', chassis: 'c4' }, 0.943), R('衛冕者 黑羽', '#17181c', '#e5261f', { motor: 'm4', gear: 'g4', roller: 'r3', tire: 't4', body: 'b5', battery: 'e3', chassis: 'c4', extra: 'x2' }, 0.88)]
   };
 
   RIVALS.open = crowd(START, 5);
@@ -728,15 +728,15 @@
   }
 
   /* 魔王賽：每條賽道一個魔王，車上就裝著那條賽道的特別零件。三個等級對應三顆星。
-     skill 照「開得普通、車子不同」的玩家調，三級的目標勝率約 50%、40%、30%；大亂鬥人多，約再打八折 */
+     用 tools/boss.js 的玩家配車與操作測試，每級玩家奪冠率目標為 45%～70% */
   const BOSS = {
-    shop: ['文具店老闆', '#ff8a1f', '#17181c', [0.936, 'c1 b1 m4 gs1 t1 r1 e3 x0'], [0.936, 'cs1 b2 m5 gs2 ts1 rs1 es1 x0'], [0.958, 'cs2 b2 ms2 gs3 ts2 rs2 es2 x0']],
-    temple: ['夜市炸彈客', '#b3161f', '#ffd400', [0.998, 'c2 b1 m5 g1 ts1 r1 e1 x0'], [0.958, 'cs1 b4 ms1 gs1 ts2 rs1 es1 x0'], [0.975, 'cs2 b2 ms2 gs2 ts3 rs2 es2 x0']],
-    school: ['體育組長', '#0f7a4a', '#ffffff', [1.039, 'c1 b1 m5 g1 t1 r4 e2 xs1'], [1.022, 'cs1 b4 m5 g4 ts1 rs1 es1 xs2'], [1.01, 'cs2 b4 ms2 gs2 ts2 rs2 es2 xs3']],
-    river: ['河堤車神', '#0b5fa8', '#7fe3ff', [0.936, 'c2 b4 m4 g4 t2 r4 es1 x0'], [0.972, 'cs1 b4 m5 g1 ts1 rs1 es2 x0'], [0.983, 'cs2 b4 ms2 g1 ts2 rs2 es3 x0']],
-    roof: ['頂樓樓管', '#5b2a86', '#ffd400', [0.977, 'c4 b4 m5 g2 t2 rs1 e2 x0'], [0.953, 'cs1 b4 ms1 g3 ts1 rs2 e2 x0'], [0.981, 'cs2 b4 ms2 g1 ts2 rs3 es2 x0']],
-    storm: ['代課老師', '#17181c', '#39d0ff', [0.968, 'c3 b4 ms1 g3 t1 r4 e1 x0'], [0.949, 'cs1 b4 ms2 g2 t4 rs1 e2 x2'], [0.97, 'cs2 b4 ms3 gs2 ts2 rs2 e1 xs2']],
-    open: ['砂石車阿彪', '#c9a227', '#17181c', [0.85], [0.9], [0.9]]
+    shop: ['文具店老闆', '#ff8a1f', '#17181c', [1.019, 'c1 b1 m1 gs1 t1 r1 e1 x0'], [1.012, 'c2 b1 m5 gs2 t2 r4 e3 x0'], [1.007, 'c2 b1 m5 gs3 ts2 rs2 es2 x0']],
+    temple: ['夜市炸彈客', '#b3161f', '#ffd400', [0.985, 'c1 b1 m3 g3 ts1 r1 e1 x0'], [1.021, 'c4 b1 m5 g4 ts2 r4 e3 x0'], [1.017, 'c4 b1 m5 g4 ts3 r4 e3 x0']],
+    school: ['體育組長', '#0f7a4a', '#ffffff', [1.01, 'c1 b1 m5 g3 t1 r3 e1 xs1'], [0.992, 'c2 b1 m5 g4 t2 r3 e3 xs2'], [0.998, 'cs2 b1 m5 g4 t2 r4 e3 xs3']],
+    river: ['河堤車神', '#0b5fa8', '#7fe3ff', [0.98, 'c3 b1 m3 g4 t1 r3 es1 x0'], [0.976, 'c4 b1 m4 g4 ts1 r3 es2 x0'], [0.993, 'c4 b1 m4 g4 ts2 r3 es3 x0']],
+    roof: ['頂樓樓管', '#5b2a86', '#ffd400', [1.03, 'c3 b4 m5 g4 t1 rs1 e2 x2'], [1.032, 'c3 b4 m5 g4 t1 rs2 e2 x2'], [1.028, 'c3 b4 m5 g4 t1 rs3 e2 x2']],
+    storm: ['代課老師', '#17181c', '#39d0ff', [0.97, 'c3 b1 ms1 g3 t1 r3 e2 x3'], [0.96, 'cs1 b4 ms2 g2 t4 rs1 e2 x2'], [0.99, 'c3 b1 ms3 g3 t1 r3 e2 x3']],
+    open: ['砂石車阿彪', '#c9a227', '#17181c', [0.823], [0.867], [0.89]]
   };
   // 大亂鬥的電腦車都跟玩家同零件，魔王也是，所以要給 mine
   function bossOf(track, level, mine) {

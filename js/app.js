@@ -31,7 +31,14 @@
   const B = (act, label, cls, arg, more) => { const a = esc(arg == null ? '' : arg); return `<button type="button" class="${cls || ''}" data-act="${act}" data-arg="${a}" data-k="${act}${a}" ${more || ''}>${label}</button>`; };
   const off = v => v ? 'disabled' : '';
 
-  const TIPS = { school: '水上的彎道比較晃，車子一晃就按住導桿。衝下階梯後馬上是急彎，先換導輪和輪胎顧好抓地力，再加馬達。', river: '進迴圈前要有速度，太慢會從上面掉下來。換扭力夠的馬達和好一點的電池；在迴圈前不要按導桿，會減速。', storm: '走廊兩個迴圈連在一起，扭力不夠會掉下來。教室裡急彎多，跳過龍背、衝下講台前車子要穩。', roof: '170 公分的長坡要有扭力才爬得上去，極速齒會爬到快停住。俯衝完直接進迴圈，後面馬上是急 S 彎，導輪和輪胎要顧好。' }; // 難關提示
+  const TIPS = {
+    shop: '巷口路短，碳鋅電池輕、起步快。換耗電的馬達時，留意最後一圈還剩多少電。',
+    temple: '連續 S 彎容易甩尾。鋁合金導輪比滾珠導輪抓得牢，彎中會多掉一點速度。',
+    school: '水上彎道容易晃，下階梯又接急彎。標準胎抓地穩，海綿胎較輕。車子一晃就按導桿。',
+    river: '進迴圈前先放開導桿。扭力馬達加速快，極速較低。鎳氫電池耐跑，但起步比鹼性電池慢。',
+    storm: '連續兩個迴圈要保留速度。制震錘能穩住龍背跳台的落地，爬坡時也不會煞車。',
+    roof: '超速齒爬長坡吃力，試試標準齒。俯衝接迴圈時若壓不住車身，可以加裝制震錘。'
+  };
   const maps = {};
   // 高低剖面：橫軸是跑了多遠，縱軸是高度；虛線是交棒點
   function profile(T) {
@@ -86,7 +93,7 @@
 
   // ---- 車庫 ----
   // 名稱、算法、量表下限、量表上限、小數位
-  const STATS = [['極速', sp => S.topSpeed(sp) * KMH, 14, 42, 1], ['加速', sp => sp.fs / sp.mass, 6, 30, 1], ['過彎', sp => sp.hold, 45, 112, 0], ['跳台', sp => sp.stab, 2, 8, 1], ['續航', sp => sp.cap / sp.draw, 30, 160, 0], ['重量', sp => sp.mass, 130, 220, 0]];
+  const STATS = [['極速', sp => S.topSpeed(sp) * KMH, 14, 42, 1], ['加速', sp => sp.fs / sp.mass, 6, 30, 1], ['過彎', sp => sp.hold, 45, 112, 0], ['跳台', sp => sp.stab, 0, 10, 1], ['續航', sp => sp.cap / sp.draw, 30, 160, 0], ['重量', sp => sp.mass, 130, 220, 0]];
   const stats = car => { const sp = STORE.specOf(car); return STATS.map(s => s[1](sp)); };
   function diff(car, now, cat, p) {
     const b = { build: { ...car.build, [cat]: p.id }, motor: cat === 'motor' ? (p.custom ? p : null) : car.motor }, n = stats(b);
@@ -303,8 +310,8 @@
   // ---- 比賽 ----
   function closeRace() { if (race) { SOUND.engine(-1); MUSIC.stop(); view.clear(); } race = null; kind = null; }
   function begin(def, entrants, seed, me, k, send) {
-    leaveLeg(); closeRace(); race = new Race({ def, entrants, seed, me, send, onEvent, now: k === 'net' ? () => room ? (room.now() - startAt) / 1000 : undefined : null }); kind = lastKind = k; solo = -4; scale = 1; lampN = -1; callT = 0; ending = 0; view.camMode = (st().cam | 0) % 3; view.startRace(race); last = performance.now();
-    draw('race', `<div class="hud"><ol class="place" aria-label="名次"></ol><aside class="map"><span>${def.name}</span>${svgMap(def.id, race.entrants.map(e => e.look.color))}<span id="h-lap"></span></aside><div class="small">${B('cam', '視角：' + CAM_NAMES[view.camMode])}${B('music', '音樂：' + (st().music ? '開' : '關'))}${k === 'net' ? '' : B('fast', '2 倍速')}${B('giveup', '離開')}</div>
+    leaveLeg(); closeRace(); race = new Race({ def, entrants, seed, me, send, onEvent, now: k === 'net' ? () => room ? (room.now() - startAt) / 1000 : undefined : null }); kind = lastKind = k; solo = -4; scale = 1; lampN = -1; callT = 0; ending = 0; view.camMode = race.T.line ? 0 : (st().cam | 0) % 3; /* 接力賽只用追車視角 */ view.startRace(race); last = performance.now();
+    draw('race', `<div class="hud"><ol class="place" aria-label="名次"></ol><aside class="map"><span>${def.name}</span>${svgMap(def.id, race.entrants.map(e => e.look.color))}<span id="h-lap"></span></aside><div class="small">${race.T.line ? '' : B('cam', '視角：' + CAM_NAMES[view.camMode])}${B('music', '音樂：' + (st().music ? '開' : '關'))}${k === 'net' ? '' : B('fast', '2 倍速')}${B('giveup', '離開')}</div>
       <div class="call"><div class="lamps"><i></i><i></i><i></i></div><div id="h-call" aria-live="polite"></div></div>
       <section class="dash"><button type="button" class="skillbtn" id="h-skill" style="--sk:${race.cars[race.mine].sp.sk.color}"><b>${esc(race.cars[race.mine].sp.sk.name)}</b><small></small></button><div class="speed"><span id="h-v">0.0</span> <small>km/h</small></div><div class="stat"><span>電量</span><span class="meter"><i id="h-bat"></i></span><b id="h-batn"></b></div><div class="stat"><span>晃動</span><span class="meter w"><i id="h-w"></i></span><b id="h-wn"></b></div></section>
       ${!race.T.open && (st().pole < 2 || k === 'solo' && TIPS[def.id] && !(st().rank[def.id] <= 2)) ? '<p class="hint polehint" id="h-hint">車子開始晃，就按住這裡過彎</p>' : ''}${race.T.open ? '<div class="steer"><button type="button" data-st="1" aria-label="往左推">◀</button><button type="button" data-st="-1" aria-label="往右推">▶</button></div>' : ''}${race.T.zones.length ? '<button type="button" class="guardbtn" id="h-guard"><b>防禦</b><small>按 Z</small></button>' : ''}<button type="button" class="polebtn" id="h-pole"><span>按一下起跑</span><small>綠燈亮的瞬間</small></button></div>`);
@@ -392,15 +399,15 @@
   function up() { if (race) race.setPole(false); }
   function tipFor(R, c) {
     const corner = c.log.filter(l => l.why === 'corner').length, slow = c.log.filter(l => l.why === 'loopslow').length, fast = c.log.filter(l => l.why === 'loopfast').length, hit = c.log.filter(l => l.why === 'hit').length, jump = c.log.length - corner - slow - fast - hit;
-    if (hit && hit >= corner && hit >= jump) return `被撞飛 ${hit} 次。車重一點、裝制震錘比較撞不動；彎道裡最容易被撞飛，進彎前先閃開。`;
-    if (slow && slow >= corner && slow >= jump) return `在迴圈掉下來 ${slow} 次，速度不夠。換扭力大的馬達、減輕重量或換好一點的電池，進迴圈前不要按導桿。`;
-    if (fast && fast >= corner && fast >= jump) return `在迴圈晃出去 ${fast} 次，車速太快。裝制震錘、換穩一點的底盤，或在迴圈裡按導桿。`;
-    if (corner && corner >= jump) return `在彎道甩出去 ${corner} 次。換抓地力好的導輪或上蓋，進彎前按導桿，或把齒輪換慢一點。`;
-    { const n = c.log.filter(o => o.why === 'downhill').length; if (n) return `下坡衝太快，晃出去 ${n} 次。裝海綿煞車，或下坡時按住「導桿穩車」。`; }
-    if (jump) return `跳台落地不穩，飛出去 ${jump} 次。裝海綿煞車或制震錘試試。`;
-    if (R.maxLoad < 0.8) return '過彎還很有餘裕，可以換更快的馬達或齒輪。';
-    if (c.bat < 0.25) return '最後電池快沒電了，換好一點的電池會更快。';
-    return '車子調得很平衡，接下來升級導輪和上蓋最有感。';
+    if (hit && hit >= corner && hit >= jump) return `被撞飛 ${hit} 次。裝制震錘比較耐撞，但起步會慢一點。進彎前先避開旁車。`;
+    if (slow && slow >= corner && slow >= jump) return `在迴圈掉下來 ${slow} 次。扭力馬達加速快，極速較低。進迴圈前先放開導桿。`;
+    if (fast && fast >= corner && fast >= jump) return `在迴圈晃出去 ${fast} 次。制震錘能穩住車身，但會增加重量。也可以在迴圈裡按導桿。`;
+    if (corner && corner >= jump) return `在彎道甩出去 ${corner} 次。滾珠導輪容易甩尾，鋁合金或膠圈導輪抓牆更牢，但彎中會慢一點。車子一晃就按導桿。`;
+    { const n = c.log.filter(o => o.why === 'downhill').length; if (n) return `下坡衝太快，晃出去 ${n} 次。海綿煞車能減速，上坡也會變慢。下坡時也能按住導桿。`; }
+    if (jump) return `跳台落地不穩，飛出去 ${jump} 次。試試制震錘，增加一點重量換落地穩定。低扁硬胎也能穩車，但極速較低。`;
+    if (c.bat < 0.25) return '電量快用完了。鹼性電池比碳鋅耐跑，長程可換鎳氫。容量越大，起步越吃力。';
+    if (R.maxLoad < 0.8) return '過彎還很穩。長直線可以試超速齒，起步和爬坡會比較吃力。';
+    return '車子跑得穩。直線多可以試黑潮，起步較慢。急彎多可以試銀燕，直線較慢。';
   }
   function showResult(local, official) {
     const R = race, k = kind, me = R.mine, def = R.def, c = R.cars[me], odd = k === 'net' ? R.suspects() : []; let list = local;

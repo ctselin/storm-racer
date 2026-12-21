@@ -6,7 +6,7 @@
   const load = src => new Promise((ok, no) => { if (window.Peer) return ok(); const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('連線元件載入失敗，檢查一下網路')); document.head.append(s); });
 
   class PeerLink {
-    constructor() { this.conns = new Map(); this.onmsg = this.onleave = () => {}; }
+    constructor() { this.conns = new Map(); this.onmsg = this.onleave = () => {}; addEventListener('pagehide', this.hide = () => { for (const c of this.conns.values()) try { c.send({ t: 'bye' }); } catch (e) { /* 已經斷了 */ } if (this.peer) this.peer.destroy(); }); /* 關分頁馬上通知對方，不用等逾時 */ }
     open(id) {
       return load(PEER_SRC).then(() => wait(new Promise((ok, no) => {
         const p = this.peer = id ? new Peer(id, { debug: 0 }) : new Peer({ debug: 0 });
@@ -15,8 +15,8 @@
       }), 15000, '連不上配對伺服器，等一下再試'));
     }
     wire(c) {
-      c.on('data', m => this.onmsg(c.peer, m));
-      const gone = () => { if (this.conns.get(c.peer) === c) { this.conns.delete(c.peer); this.onleave(c.peer); } }; c.on('close', gone); c.on('error', gone);
+      const gone = () => { if (this.conns.get(c.peer) === c) { this.conns.delete(c.peer); this.onleave(c.peer); } };
+      c.on('data', m => { if (this.conns.get(c.peer) !== c) return; /* 離開的人不能再說話 */ if (m && m.t === 'bye') { gone(); c.close(); } else this.onmsg(c.peer, m); }); c.on('close', gone); c.on('error', gone);
       const pc = c.peerConnection; if (pc) pc.addEventListener('connectionstatechange', () => { if (pc.connectionState === 'failed') gone(); });
     }
     async host(code) { await this.open(PREFIX + code); this.peer.on('connection', c => c.on('open', () => { if (this.conns.size >= 8) return c.close(); this.conns.set(c.peer, c); this.wire(c); })); }
@@ -29,7 +29,7 @@
     }
     send(to, m) { for (const [id, c] of this.conns) if ((!to || to === id) && c.open) c.send(m); }
     kick(id) { const c = this.conns.get(id); if (c) setTimeout(() => c.close(), 300); }
-    close() { const p = this.peer; this.onleave = this.onmsg = () => {}; setTimeout(() => { if (p) p.destroy(); }, 250); }
+    close() { const p = this.peer; removeEventListener('pagehide', this.hide); this.onleave = this.onmsg = () => {}; setTimeout(() => { if (p) p.destroy(); }, 250); }
   }
   class LocalLink {
     constructor() { this.onmsg = this.onleave = () => {}; this.id = 'L' + Math.random().toString(36).slice(2, 9); this.peers = new Map(); }
@@ -69,7 +69,8 @@
   const HEX = /^[0-9a-f]{24}$/, seedOf = (nonce, salts) => parseInt(sha(nonce + '|' + Object.keys(salts).sort().map(k => k + '=' + salts[k]).join('|')).slice(0, 7), 16);
   const BOTS = ['電腦阿寶', '電腦小葉'];
   /* 事件：onroom(room)、onstart(info)、onsnap(from, snap)、ongone(id)、onresult(r)、onclose(原因) */
-  const VER = 21, OLD = '兩邊的遊戲版本不同，都重新整理網頁再試一次'; // 賽道或物理有改就加一，避免兩邊算出不同結果
+  const VER = 22, OLD = '兩邊的遊戲版本不同，都重新整理網頁再試一次'; // 賽道或物理有改就加一，避免兩邊算出不同結果
+  const matchId = (room, start) => JSON.stringify([room.code, room.race, room.track, start.at, start.seed]);
   const cleanTeam = (t, car, mode) => [0, 1, 2].map(i => fair(Array.isArray(t) && t[i] || car, mode)), isRelay = id => SIM.RELAYS.some(t => t.id === id);
   // 接力的電腦隊伍：零件免費時派強的兩隊，用自己的車時派弱的兩隊
   const squadOf = (n, open) => (open ? [2, 1] : [1, 0])[n % 2], squadCars = k => { const q = SIM.SQUADS[k]; return q.cars.map(x => STORE.cleanCar({ build: SIM.partIds(x.b), paint: { color: q.color, stripe: q.stripe, accent: '#ffd400' } })); };
@@ -119,9 +120,15 @@
         if (m.t === 'room') { if (!m.room || m.room.ver !== VER) { this.refuse && this.refuse(new Error(OLD)); return this.leave(); } const r = this.read(m.room); if (!r) return; this.room = r; if (this.first) { this.first(); this.first = null; } this.fire('onroom', r); }
         if (m.t === 'deal' && this.room && this.room.phase === 'race' && typeof m.h === 'string' && !(this.dealt && this.dealt.race === this.room.race)) { this.dealt = { race: this.room.race, h: m.h, v: salt() }; this.link.send(this.host, { t: 'salt', v: this.dealt.v }); }
         if (m.t === 'start' && this.room && this.room.phase === 'race' && this.began !== this.room.race) { // 一場只能開跑一次，時間要合理；車道照場次輪流，不聽房主指定
-          this.began = this.room.race; this.fire('onstart', { at: Math.abs(+m.at - this.now() - 5000) < 10000 ? +m.at : this.now() + 5000, ...this.drawn(m), slots: this.room.players.map((p, i) => (i + this.room.race - 1) % 3) }); }
+          // 背景分頁可能已錯過綠燈。仍在 240 秒賽程內就沿用原時鐘，不能重設倒數。
+          const delay = this.now() - m.at;
+          if (!Number.isFinite(m.at) || delay > 240000 || delay <= -15000) return this.fire('onclose', '開跑時間無法同步，請重新加入房間');
+          this.began = this.room.race; this.match = matchId(this.room, m); this.fire('onstart', { at: m.at, ...this.drawn(m), slots: this.room.players.map((p, i) => (i + this.room.race - 1) % 3) }); }
         if (m.t === 'snap') this.fire('onsnap', m.from, m.a);
-        if (m.t === 'result' && Array.isArray(m.r)) this.fire('onresult', m.r);
+        if (m.t === 'result' && this.match && m.match === this.match && Array.isArray(m.r) && m.r.length <= 6) {
+          const finals = Array.isArray(m.finals) && m.finals.length <= 6 ? m.finals.filter(x => x && small(x.a, 6000)) : [];
+          this.fire('onresult', m.r, finals);
+        }
       }
     }
     read(r) { // 房主傳來的房間也要檢查
@@ -156,15 +163,15 @@
       R.phase = 'race'; R.race++; this.push();
       const nonce = salt(), d = this.deal = { salts: {}, wait: new Set(R.players.filter(p => !p.bot && p.id !== this.me).map(p => p.id)), go: () => {
         if (this.deal !== d) return; this.deal = null; clearTimeout(d.timer); if (R.phase !== 'race') return;
-        const m = { t: 'start', at: Date.now() + 5200, nonce, salts: d.salts, seed: seedOf(nonce, d.salts), slots: R.players.map((p, i) => (i + R.race - 1) % 3) }; this.link.send(null, m); this.fire('onstart', m);
+        const m = { t: 'start', at: Date.now() + 5200, nonce, salts: d.salts, seed: seedOf(nonce, d.salts), slots: R.players.map((p, i) => (i + R.race - 1) % 3) }; this.match = matchId(R, m); this.link.send(null, m); this.fire('onstart', m);
       } };
       if (!d.wait.size) return d.go(); this.link.send(null, { t: 'deal', h: sha(nonce) }); d.timer = setTimeout(d.go, 3000); // 有人沒回就不等他
     }
     snap(a) { if (this.isHost) this.link.send(null, { t: 'snap', from: this.me, a }); else this.link.send(this.host, { t: 'snap', a }); }
-    finish(results) { // 房主宣布名次；先贏兩場的人是總冠軍
+    finish(results, finals) { // 房主宣布名次；先贏兩場的人是總冠軍
       if (!this.isHost || this.room.phase !== 'race') return; const w = this.room.players.find(p => p.id === results[0].id);
       if (w && !results[0].dnf) { w.wins++; if (w.wins >= 2) this.room.champ = w.id; }
-      this.room.phase = 'lobby'; this.room.players.forEach(p => { p.ready = p.bot || p.id === this.me; }); this.push(); this.link.send(null, { t: 'result', r: results }); this.fire('onresult', results);
+      this.room.phase = 'lobby'; this.room.players.forEach(p => { p.ready = p.bot || p.id === this.me; }); this.push(); this.link.send(null, { t: 'result', match: this.match, r: results, finals }); this.fire('onresult', results);
     }
     leave() { this.cb = {}; if (this.deal) clearTimeout(this.deal.timer); this.deal = null; this.link.close(); }
   }

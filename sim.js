@@ -16,7 +16,11 @@
       { id: 'b5', name: '黑潮', num: '99', price: 3200, mass: 16, drag: 0.69, hold: 7, stab: 0, vm: 1.07, fs: 0.895, note: '極速最高，但起步慢', paint: '#101216 #1e6ff0 #8fd0ff' }],
       // 買不到的獎勵車：won 是要打贏哪一關的魔王；lock 是顏色固定，不能烤漆
       prize: [
-      { id: 'b6', name: '小黃', num: '88', price: 0, won: 'roof', lock: true, mass: 22, drag: 0.79, hold: 10, stab: 0.2, vm: 1.03, fs: 1.03, note: '台灣街頭最會鑽的計程車，什麼路都能跑', paint: '#ffc400 #17181c #f4f5f7' }],
+      { id: 'b6', name: '小黃', num: '88', price: 0, won: 'roof', lock: true, mass: 22, drag: 0.79, hold: 10, stab: 0.2, vm: 1.03, fs: 1.03, note: '台灣街頭最會鑽的計程車，什麼路都能跑', paint: '#ffc400 #17181c #f4f5f7' },
+      // won: 'code' 的車只能用首頁的代碼拿，沒拿到之前車庫不顯示
+      { id: 'b7', name: '站站停', num: '886', price: 0, won: 'code', lock: true, mass: 30, drag: 0.88, hold: 10, stab: 0.35, vm: 1.02, fs: 1.1, note: '又高又重的公車，跑得穩、推得動，直線風阻比較大', paint: '#f8faf7 #00845e #95cf32' },
+      { id: 'b8', name: '紅斑馬', num: '110', price: 0, won: 'code', lock: true, mass: 20, drag: 0.76, hold: 8, stab: 0.1, vm: 1.045, fs: 1, note: '國道巡邏車，直線最會追', paint: '#f8fafc #e40928 #1255eb' },
+      { id: 'b9', name: '菜市場女王', num: '66', price: 0, won: 'code', lock: true, mass: 19, drag: 0.86, hold: 12, stab: 0.3, vm: 1, fs: 1.08, note: '奶奶的代步車，載滿菜也不會翻，彎道和出彎都很有力', paint: '#96132c #d3dbe0 #ffebc9' }],
       guest: [
       { id: 'k2', as: 'b2', mass: 17, drag: 0.81, hold: 0, stab: -0.15, vm: 1.035, fs: 0.97 },
       { id: 'k4', as: 'b2', mass: 17, drag: 0.77, hold: 7, stab: 0.1, vm: 1.035, fs: 1 },
@@ -95,6 +99,9 @@
     b4: { name: '折線切彎', color: '#8fd0ff', dur: 6, tail: 1.4, steady: true, look: true, fx: 'k11', fs: 1.12, hold: 1.6, stab: 6, cl: 0.3, cut: 1.15, kick: 1, note: '自動走彎道的最短路線，每進一個彎還會再加速。連續彎前按最划算' },
     b5: { name: '破浪', color: '#2fa4ff', dur: 4.2, tail: 1.3, steady: true, look: true, fx: 'wake', fs: 1.22, vm: 1.1, cd: 0.6, hold: 1.4, stab: 10, lock: { far: 16, push: 7, need: true }, bite: 2, note: '吸住前車的尾流往前拉，超過去的瞬間再加速。前面沒有車就不能用，要先貼上去' },
     b6: { name: '鑽車縫', color: '#ffd23c', dur: 6, tail: 1.4, steady: true, look: true, fx: 'k12', fs: 1.2, vm: 1.06, hold: 1.5, stab: 7, cl: 0.4, cut: 1.12, bite: 3, note: '專挑內線鑽，每超過一台車就再加速一次。前面有車、又快到彎道時按最好' },
+    b7: { name: '一站一站', color: '#95cf32', dur: 6.5, tail: 1.5, steady: true, look: true, fx: 'k7', fs: 1.2, vm: 1.04, hold: 1.6, stab: 8, cl: 0.4, kick: 2.2, note: '亮出前面的路線，每個彎都是一站，到站就再加速一次。連續彎前按最划算' },
+    b8: { name: '鳴笛追緝', color: '#4f7bff', dur: 5, tail: 1.4, steady: true, look: true, fx: 'k18', fs: 1.32, vm: 1.08, hold: 1.45, stab: 6, lock: { far: 40, push: 7 }, bite: 2, note: '鎖定前面的車一路追上去，超過時再加速一次。前面有車時才最強' },
+    b9: { name: '借過借過', color: '#ff7fa8', dur: 5.5, tail: 1.5, steady: true, look: true, fx: 'k17', fs: 1.32, vm: 1.05, hold: 1.5, stab: 8, cl: 0.4, foe: { kind: 'side', far: 3, t: 1.6 }, note: '一路喊借過，旁邊的車都會慢下來讓路，自己照樣加速。擠在車陣裡時按最好' },
     k2: { name: '絕招', color: '#4f8cff', dur: 4.2, tail: 1.6, fs: 1.9, vm: 1.18, hold: 1.2, g: 0.6, stab: 8, pop: 4.5, hop: 10, jet: 11, spin: true, note: '旋轉飛起來再爆衝，彎道也能飛過去；跳台前按飛更遠' },
     k6: { name: '絕招', color: '#ff4a55', dur: 5.5, tail: 1.5, steady: true, hold: 1.6, stab: 5, turn: { hold: 1.6, cl: 0, push: 6.5, stab: 5 }, note: '彎道裡越跑越快又不會甩出去，直線沒有效果' },
     k5: { name: '絕招', color: '#35d0ff', dur: 5, tail: 1.6, steady: true, fs: 1.15, hold: 1.5, stab: 6, warp: { far: 40, cap: 24, v: 1.15 }, note: '捲起龍捲風離開跑道，直接飛到另一段落地。看準綠色落點再按，沒近路只會小飛一段；迴圈不能跳過' },
@@ -723,12 +730,12 @@
   /* 魔王賽：每條賽道一個魔王，車上就裝著那條賽道的特別零件。三個等級對應三顆星。
      skill 照「開得普通、車子不同」的玩家調，三級的目標勝率約 50%、40%、30%；大亂鬥人多，約再打八折 */
   const BOSS = {
-    shop: ['文具店老闆', '#ff8a1f', '#17181c', [0.936, 'c1 b1 m4 gs1 t1 r1 e3 x0'], [0.938, 'cs1 b1 m5 gs2 ts1 rs1 es1 x0'], [0.951, 'cs2 b1 ms2 gs3 ts2 rs2 es2 x0']],
-    temple: ['夜市炸彈客', '#b3161f', '#ffd400', [0.897, 'c1 b1 m5 g2 ts1 r2 e2 x0'], [0.958, 'cs1 b4 ms1 gs1 ts2 rs1 es1 x0'], [0.975, 'cs2 b2 ms2 gs2 ts3 rs2 es2 x0']],
-    school: ['體育組長', '#0f7a4a', '#ffffff', [1.039, 'c1 b1 m5 g1 t1 r4 e2 xs1'], [1.007, 'cs1 b4 ms1 gs1 ts1 rs1 e3 xs2'], [1.039, 'cs2 b2 m5 gs2 ts2 rs2 es2 xs3']],
-    river: ['河堤車神', '#0b5fa8', '#7fe3ff', [0.938, 'c2 b4 m4 g4 t2 r4 es1 x0'], [0.977, 'cs1 b4 m5 g1 ts1 rs1 es2 x0'], [0.987, 'cs2 b4 ms2 g1 ts2 rs2 es3 x0']],
+    shop: ['文具店老闆', '#ff8a1f', '#17181c', [0.936, 'c1 b1 m4 gs1 t1 r1 e3 x0'], [0.936, 'cs1 b2 m5 gs2 ts1 rs1 es1 x0'], [0.958, 'cs2 b2 ms2 gs3 ts2 rs2 es2 x0']],
+    temple: ['夜市炸彈客', '#b3161f', '#ffd400', [0.998, 'c2 b1 m5 g1 ts1 r1 e1 x0'], [0.958, 'cs1 b4 ms1 gs1 ts2 rs1 es1 x0'], [0.975, 'cs2 b2 ms2 gs2 ts3 rs2 es2 x0']],
+    school: ['體育組長', '#0f7a4a', '#ffffff', [1.039, 'c1 b1 m5 g1 t1 r4 e2 xs1'], [1.022, 'cs1 b4 m5 g4 ts1 rs1 es1 xs2'], [1.01, 'cs2 b4 ms2 gs2 ts2 rs2 es2 xs3']],
+    river: ['河堤車神', '#0b5fa8', '#7fe3ff', [0.936, 'c2 b4 m4 g4 t2 r4 es1 x0'], [0.972, 'cs1 b4 m5 g1 ts1 rs1 es2 x0'], [0.983, 'cs2 b4 ms2 g1 ts2 rs2 es3 x0']],
     roof: ['頂樓樓管', '#5b2a86', '#ffd400', [0.977, 'c4 b4 m5 g2 t2 rs1 e2 x0'], [0.953, 'cs1 b4 ms1 g3 ts1 rs2 e2 x0'], [0.981, 'cs2 b4 ms2 g1 ts2 rs3 es2 x0']],
-    storm: ['代課老師', '#17181c', '#39d0ff', [0.968, 'c3 b4 ms1 g3 t1 r4 e1 x0'], [1.039, 'c2 b3 ms2 g2 t1 rs1 e1 x0'], [0.97, 'cs2 b4 ms3 gs2 ts2 rs2 e1 xs2']],
+    storm: ['代課老師', '#17181c', '#39d0ff', [0.968, 'c3 b4 ms1 g3 t1 r4 e1 x0'], [0.949, 'cs1 b4 ms2 g2 t4 rs1 e2 x2'], [0.97, 'cs2 b4 ms3 gs2 ts2 rs2 e1 xs2']],
     open: ['砂石車阿彪', '#c9a227', '#17181c', [0.85], [0.9], [0.9]]
   };
   // 大亂鬥的電腦車都跟玩家同零件，魔王也是，所以要給 mine

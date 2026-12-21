@@ -49,12 +49,18 @@
     return { build: b, motor, paint: { color: f(p.color, o.color), stripe: f(p.stripe, o.stripe), accent: f(p.accent, o.accent) } };
   }
   d.customs = customs(d.customs);   for (const key of ['build', 'openBuild']) for (const k in S.PARTS) if ((!S.find(k, d[key][k]) || key === 'openBuild' && S.find(k, d[key][k]).star) && !(k === 'motor' && d.customs.some(m => m.id === d[key].motor))) d[key][k] = S.START[k];
+  // 只檢查本機的車，不能拿自己的擁有清單去換掉對手的上蓋。
+  const missingCode = id => (S.find('body', id) || {}).won === 'code' && !d.owned.includes(id);
+  for (const b of [d.build, d.openBuild]) if (missingCode(b.body)) b.body = S.START.body;
   // 烤漆改成每款車殼各記一份；舊存檔調過的顏色留給當時裝的車殼
   { const p = {}, old = d.paint; if (old && JSON.stringify(old) !== JSON.stringify(stock('b1'))) d.paints = { [d.build.body]: old, [d.openBuild.body]: old, ...d.paints }; delete d.paint; for (const k in d.paints || {}) if (S.find('body', k)) p[k] = cleanCar({ build: { body: k }, paint: d.paints[k] }).paint; d.paints = p; }
   // 賽道改過形狀，舊的最佳時間就不能比了；名次與解鎖保留
   if (!isObject(d.rev)) d.rev = {};
   for (const t of S.TRACKS) if ((d.rev[t.id] || 1) !== (t.rev || 1)) { delete d.best[t.id]; delete d.test[t.id]; d.rev[t.id] = t.rev; }
-  let shut = false; const save = () => { if (shut) return; try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) { /* 無痕模式 */ } };
+  // STAMP：搬移或還原時換一次。別的分頁發現不一樣就停止存檔，才不會用舊進度蓋掉剛搬來的
+  const STAMP = KEY + '-stamp', stampNow = () => { try { return localStorage.getItem(STAMP); } catch (e) { return null; } }, stamp = stampNow(); let shut = false;
+  const stale = () => { if (!shut && stampNow() !== stamp) { shut = true; setTimeout(() => STORE.onmoved()); } return shut; }; if (typeof addEventListener === 'function') addEventListener('storage', e => { if (e.key === STAMP) stale(); });
+  const save = () => { if (stale()) return; try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) { /* 無痕模式 */ } };
   const buildOf = open => open ? d.openBuild : d.build;
   const myCar = open => { const b = buildOf(open), m = d.customs.find(x => x.id === b.motor); return cleanCar({ build: b, motor: m, paint: d.paints[b.body] }); };
   const paint = (open, key, value) => { const b = buildOf(open).body; if (S.find('body', b).lock) return; d.paints[b] = { ...stock(b), ...d.paints[b], [key]: value }; save(); };
@@ -67,7 +73,7 @@
   function gift(id) { if (!S.find('body', id) || d.owned.includes(id)) return false; d.owned.push(id); save(); return true; } // 代碼送的車
   function equip(cat, id, open) { if (!S.find(cat, id) && !(cat === 'motor' && d.customs.some(m => m.id === id))) return false; if (open && (S.find(cat, id) || {}).star) return false; if ((S.find(cat, id) || {}).won && !owns(id)) return false; if (!open && !owns(id) && !(cat === 'motor' && d.customs.some(m => m.id === id))) return false; buildOf(open)[cat] = id; save(); return true; }
   const WIND_COST = 200;
-  const usable = id => { const p = S.find('body', id); return !!p && (!p.as || !!p.open); }; // 私人車要連上車庫才能用
+  const usable = id => { const p = S.find('body', id); return !!p && (!p.as || !!p.open) && !missingCode(id); }; // 私人車要連上車庫才能用
   function saveSlot(i, open) { if (!(i in d.slots)) return false; const b = buildOf(open), car = myCar(open); d.slots[i] = { build: { ...b }, paint: { ...car.paint }, motor: d.customs.find(m => m.id === b.motor) || null }; save(); return true; }
   // 換上存好的車。沒有的零件就維持現在裝的，回傳少了哪些；車殼本身不能用時整台不換，回傳 null
   function loadSlot(i, open) {
@@ -145,17 +151,23 @@
   }
   // 可以貼整條連結，也可以只貼後面那段
   async function unpack(text) {
-    const m = /(?:#save=)?([AZ][\w-]+)\.([0-9a-z]{7,})\s*$/.exec(String(text).trim().slice(0, LIMIT)); if (!m || sum(m[1]) !== m[2]) throw new Error('這段不完整，回原本那台再複製一次');
+    let s = String(text); if (s.length > LIMIT) throw new Error('這段太長，不是搬移連結'); s = s.trim(); const at = s.lastIndexOf('#save='); if (at >= 0) s = s.slice(at + 6); const m = /^([AZ][\w-]+)\.([0-9a-z]{7})$/.exec(s); if (!m || sum(m[1]) !== m[2]) throw new Error('這段不完整，回原本那台再複製一次');
     if (m[1][0] === 'Z' && !window.DecompressionStream) throw new Error('這個瀏覽器太舊，更新之後再試'); let j;
     try { let a = from64(m[1].slice(1)); if (m[1][0] === 'Z') a = await pour(a, new DecompressionStream('deflate')); j = JSON.parse(new TextDecoder().decode(a)); } catch (e) { throw new Error('這段讀不出來，回原本那台再複製一次'); }
     if (!isObject(j)) throw new Error('這段讀不出來，回原本那台再複製一次'); const o = fresh(); for (const k of Object.keys(d)) if (!STAY.includes(k) && Object.prototype.hasOwnProperty.call(j, k)) o[k] = j[k]; for (const k of ['sound', 'music', 'cam']) o[k] = d[k];
     if (window.VAULT && VAULT.good(j.gate)) Object.defineProperty(o, 'gate', { value: j.gate }); /* 不可列舉，不會寫進存檔 */ return o;
   }
-  const put = (k, v) => localStorage.setItem(k, v);
-  function adopt(o) { save(); put(OLD, localStorage.getItem(KEY)); put(KEY, JSON.stringify(o)); shut = true; if (window.VAULT) VAULT.take(o.gate); } // 之後要重新載入頁面
+  // 幾筆一起換：中間有一筆寫不進去，就全部恢復原狀再回報錯誤，原本的進度和上次的備份都還在
+  function swap(list) {
+    const keys = Object.keys(list), was = keys.map(k => localStorage.getItem(k)), set = (k, v) => v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v);
+    try { for (const k of keys) set(k, list[k]); } catch (e) { for (const k of keys) localStorage.removeItem(k); keys.forEach((k, i) => set(k, was[i])); throw e; }
+    shut = true;
+  }
+  // 兩個都要在之後重新載入頁面
+  function adopt(o) { if (stale()) throw new Error('別的分頁換過進度'); swap({ [OLD]: JSON.stringify(d), [KEY]: JSON.stringify(o), ...(window.VAULT && VAULT.take(o.gate)), [STAMP]: String(Date.now()) }); }
   const oldSave = () => { try { return JSON.parse(localStorage.getItem(OLD)); } catch (e) { return null; } };
-  function undo() { const o = localStorage.getItem(OLD); if (!o) return false; save(); const now = localStorage.getItem(KEY); put(KEY, o); put(OLD, now); shut = true; if (window.VAULT) VAULT.back(); return true; }
+  function undo() { const o = localStorage.getItem(OLD); if (!o || stale()) return false; swap({ [OLD]: JSON.stringify(d), [KEY]: o, ...(window.VAULT && VAULT.back()), [STAMP]: String(Date.now()) }); return true; }
   // 兩份進度對照用的重點
   const brief = o => ({ name: typeof o.name === 'string' ? o.name.slice(0, 8) : '', money: Number.isFinite(+o.money) ? Math.max(0, Math.round(+o.money)) : 0, wins: isObject(o.rank) ? S.TRACKS.filter(t => !t.hide && o.rank[t.id] === 1).length : 0, parts: Array.isArray(o.owned) ? new Set(o.owned).size : 0 });
-  window.STORE = { pack, unpack, adopt, undo, oldSave, brief, stars, allStars, bossOpen, bossLevel, bossEase, sureIn, bossReward, get d() { return d; }, save, stock, paint, unpaint, buildOf, myCar, cleanCar, specOf, lookOf, owns, buy, gift, equip, saveSlot, loadSlot, inSlot, slotCar, teamCar, legOpen, legClose, relayReward, addMotor, dropMotor, dropGuest, unlocked, prize, reward, WIND_COST, reset() { d = fresh(); save(); } };
+  window.STORE = { onmoved() {}, pack, unpack, adopt, undo, oldSave, brief, stars, allStars, bossOpen, bossLevel, bossEase, sureIn, bossReward, get d() { return d; }, save, stock, paint, unpaint, buildOf, myCar, cleanCar, specOf, lookOf, owns, buy, gift, equip, saveSlot, loadSlot, inSlot, slotCar, teamCar, legOpen, legClose, relayReward, addMotor, dropMotor, dropGuest, unlocked, prize, reward, WIND_COST, reset() { d = fresh(); save(); } };
 })();

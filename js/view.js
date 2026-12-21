@@ -26,7 +26,7 @@
     }
     size() { const b = this.canvas.parentElement, w = b.clientWidth || 1, h = b.clientHeight || 1; this.R.setPixelRatio(this.ratio); this.R.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
     free(root) { if (root) root.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry) o.geometry.dispose(); if (o.shadow && o.shadow.map) { o.shadow.map.dispose(); o.shadow.map = null; } for (const m of [].concat(o.material || [])) { for (const k in m) if (m[k] && m[k].isTexture) m[k].dispose(); m.dispose(); } }); }
-    clear() { this.drag = null; if (this.manga) this.manga.stop(); if (this.stage) { this.free(this.stage.scene); if (this.stage.dispose) this.stage.dispose(); } this.arms = null; this.sparks = []; this.dusts = []; this.stage = this.teams = this.race = this.mode = this.fx = this.moves = this.models = null; if (this.cam.fov !== 50) { this.cam.fov = 50; this.cam.updateProjectionMatrix(); } }
+    clear() { if (this.rain) { this.rain.stop(); this.rain = null; } this.drag = null; if (this.manga) this.manga.stop(); if (this.stage) { this.free(this.stage.scene); if (this.stage.dispose) this.stage.dispose(); } this.arms = null; this.sparks = []; this.dusts = []; this.stage = this.teams = this.race = this.mode = this.fx = this.moves = this.models = null; if (this.cam.fov !== 50) { this.cam.fov = 50; this.cam.updateProjectionMatrix(); } }
     garage(look) {
       const key = JSON.stringify(look); if (this.mode !== 'garage') { this.clear(); this.stage = ART.garage(); this.mode = 'garage'; this.key = null; this.spin = -2.073; this.drag = null; this.glide = 0; }
       // 拉顏色時只換顏色：新車重畫貼圖就好；其他車要整台重做，所以停手一下才做。真正動手在 frame()
@@ -41,7 +41,7 @@
       ART.cheap(this.stage.scene); // 場景用輕量材質，要在車子放進來之前換
       if (!race.T.line) for (const l of race.T.loops) this.stage.scene.add(ART.cheap(LOOP.build(race.T, l)));
       this.teams = race.entrants.map((e, i) => e.team ? e.team.map((m, n) => { const o = this.raceCar(m.look, m.spec.sk.color); if (n) this.park(o, race.cars[i].slot, race.T.marks[n - 1]); return o; }) : null);
-      this.models = race.entrants.map((e, i) => e.team ? this.teams[i][0] : this.raceCar(e.look, e.spec.sk.color)); this.time = 0; this.moves = new MOVES(this); this.fx = new SKILLFX(this); this.manga = this.manga || new MANGA(this); this.R.compile(this.stage.scene, this.cam); this.manga.warm(); // 先編譯好，切換時才不會頓
+      this.models = race.entrants.map((e, i) => e.team ? this.teams[i][0] : this.raceCar(e.look, e.spec.sk.color)); this.time = 0; this.moves = new MOVES(this); this.fx = new SKILLFX(this); this.manga = this.manga || new MANGA(this); this.rain = window.RAIN && RAIN.boss(race) ? RAIN.make(this, race) : null; /* 魔王關下雨，只有畫面 */ this.R.compile(this.stage.scene, this.cam); this.manga.warm(); // 先編譯好，切換時才不會頓
     }
     // 接力賽：還沒輪到的車停在交棒點，跑完的車停在交棒點後面的護欄外
     park(m, slot, s) { const p = S.pose(this.race.T, slot, s); m.visible = true; m.fx.visible = false; m.rotation.set(0, p.th, 0); m.position.set(p.x, p.h, -p.y); }
@@ -195,7 +195,7 @@
       if (!this.stage) return; this.time = (this.time || 0) + dt;
       if (this.mode === 'garage' && this.tint) { const t = this.tint, f = this.show.userData.repaint; if (f) { this.tint = null; f(t.look); this.key = t.key; } else if (performance.now() - t.at > 160) { this.bare = null; this.garage(t.look); } }
       if (this.mode === 'garage') { if (!this.drag && this.glide) { this.spin += this.glide * dt; this.glide *= Math.exp(-5 * dt); if (Math.abs(this.glide) < 0.02) this.glide = 0; } this.show.rotation.y = this.spin; const a = this.cam.aspect, side = document.body.dataset.screen === 'title', d = Math.max(side ? 2.1 : 1.6, 2.05 / a), x = side && a > 1 ? -0.3 * a : 0, y = side && a <= 1 ? -0.1 : 0.19; this.cam.position.set(x, d * 0.52, d); this.cam.lookAt(x, y, 0); }
-      else { if (!this.primed && (this.race.elapsed > -1.5 || this.race.elapsed > -3 && !loading)) { this.primed = true; this.ready(); } const back = this.smooth(); this.race.cars.forEach((c, i) => { this.placeCar(i, dt); this.skillFx(i, dt); this.combat(i, dt); }); this.fx.tickAll(dt); this.moves.aim(); this.sparkle(dt); this.settle(dt); this.zoom(dt); this.camera(); this.detail(); back(); }
+      else { if (!this.primed && (this.race.elapsed > -1.5 || this.race.elapsed > -3 && !loading)) { this.primed = true; this.ready(); } const back = this.smooth(); this.race.cars.forEach((c, i) => { this.placeCar(i, dt); this.skillFx(i, dt); this.combat(i, dt); }); this.fx.tickAll(dt); this.moves.aim(); this.sparkle(dt); this.settle(dt); this.zoom(dt); this.camera(); this.detail(); back(); if (this.rain) this.rain.tick(dt); }
       if (this.stage.update) this.stage.update(this.time, dt, this.cam); if (this.mode !== 'race' || !this.manga.render()) this.R.render(this.stage.scene, this.cam);
       // 連續偏慢就降低解析度
       if (this.mode !== 'race') this.slow = 0; else if (dt > 0.023 && dt < 0.2) this.slow++; else if (this.slow > 0) this.slow -= 0.5; if (this.slow > 60) { this.slow = 0; if (this.ratio > 0.8) { const f = this.fails = this.fails || {}, k = this.ratio.toFixed(2); f[k] = (f[k] || 0) + 1; this.ratio = Math.max(0.75, this.ratio * 0.75); if (f[k] > 1) this.best = this.ratio; this.size(); } }

@@ -541,7 +541,7 @@
     }else if(NEW){
       const gloss=o=>({...lacquer,...o}),glass=mat('#1a1d24',{roughness:.08,metalness:.3,transparent:true,opacity:.72,depthWrite:false,clearcoat:far?0:1,envMapIntensity:1.5});
       const inks=[],dyes=[]; // 只換顏色時重畫貼圖和換材質色，不重蓋整台車
-      NEW.build(CARKIT.kit({fit:true,add:m=>add(m),L,hi,far,y:R-.115+(L.tire==='t3'?.014:0),glass,dark,steel,
+      NEW.build(CARKIT.kit({fit:true,tall:NEW.tall,add:m=>add(m),L,hi,far,y:R-.115+(L.tire==='t3'?.014:0),glass,dark,steel,
         plain:(c,o={},ink)=>{const {glass:_,gloss:g,...q}=o,m=mat(c,gloss(q));if(hi&&ink)dyes.push([m,ink,q.emissive&&(q.emissive===c?ink:['r','b','c'].find(k=>CARKIT.key(L,k)===q.emissive))]);return m;},
         paintMat:P=>{const w=hi?2048:far?256:1024,h=Math.round(w*(P.proj==='top'?.56:P.proj==='side'?.747:.667));
           const map=graphic(w,h,c=>CARKIT.drawPaint(c,w,h,P,L)),m=mat('#ffffff',gloss({map}));if(hi)inks.push([map,w,h,P]);m.userData.proj=P.proj;return m;}}));

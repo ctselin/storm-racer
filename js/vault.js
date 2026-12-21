@@ -25,10 +25,10 @@
       new Function(text)(); key = k; keep(k); V.state = 'on'; V.msg = ''; V.onchange();
     },
     async start() { V.state = 'wait'; V.msg = ''; V.onchange(); try { await V.connect(key); } catch (e) { V.state = 'error'; V.msg = e.message; V.onchange(); } },
-    // 搬移進度用，之後都會重新載入頁面。take：換成搬過來的金鑰，沒有就不動這台的；back：換回搬之前的
+    // 搬移進度用。只算出要改哪幾筆，由 store.js 跟存檔一次寫入。take：換成搬過來的金鑰，沒有就不動這台的；back：換回搬之前的
     good: k => typeof k === 'string' && GOOD.test(k),
-    take(k) { localStorage.removeItem(PAST); if (V.good(k)) { localStorage.setItem(PAST, read()); localStorage.setItem(KEY, k); } },
-    back() { const old = localStorage.getItem(PAST); if (old === null) return; localStorage.setItem(PAST, read()); keep(old); },
+    take: k => V.good(k) ? { [PAST]: read(), [KEY]: k } : { [PAST]: null },
+    back() { const old = localStorage.getItem(PAST); return old === null ? {} : { [PAST]: read(), [KEY]: old || null }; },
     logout() { run++; key = ''; keep(''); try { localStorage.removeItem(PAST); } catch (e) { /* 無痕模式 */ } V.state = 'off'; V.msg = ''; for (const g of guests) { Object.assign(g, plain.get(g.id)); g.open = false; delete MODELS.SHELL[g.id]; } }
   };
 })();

@@ -7,7 +7,7 @@
   /* 比例校正：車殼照真車比例畫好後，再一起縮短前後懸、壓低車頂、收窄車身，輪子才顯得大。輪子附近（|x|<.40、高度<.245）不變形。
      目標（軸距為 1）：車長約 1.6、車高約 .5、車寬約 1.0。底盤和輪子的對應數字在 theme/models.js 的 WZ。 */
   const FITZ = .846, soft = (d, k) => d <= 0 ? [0, 1] : [d / (1 + d / k), 1 / (1 + d / k) ** 2], fitX = x => { const s = Math.sign(x), [g, f] = soft(Math.abs(x) - .40, .40); return Math.abs(x) <= .40 ? [x, 1] : [s * (.40 + g), f]; }, fitY = y => { const [g, f] = soft(y - .245, .48); return y <= .245 ? [y, 1] : [.245 + g, f]; };
-  function fit(g) { g.userData.raw = g.attributes.position.clone(); const p = g.attributes.position, n = g.attributes.normal; for (let i = 0; i < p.count; i++) { const [x, a] = fitX(p.getX(i)), [y, b] = fitY(p.getY(i)); p.setXYZ(i, x, y, p.getZ(i) * FITZ); const u = n.getX(i) / a, v = n.getY(i) / b, w = n.getZ(i) / FITZ, l = Math.hypot(u, v, w) || 1; n.setXYZ(i, u / l, v / l, w / l); } }
+  function fit(g, tall) { g.userData.raw = g.attributes.position.clone(); const p = g.attributes.position, n = g.attributes.normal; for (let i = 0; i < p.count; i++) { const [x, a] = fitX(p.getX(i)), [y, b] = tall && p.getY(i) > .245 ? [.245 + (p.getY(i) - .245) * tall, tall] : fitY(p.getY(i)); p.setXYZ(i, x, y, p.getZ(i) * FITZ); const u = n.getX(i) / a, v = n.getY(i) / b, w = n.getZ(i) / FITZ, l = Math.hypot(u, v, w) || 1; n.setXYZ(i, u / l, v / l, w / l); } }
   /* 貼紙字：回傳可以直接放進 paint.shapes 的多邊形，遊戲和出圖工具畫出來一樣。只有大寫英文、數字、減號、空白。
      text('07', { proj:'top', at:[x, z], h:字高, from:'front'|'rear', fill, line, edge, bold, slant, turn })
      單位千分之一；at 是字的中心。proj 'top'：from 是從車頭還是車尾看過來是正的。proj 'side'：at 是 [x, 高度]，左右兩側都會讀得通。 */
@@ -23,7 +23,7 @@
   function kit(o) { // o：{ add, L, hi, far, y, paintMat(paint), plain(color, 選項) }
     const { add, hi, far, y } = o, n0 = hi ? 6 : far ? 1 : 3;
     const put = (g, m, shade = true) => { if (!g.attributes.normal) g.computeVertexNormals(); const p = g.attributes.position, proj = m.userData && m.userData.proj; if (proj) { const uv = []; for (let i = 0; i < p.count; i++) uv.push(...uvOf(proj, p.getX(i), p.getY(i), p.getZ(i)));
-      if (proj === 'side') { let z = 0; for (let i = 0; i < p.count; i++) z += p.getZ(i); for (let i = 0; i < p.count; i++) uv[i * 2 + 1] = (Math.max(.002, Math.min(.998, uv[i * 2 + 1])) + (z < 0 ? 1 : 0)) / 2; } g.setAttribute('uv', new T3.Float32BufferAttribute(uv, 2)); } else if (!g.attributes.uv) g.setAttribute('uv', new T3.Float32BufferAttribute(new Float32Array(p.count * 2), 2)); if (o.fit) fit(g); g.translate(0, y, 0); const e = new T3.Mesh(g, m); e.castShadow = e.receiveShadow = shade; add(e); return e; };
+      if (proj === 'side') { let z = 0; for (let i = 0; i < p.count; i++) z += p.getZ(i); for (let i = 0; i < p.count; i++) uv[i * 2 + 1] = (Math.max(.002, Math.min(.998, uv[i * 2 + 1])) + (z < 0 ? 1 : 0)) / 2; } g.setAttribute('uv', new T3.Float32BufferAttribute(uv, 2)); } else if (!g.attributes.uv) g.setAttribute('uv', new T3.Float32BufferAttribute(new Float32Array(p.count * 2), 2)); if (o.fit) fit(g, o.tall); /* tall：車身高的車用固定比例縮放，不會越高壓得越扁 */ g.translate(0, y, 0); const e = new T3.Mesh(g, m); e.castShadow = e.receiveShadow = shade; add(e); return e; };
     /* 曲面：rows 由車頭到車尾，每列 [x, z1,h1, z2,h2, …]，單位是千分之一。縱向平滑、橫向保留折線。
        opt.side：1 或 -1（鏡射）；'both' 兩邊都做；0 表示列裡已經包含左右兩側。opt.thick 殼厚（千分之一）。opt.smooth 橫向也平滑。 */
     function loft(rows, m, opt = {}) {

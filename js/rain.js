@@ -17,14 +17,14 @@
           vec3 p = position; float h = ${BOX[1].toFixed(1)};
           p.y = mod(p.y - t * ${FALL.toFixed(1)}, h) - h * 0.45;              // 一直往下掉，掉到底從上面再來
           p.x += (p.y) * ${WIND.toFixed(2)};                                    // 被風吹斜
-          p.y -= tip * 0.45; p.x -= tip * 0.45 * ${WIND.toFixed(2)};           // 雨絲的長度
+          p.y -= tip * 0.9; p.x -= tip * 0.9 * ${WIND.toFixed(2)};           // 雨絲的長度
           vec3 w = p + vec3(floor(eye.x), eye.y, floor(eye.z)); // 跟著鏡頭，對齊格子才不會跟著抖
-          vec4 v = modelViewMatrix * vec4(w, 1.0); a = (1.0 - tip * 0.7) * clamp(1.0 - length(v.xyz) / 11.0, 0.0, 1.0);
+          vec4 v = modelViewMatrix * vec4(w, 1.0); a = (1.0 - tip * 0.7) * clamp(1.0 - length(v.xyz) / 14.0, 0.0, 1.0);
           gl_Position = projectionMatrix * v; }`,
-      fragmentShader: `uniform vec3 color; varying float a; void main() { gl_FragColor = vec4(color, a * 0.75); }`,
+      fragmentShader: `uniform vec3 color; varying float a; void main() { gl_FragColor = vec4(color, min(1.0, a * 1.1)); }`,
       transparent: true, depthWrite: false, fog: false
     });
-    const s = new T3.LineSegments(g, m); s.frustumCulled = false; s.renderOrder = 10; return s;
+    const s = new T3.LineSegments(g, m); s.frustumCulled = false; s.renderOrder = 25; return s; // 畫在暗幕後面，雨絲才不會被壓暗
   }
 
   // 蓋在鏡頭前的一片：平常把畫面壓暗偏藍，打雷時變亮
@@ -40,9 +40,9 @@
     const n = window.SOUND && SOUND.node(); if (!n) return null; const { ac, out } = n, len = 2 * ac.sampleRate, b = ac.createBuffer(1, len, ac.sampleRate), d = b.getChannelData(0);
     let last = 0; for (let i = 0; i < len; i++) { last = last * 0.6 + (Math.random() * 2 - 1) * 0.4; d[i] = last; }
     const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); src.buffer = b; src.loop = true; f.type = 'lowpass'; f.frequency.value = 2600; g.gain.value = 0;
-    src.connect(f); f.connect(g); g.connect(out); src.start(); g.gain.setTargetAtTime(0.16, ac.currentTime, 0.8);
+    src.connect(f); f.connect(g); g.connect(out); src.start(); g.gain.setTargetAtTime(0.06, ac.currentTime, 0.8); // 機車人：雨聲太大
     return {
-      thunder(k) { const t = ac.currentTime, s = ac.createBufferSource(), lp = ac.createBiquadFilter(), v = ac.createGain(); s.buffer = b; lp.type = 'lowpass'; lp.frequency.value = 160; v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(0.5 * k, t + 0.08); v.gain.exponentialRampToValueAtTime(0.001, t + 2.6); s.connect(lp); lp.connect(v); v.connect(out); s.start(t); s.stop(t + 2.7); },
+      thunder(k) { const t = ac.currentTime, s = ac.createBufferSource(), lp = ac.createBiquadFilter(), v = ac.createGain(); s.buffer = b; lp.type = 'lowpass'; lp.frequency.value = 160; v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(0.3 * k, t + 0.08); v.gain.exponentialRampToValueAtTime(0.001, t + 2.6); s.connect(lp); lp.connect(v); v.connect(out); s.start(t); s.stop(t + 2.7); },
       stop() { try { g.gain.setTargetAtTime(0, ac.currentTime, 0.3); src.stop(ac.currentTime + 1.2); } catch (e) { /* 已經停了 */ } }
     };
   }

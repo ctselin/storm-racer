@@ -196,7 +196,7 @@
       const sun = this.stage.sun; if (sun) { if (!sun.userData.off) sun.userData.off = sun.position.clone().sub(sun.target.position); sun.target.position.set(x + dx * 6, lv, z + dz * 6); sun.position.copy(sun.target.position).add(sun.userData.off); sun.target.updateMatrixWorld(); }
     }
     markTick() { const g = this.mark, r = this.race; if (!g) return; const m = this.models[r.mine < 0 ? 0 : r.mine], on = this.camMode === 2 && !!m; g.visible = on; if (!on) return; const k = (this.ov ? this.ov.dist : 60) * 0.04; g.scale.setScalar(k); g.position.set(m.position.x, m.position.y + 1.3 * k, m.position.z); g.quaternion.copy(this.cam.quaternion); }
-    zoom(dt) { const c = this.race.cars[this.race.mine], base = this.race.T.line && this.camMode === 0 ? (this.cam.aspect < 1 ? 62 : 58) : 50, to = c && c.sk > c.sp.sk.tail && c.sp.sk.vm > 1 && !calm.matches ? base + 10 : base, f = this.cam.fov + (to - this.cam.fov) * Math.min(1, dt * 6); if (Math.abs(f - this.cam.fov) > 0.01) { this.cam.fov = f; this.cam.updateProjectionMatrix(); } } // 自己衝刺時視野拉開
+    zoom(dt) { const c = this.race.cars[this.race.mine], base = this.race.T.line && this.camMode === 0 ? (this.cam.aspect < 1 ? 62 : 58) : 50, to = this.camMode !== 2 && c && c.sk > c.sp.sk.tail && c.sp.sk.vm > 1 && !calm.matches ? base + 10 : base, f = this.cam.fov + (to - this.cam.fov) * Math.min(1, dt * 6); if (Math.abs(f - this.cam.fov) > 0.01) { this.cam.fov = f; this.cam.updateProjectionMatrix(); } } // 自己衝刺時視野拉開
     // 倒數時先把整個場景（連藏起來的特效）用 1 個點的大小畫一次，貼圖和著色器都備好，跑到一半才不會頓一下
     ready() {
       const R = this.R, sc = this.stage.scene, old = [], hook = sc.onBeforeRender, size = R.getSize(new T3.Vector2()); sc.onBeforeRender = () => {};

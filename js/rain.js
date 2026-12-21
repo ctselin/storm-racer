@@ -28,8 +28,8 @@
   }
 
   // 蓋在鏡頭前的一片：平常把畫面壓暗偏藍，打雷時變亮
-  function veil(tint) {
-    const dim = new T3.Mesh(new T3.PlaneGeometry(4, 4), new T3.MeshBasicMaterial({ color: tint, transparent: true, opacity: 0.34, depthTest: false, depthWrite: false, fog: false }));
+  function veil(tint, dark) {
+    const dim = new T3.Mesh(new T3.PlaneGeometry(4, 4), new T3.MeshBasicMaterial({ color: tint, transparent: true, opacity: dark, depthTest: false, depthWrite: false, fog: false }));
     const flash = new T3.Mesh(new T3.PlaneGeometry(4, 4), new T3.MeshBasicMaterial({ color: '#dfe8ff', blending: T3.AdditiveBlending, transparent: true, opacity: 0, depthTest: false, depthWrite: false, fog: false }));
     for (const m of [dim, flash]) { m.frustumCulled = false; m.renderOrder = 20; }
     flash.renderOrder = 21; flash.visible = false; return { dim, flash };
@@ -49,7 +49,9 @@
 
   function make(view, race) {
     const sc = view.stage.scene, id = race.def.id, inside = !!INDOOR[id], n = window.LITE ? 900 : 1400;
-    const rain = inside ? null : streaks(n), v = veil(inside ? '#1e2836' : '#16202c'); if (rain) sc.add(rain); sc.add(v.dim, v.flash);
+    const rain = inside ? null : streaks(n), v = inside ? veil('#060a14', 0.56) : veil('#16202c', 0.34); if (rain) sc.add(rain); sc.add(v.dim, v.flash);
+    // 室內：像晚上九、十點只開幾盞燈的店面和教室。燈光調弱（會發光的燈、招牌不受影響），再整體壓暗一層
+    if (inside) sc.traverse(o => { if (o.isLight) o.intensity *= o.isHemisphereLight || o.isAmbientLight ? 0.38 : 0.5; });
     // 霧和背景也一起變灰，遠處才不會還是大晴天
     const grey = new T3.Color('#4a5868'); if (sc.background && sc.background.isColor) sc.background = sc.background.clone().lerp(grey, 0.55); if (sc.fog) sc.fog.color = sc.fog.color.clone().lerp(grey, 0.5);
     const extra = RAIN.add[id] ? RAIN.add[id](view, race, { inside }) : null;
